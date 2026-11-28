@@ -1,5 +1,24 @@
 [
   {
+    "id": "C1",
+    "name": "Dual Fusion",
+    "packs": [
+      "Mega Mewtwo X",
+      "Pikachu"
+    ],
+    "cardCount": 217
+  },
+  {
+    "id": "P-C",
+    "name": "Promo-C",
+    "packs": [
+      "Missions",
+      "Premium Missions",
+      "Promo"
+    ],
+    "cardCount": 13
+  },
+  {
     "id": "B4b",
     "name": "Deluxe Pack: Mega",
     "packs": [],
