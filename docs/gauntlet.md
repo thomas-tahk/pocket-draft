@@ -1,6 +1,6 @@
 # Gauntlet — the PvE roguelite mode
 
-_Design v1.1, 2026-12-10 (v1 + plan-review fixes: 6 fights, path choice, consolation pick, no lonely 1-1 lines)._ _ Written by the chief from the owner's 2026-11-28 and
+_Design v1.1, 2026-12-10 (v1 + plan-review fixes: 6 fights, path choice, consolation pick, no lonely 1-1 lines). Written by the chief from the owner's 2026-11-28 and
 2026-12-10 direction plus research in `docs/chief/research/pve-card-roguelites.md`
 and `docs/chief/research/pve-pokemon-roguelikes.md`. Every line marked **(guess)**
 is a call the owner hasn't made; each is built so it is cheap to change, and
