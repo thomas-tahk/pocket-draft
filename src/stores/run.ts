@@ -17,6 +17,7 @@ export type RunBattle = {
   yourDeck: string[];
   botDeck: string[];
   energy?: string[]; // your deck's Energy Zone types; absent in older records (the default applies)
+  botEnergy?: string[]; // the opponent's pinned Energy Zone types; absent when defaulted
   actions: Move[];
   endedAt: string; // ISO string
 };
@@ -28,11 +29,14 @@ export type BotStep = { bot: number };
 export type LogStep = Move | BotStep;
 
 // The battle being played right now, saved so a reload or a closed tab can resume it.
-// The bot's deck is not here: it comes from the seed, and is only revealed at game over.
+// The bot's deck comes from the seed and is only revealed at game over, unless the battle pinned one
+// (botDeck, with botEnergy): then it is kept here so a resume rebuilds that opponent.
 export type InProgressBattle = {
   seed: number;
   yourDeck: string[];
   energy?: string[];
+  botDeck?: string[];
+  botEnergy?: string[];
   log: LogStep[];
   leftAt: string | null; // ISO time the player left to the run screen; null while playing
   closedAt?: string | null; // ISO time the page was hidden or closed mid-battle, without Leave battle
