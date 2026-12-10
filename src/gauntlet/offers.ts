@@ -1,0 +1,120 @@
+import type { Card, EnergyType } from '../types/card';
+import { COPY_CAP_BY_NAME } from '../draft/expansions';
+import { tierOf, type Tier } from '../draft/tiers';
+import { TYPE_LEAN_CAP, buildSynergy, weightOf, type TypeTally } from '../draft/weights';
+import type { DeckFile } from './decks';
+import type { GauntletRun } from './run';
+import { deriveSeed, seededRng, type Rng } from './rng';
+
+export type GauntletData = { decks: DeckFile; allCards: Card[]; draftable: Card[] };
+
+// Cards to add: two copies of one card, or a 2+2 line (two Basics, two of their evolution).
+// `beaten` came from the deck you just beat, `zone` leans to your Energy Zone.
+export type Offer = { source: 'beaten' | 'zone'; cards: string[] };
+
+// Card strength by how far the run has got, by the fight just fought (0-based).
+// Tiers are the draft's (tiers.ts): 1 = ex, 3 = ◊◊◊, 4 = ◊◊, 5 = ◊. A weight of 0
+// keeps a tier out. The Leader (2) is the first big reward and the first with ex.
+const STRENGTH_BY_FIGHT: Record<'early' | 'leader' | 'late', Record<Tier, number>> = {
+  early: { 5: 5, 4: 3, 3: 1, 2: 0, 1: 0 },
+  leader: { 5: 1, 4: 2, 3: 3, 2: 0, 1: 3 },
+  late: { 5: 1, 4: 2, 3: 3, 2: 0, 1: 2 },
+};
+
+function strengthFor(fightWon: number): Record<Tier, number> {
+  if (fightWon < 2) return STRENGTH_BY_FIGHT.early;
+  return fightWon === 2 ? STRENGTH_BY_FIGHT.leader : STRENGTH_BY_FIGHT.late;
+}
+
+// The seed rewardOffers uses for this run at this point, so a reload shows the same offers.
+export function rewardSeed(run: GauntletRun): number {
+  return deriveSeed(run.seed, run.results.length);
+}
+
+function pickWeighted<T>(items: T[], weights: number[], rng: Rng): T | null {
+  const total = weights.reduce((s, w) => s + w, 0);
+  if (items.length === 0 || total <= 0) return null;
+  let r = rng() * total;
+  for (let i = 0; i < items.length; i++) {
+    r -= weights[i];
+    if (r <= 0) return items[i];
+  }
+  return items[items.length - 1];
+}
+
+// What adding `card` offers, or null when the copy cap or the 2-of rule forbids it:
+// two copies of the card; or, for an evolution, two copies when you already hold two
+// of its lower stage, else a 2+2 line (two Basics and two of the evolution) when you
+// hold neither. Never a lone 1-1 line.
+function pairFor(card: Card, have: Map<string, number>, all: Card[]): string[] | null {
+  if ((have.get(card.name) ?? 0) + 2 > COPY_CAP_BY_NAME) return null;
+  const lowerName = card.evolvesFrom;
+  const lowerCopies = lowerName ? (have.get(lowerName) ?? 0) : COPY_CAP_BY_NAME;
+  if (lowerCopies >= COPY_CAP_BY_NAME) return [card.id, card.id];
+  if (lowerCopies > 0) return null;
+  const lower = all.filter((c) => c.name === lowerName && !c.evolvesFrom).sort((a, b) => a.id.localeCompare(b.id))[0];
+  return lower ? [lower.id, lower.id, card.id, card.id] : null;
+}
+
+type Candidate = { card: Card; cards: string[] };
+
+function candidatesOf(pool: Card[], have: Map<string, number>, all: Card[], taken: Set<string>): Candidate[] {
+  return pool.flatMap((card) => {
+    const cards = taken.has(card.name) ? null : pairFor(card, have, all);
+    return cards ? [{ card, cards }] : [];
+  });
+}
+
+function takeNames(offer: Offer, byId: Map<string, Card>, taken: Set<string>) {
+  for (const id of offer.cards) taken.add(byId.get(id)!.name);
+}
+
+// What the deck faced can give, best first: a Pokémon you can power (your Energy
+// types or Colorless), else a Trainer, else anything that still fits (a last resort).
+function winSwapPrefs(theirs: Card[], energy: string[]): Card[][] {
+  const canPower = theirs.filter((c) => c.cardType === 'Colorless' || energy.includes(c.cardType));
+  return [canPower, theirs.filter((c) => c.cardType === 'Trainer'), theirs];
+}
+
+// Three offers for the reward after a fight: one from the deck just faced, two
+// weighted to your Energy Zone types, stronger cards later in the run. An offer is
+// 2 cards (two copies) or 4 (a 2+2 line). Pure: the same run and seed give the
+// same offers. Fewer than 3 only if the pools run dry.
+export function rewardOffers(run: GauntletRun, seed: number, data: GauntletData): Offer[] {
+  const rng = seededRng(seed);
+  const byId = new Map(data.allCards.map((c) => [c.id, c]));
+  const have = new Map<string, number>();
+  const deckCards: Card[] = [];
+  for (const [id, n] of Object.entries(run.deck)) {
+    const card = byId.get(id);
+    if (!card) continue;
+    have.set(card.name, (have.get(card.name) ?? 0) + n);
+    deckCards.push(card);
+  }
+  const taken = new Set<string>();
+  const offers: Offer[] = [];
+
+  const faced = run.results[run.results.length - 1];
+  const opponent = data.decks.opponents.find((o) => o.id === faced?.opponentId);
+  const theirs = [...new Set(opponent?.cards ?? [])].flatMap((id) => byId.get(id) ?? []);
+  const fromThem = winSwapPrefs(theirs, run.energy).map((p) => candidatesOf(p, have, data.allCards, taken)).find((c) => c.length > 0) ?? [];
+  const first = pickWeighted(fromThem, fromThem.map(() => 1), rng);
+  if (first) {
+    offers.push({ source: 'beaten', cards: first.cards });
+    takeNames(offers[0], byId, taken);
+  }
+
+  const tally: TypeTally = Object.fromEntries(run.energy.map((t) => [t as EnergyType, TYPE_LEAN_CAP]));
+  const synergy = buildSynergy(deckCards);
+  const strength = strengthFor(faced?.stop ?? 0);
+  while (offers.length < 3) {
+    const pool = candidatesOf(data.draftable, have, data.allCards, taken);
+    const weights = pool.map((c) => weightOf(c.card, tally, synergy) * strength[tierOf(c.card)]);
+    const pick = pickWeighted(pool, weights, rng);
+    if (!pick) break;
+    const offer: Offer = { source: 'zone', cards: pick.cards };
+    offers.push(offer);
+    takeNames(offer, byId, taken);
+  }
+  return offers;
+}
