@@ -4,7 +4,7 @@ Rule: one milestone = one branch (mN-<name>) = one PR into main, in number order
 Phase: Build — M5 "Gauntlet (PvE roguelite) + new look" (branch m5-gauntlet, GitHub milestone 8, issues #145–#152)
 Done-gate: on his phone he opens the preview, picks a starter, beats the first opponent, takes a reward and swaps out starter cards, loses a fight and replays it with one life fewer — all in the new look.
 Owner direction 2026-12-10: decide autonomously, he judges each presentable iteration; only must-haves go to needs-you issues/PRs. Draft mode stays.
-Build order: #145 decks+sim, #147 run logic, #148 three look mockups (running) → #146 authored decks; chief picks look (fable + taste-judge, alternates kept for owner override) → #149 menus → #150 board+replay, #151 gauntlet screens → #152 reward+swap.
+Build order: #145 decks+sim+botEnergy, #147 run logic, #148 look mockups, #153 verify skill (running) → #154 battle plumbing + #146 decks after #145 → #151 gauntlet screens (current tokens) → #152 reward+swap, #155 run over; look pick → #149 menus → #150 board. Rules v1.1 after fable plan review.
 Next action: review returning workers; dispatch #146 after #145 merges, #149 after look pick.
 Waiting on him: nothing
 Open questions: docs/questions/M5.md (guesses, built cheap to change)
