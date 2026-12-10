@@ -1,0 +1,188 @@
+package main
+
+import (
+	"encoding/json"
+	"os"
+	"strconv"
+	"testing"
+
+	"github.com/thomas-tahk/pocket-draft/engine"
+)
+
+const gauntletDecksPath = "../src/gauntlet/decks.json"
+
+type gauntletDeck struct {
+	ID     string   `json:"id"`
+	Name   string   `json:"name"`
+	Tier   string   `json:"tier"`
+	Energy []string `json:"energy"`
+	Cards  []string `json:"cards"`
+}
+
+type gauntletFile struct {
+	Starters  []gauntletDeck `json:"starters"`
+	Opponents []gauntletDeck `json:"opponents"`
+}
+
+func (f gauntletFile) all() []gauntletDeck {
+	return append(append([]gauntletDeck{}, f.Starters...), f.Opponents...)
+}
+
+func loadGauntlet(t *testing.T) gauntletFile {
+	t.Helper()
+	b, err := os.ReadFile(gauntletDecksPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f gauntletFile
+	if err := json.Unmarshal(b, &f); err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+// gauntletDeckProblem is why a deck is not a legal 20 the engine plays, or "".
+func gauntletDeckProblem(d gauntletDeck) string {
+	if _, err := deckFromIDs(d.Cards); err != nil {
+		return err.Error() // 20 cards, 2-copy rule, a Basic, known ids
+	}
+	for _, id := range d.Cards {
+		// deckFromIDs swaps in a placeholder for unbuilt text; a Gauntlet deck must not.
+		if !textWorks(rawByID[id]) {
+			return "card text not built: " + id + " " + rawByID[id].Name
+		}
+	}
+	if _, err := energyChoice(d.Energy); err != nil || len(d.Energy) == 0 {
+		return "bad Energy Zone"
+	}
+	return ""
+}
+
+func TestGauntletDecksAreLegal(t *testing.T) {
+	useRealCards(t)
+	f := loadGauntlet(t)
+	if len(f.Starters) != 3 {
+		t.Errorf("want 3 starters, got %d", len(f.Starters))
+	}
+	tiers := map[string]int{}
+	for _, o := range f.Opponents {
+		tiers[o.Tier]++
+	}
+	for _, tier := range []string{"t1", "leader", "t2", "champion"} {
+		if tiers[tier] == 0 {
+			t.Errorf("no opponent in tier %q", tier)
+		}
+	}
+	seen := map[string]bool{}
+	for _, d := range f.all() {
+		if seen[d.ID] {
+			t.Errorf("duplicate deck id %q", d.ID)
+		}
+		seen[d.ID] = true
+		if p := gauntletDeckProblem(d); p != "" {
+			t.Errorf("deck %q: %s", d.ID, p)
+		}
+	}
+}
+
+// Every deck finishes a bot-vs-bot game: the engine plays it.
+func TestGauntletDecksPlay(t *testing.T) {
+	useRealCards(t)
+	f := loadGauntlet(t)
+	foe := f.Opponents[len(f.Opponents)-1]
+	for _, d := range f.all() {
+		if _, ok := gauntletGame(t, d, foe, 1); !ok {
+			t.Errorf("deck %q: game did not finish", d.ID)
+		}
+	}
+}
+
+// gauntletGame plays a (seat 0) against b (seat 1) with the bot on both seats.
+// It returns the winning seat (-1 on a tie) and whether the game ended.
+func gauntletGame(t *testing.T, a, b gauntletDeck, seed uint64) (int, bool) {
+	t.Helper()
+	var decks [2]engine.Deck
+	for i, d := range []gauntletDeck{a, b} {
+		cards, err := deckFromIDs(d.Cards)
+		if err != nil {
+			t.Fatalf("%s: %v", d.ID, err)
+		}
+		energy, err := energyChoice(d.Energy)
+		if err != nil {
+			t.Fatalf("%s: %v", d.ID, err)
+		}
+		decks[i] = engine.Deck{Cards: cards, Energy: energy}
+	}
+	game = engine.NewGameFromDecks(seed, decks)
+	for step := 0; step < botGameSteps && game.S.Phase != engine.PhaseOver; step++ {
+		ev, ok := botChoice(game)
+		if !ok || game.Submit(ev) != nil {
+			return -1, false
+		}
+	}
+	return game.S.Winner, game.S.Phase == engine.PhaseOver
+}
+
+func envOr(key, def string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return def
+}
+
+func findGauntletDeck(t *testing.T, f gauntletFile, id string) gauntletDeck {
+	t.Helper()
+	for _, d := range f.all() {
+		if d.ID == id {
+			return d
+		}
+	}
+	t.Fatalf("no deck with id %q", id)
+	return gauntletDeck{}
+}
+
+// TestGauntletSim prints deck A's win rate against deck B over N seeds, bot on
+// both seats. A takes seat 0 on even seeds and seat 1 on odd, so going first
+// does not skew it. PD_SIM=1 PD_SIM_A=<id> PD_SIM_B=<id|all> PD_SIM_N=200.
+// A and B may be any starter or opponent id; "all" is every opponent.
+func TestGauntletSim(t *testing.T) {
+	if os.Getenv("PD_SIM") != "1" {
+		t.Skip("set PD_SIM=1 to run the Gauntlet sim")
+	}
+	useRealCards(t)
+	f := loadGauntlet(t)
+	n, err := strconv.Atoi(envOr("PD_SIM_N", "200"))
+	if err != nil || n < 1 {
+		t.Fatalf("bad PD_SIM_N")
+	}
+	a := findGauntletDeck(t, f, envOr("PD_SIM_A", "grass"))
+	foes := f.Opponents
+	if b := envOr("PD_SIM_B", f.Opponents[0].ID); b != "all" {
+		foes = []gauntletDeck{findGauntletDeck(t, f, b)}
+	}
+	for _, b := range foes {
+		wins, losses, ties := gauntletSeries(t, a, b, n)
+		t.Logf("%-18s vs %-18s n=%d  win %5.1f%%  (W %d L %d T %d)", a.ID, b.ID, n, 100*float64(wins)/float64(n), wins, losses, ties)
+	}
+}
+
+func gauntletSeries(t *testing.T, a, b gauntletDeck, n int) (wins, losses, ties int) {
+	t.Helper()
+	for seed := uint64(1); seed <= uint64(n); seed++ {
+		seatA := int(seed % 2)
+		first, second := a, b
+		if seatA == 1 {
+			first, second = b, a
+		}
+		w, ok := gauntletGame(t, first, second, seed)
+		switch {
+		case !ok || w < 0:
+			ties++
+		case w == seatA:
+			wins++
+		default:
+			losses++
+		}
+	}
+	return
+}
