@@ -101,21 +101,35 @@ func TestGauntletDecksAreLegal(t *testing.T) {
 	}
 }
 
-// Every deck finishes a bot-vs-bot game: the engine plays it.
+// Every deck plays to an end against every opponent: no game may get stuck
+// (the bot has no move, or the engine rejects the one it picked). A stuck game
+// is a deck the engine cannot play, not a tie.
 func TestGauntletDecksPlay(t *testing.T) {
 	useRealCards(t)
 	f := loadGauntlet(t)
-	foe := f.Opponents[len(f.Opponents)-1]
 	for _, d := range f.all() {
-		if _, ok := gauntletGame(t, d, foe, 1); !ok {
-			t.Errorf("deck %q: game did not finish", d.ID)
+		for _, foe := range f.Opponents {
+			for seed := uint64(1); seed <= 3; seed++ {
+				if _, end := gauntletGame(t, d, foe, seed); end == endStuck {
+					t.Errorf("%s vs %s seed %d: game got stuck", d.ID, foe.ID, seed)
+				}
+			}
 		}
 	}
 }
 
+// gameEnd is how a gauntletGame finished.
+type gameEnd int
+
+const (
+	endDecided gameEnd = iota // a seat won
+	endTie                    // the game ended with no winner
+	endStuck                  // no bot move, a rejected move, or ran out of steps
+)
+
 // gauntletGame plays a (seat 0) against b (seat 1) with the bot on both seats.
-// It returns the winning seat (-1 on a tie) and whether the game ended.
-func gauntletGame(t *testing.T, a, b gauntletDeck, seed uint64) (int, bool) {
+// It returns the winning seat (-1 unless endDecided) and how the game ended.
+func gauntletGame(t *testing.T, a, b gauntletDeck, seed uint64) (int, gameEnd) {
 	t.Helper()
 	var decks [2]engine.Deck
 	for i, d := range []gauntletDeck{a, b} {
@@ -133,10 +147,16 @@ func gauntletGame(t *testing.T, a, b gauntletDeck, seed uint64) (int, bool) {
 	for step := 0; step < botGameSteps && game.S.Phase != engine.PhaseOver; step++ {
 		ev, ok := botChoice(game)
 		if !ok || game.Submit(ev) != nil {
-			return -1, false
+			return -1, endStuck
 		}
 	}
-	return game.S.Winner, game.S.Phase == engine.PhaseOver
+	switch {
+	case game.S.Phase != engine.PhaseOver:
+		return -1, endStuck
+	case game.S.Winner < 0:
+		return -1, endTie
+	}
+	return game.S.Winner, endDecided
 }
 
 func envOr(key, def string) string {
@@ -182,12 +202,14 @@ func TestGauntletSim(t *testing.T) {
 		foes = []gauntletDeck{findGauntletDeck(t, f, b)}
 	}
 	for _, b := range foes {
-		wins, losses, ties := gauntletSeries(t, a, b, n)
-		t.Logf("%-18s vs %-18s n=%d  win %5.1f%%  (W %d L %d T %d)", a.ID, b.ID, n, 100*float64(wins)/float64(n), wins, losses, ties)
+		r := gauntletSeries(t, a, b, n)
+		t.Logf("%-18s vs %-18s n=%d  win %5.1f%%  (W %d L %d T %d stuck %d)", a.ID, b.ID, n, 100*float64(r.wins)/float64(n), r.wins, r.losses, r.ties, r.stuck)
 	}
 }
 
-func gauntletSeries(t *testing.T, a, b gauntletDeck, n int) (wins, losses, ties int) {
+type seriesResult struct{ wins, losses, ties, stuck int }
+
+func gauntletSeries(t *testing.T, a, b gauntletDeck, n int) (r seriesResult) {
 	t.Helper()
 	for seed := uint64(1); seed <= uint64(n); seed++ {
 		seatA := int(seed % 2)
@@ -195,14 +217,16 @@ func gauntletSeries(t *testing.T, a, b gauntletDeck, n int) (wins, losses, ties 
 		if seatA == 1 {
 			first, second = b, a
 		}
-		w, ok := gauntletGame(t, first, second, seed)
+		w, end := gauntletGame(t, first, second, seed)
 		switch {
-		case !ok || w < 0:
-			ties++
+		case end == endStuck:
+			r.stuck++
+		case end == endTie:
+			r.ties++
 		case w == seatA:
-			wins++
+			r.wins++
 		default:
-			losses++
+			r.losses++
 		}
 	}
 	return
