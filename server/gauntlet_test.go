@@ -99,6 +99,14 @@ func TestGauntletDecksAreLegal(t *testing.T) {
 			t.Errorf("deck %q: %s", d.ID, p)
 		}
 	}
+	for _, d := range (gauntletFile{}).withExtra(t, "testdata/gauntlet-upgraded.json").all() {
+		if seen[d.ID] {
+			t.Errorf("fixture id %q clashes with decks.json", d.ID)
+		}
+		if p := gauntletDeckProblem(d); p != "" {
+			t.Errorf("fixture %q: %s", d.ID, p)
+		}
+	}
 }
 
 // Every deck plays to an end against every opponent: no game may get stuck
