@@ -78,5 +78,7 @@ jobs:
       - name: Typecheck
         run: npm run lint
 
+      - run: npm run test:unit
+
       - name: Build
         run: npm run build
