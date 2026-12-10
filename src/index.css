@@ -1,102 +1,101 @@
-/* Base look. Every value comes from the tokens in tokens.css. */
+/* Base look. Every value comes from the tokens in tokens.css. Menu screens add look.css on top;
+   the battle board keeps these plain defaults (cream cards of plum ink) until #150. */
 
 :root {
   font-family: var(--font-ui);
   font-size: 15px;
   line-height: var(--lh-body);
-  color: var(--color-text);
-  /* The old names, kept so nothing that still reads them breaks. */
-  --surface: var(--color-bg);
-  --border: var(--color-border);
-  --accent: var(--color-primary);
-  --accent-soft: var(--color-primary-soft);
+  font-weight: var(--fw-bold);
+  color: var(--white);
+  background: var(--felt-3);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--color-bg) var(--gradient-page) no-repeat;
-  color: var(--color-text);
+  background: var(--page-bg);
+  background-color: var(--felt-3);
+  color: var(--white);
 }
 
 h1, h2, h3 {
-  letter-spacing: -0.01em;
   font-weight: var(--fw-heavy);
-  color: var(--color-text);
+  text-transform: uppercase;
+  letter-spacing: var(--track-heading);
+  line-height: 1.05;
 }
 
 .screen-title { font-size: var(--fs-xl); margin: 0; }
-.muted { color: var(--color-text-muted); }
-.muted-sm { color: var(--color-text-muted); font-size: var(--fs-sm); }
-.muted-xs { color: var(--color-text-muted); font-size: var(--fs-xs); }
-.section-title { font-size: var(--fs-md); color: var(--color-text-muted); margin: 0 0 var(--space-2); }
+.muted { opacity: 1; }
+.muted-sm { font-size: var(--fs-sm); }
+.muted-xs { font-size: var(--fs-xs); }
+.section-title { font-size: var(--fs-md); margin: 0 0 var(--space-2); }
 
-/* Buttons: white pill with a coloured border (secondary); .btn-primary and the
-   run/home primaries are the filled teal pill; .btn-danger is the filled red one. */
+/* Buttons: secondary = outlined; .btn-primary and the run/home primaries are solid gold with a plum
+   border; .btn-danger is solid red. */
 button {
   font: inherit;
   font-size: var(--fs-md);
-  font-weight: var(--fw-bold);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--track-button);
+  text-transform: uppercase;
   min-height: var(--tap-min);
   min-width: var(--tap-min);
   padding: 0 var(--space-4);
   box-sizing: border-box;
-  border-radius: var(--radius-pill);
-  border: 2px solid var(--color-primary);
-  background: var(--color-surface);
-  color: var(--color-primary-strong);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
   cursor: pointer;
-  transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
 }
 
-button:hover:not(:disabled) {
-  background: var(--color-primary-soft);
-}
-
-button:active:not(:disabled) {
-  background: var(--color-primary-press);
-}
+button:hover:not(:disabled) { background: var(--cream-2); }
 
 button:disabled {
-  opacity: 0.5;
+  background: var(--cream-2);
+  color: var(--disabled-ink);
+  border-color: var(--disabled-ink);
   cursor: not-allowed;
 }
 
 .btn-primary,
 .run-btn-primary,
 .home-primary {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
+  background: var(--gold);
+  border-color: var(--ink);
+  color: var(--ink);
 }
 .btn-primary:hover:not(:disabled),
 .run-btn-primary:hover:not(:disabled),
 .home-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
+  background: var(--gold-hover);
 }
 .btn-primary:active:not(:disabled),
 .run-btn-primary:active:not(:disabled),
 .home-primary:active:not(:disabled) {
-  background: var(--color-navy-deep);
+  transform: translateY(2px);
 }
 
 .btn-danger,
 .run-btn-danger {
-  background: var(--color-danger);
-  border-color: var(--color-danger);
-  color: var(--color-on-primary);
+  background: var(--red);
+  border-color: var(--ink);
+  color: var(--white);
 }
 .btn-danger:hover:not(:disabled),
 .run-btn-danger:hover:not(:disabled) {
-  background: var(--color-danger-strong);
+  background: var(--red);
+  filter: brightness(1.12);
 }
 
-/* A secondary action that should not compete with its neighbours (History's Delete). */
+/* A tertiary action that should not compete with its neighbours: underlined text, still a 44px target. */
 .btn-quiet {
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-regular);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-muted);
+  background: none;
+  border-color: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* The - and + beside a card. */
@@ -113,35 +112,34 @@ textarea {
   padding: var(--space-2);
   min-height: var(--tap-min);
   box-sizing: border-box;
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--color-border-strong);
-  background: var(--color-surface);
-  color: var(--color-text);
+  border-radius: var(--radius-md);
+  border: 2px solid var(--ink);
+  background: var(--cream);
+  color: var(--ink);
 }
 textarea { min-height: 0; }
 
-/* Keyboard focus: one visible ring everywhere. */
+/* Keyboard focus: one visible ring everywhere (bright on felt, plum on cream). */
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
 [tabindex]:focus-visible {
-  outline: 3px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 textarea:focus,
 input:focus {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 1px;
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
-/* Panels: white, rounded, softly shadowed. */
+/* Panels: cream card stock with plum ink. */
 .panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
+  background: var(--cream);
+  color: var(--ink);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
   padding: var(--space-4);
 }
 
@@ -156,7 +154,6 @@ input:focus {
 
 @media (prefers-reduced-motion: reduce) {
   .screen-fade { animation: none; }
-  button { transition: none; }
 }
 
 /* Text for screen readers only (labels, live-region messages); never shown. */
@@ -176,8 +173,8 @@ input:focus {
    is not a control: no ring on it. */
 [tabindex='-1']:focus-visible { outline: none; }
 
-/* Side-panel headings keep the small muted look of the labels they replaced. */
-.aside-title { font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--color-text-muted); margin: 0 0 var(--space-2); }
+/* A focused control scrolls clear of the sticky header bar. */
+html { scroll-padding-top: 140px; scroll-padding-bottom: 96px; }
 
 /* Windows high-contrast: keep the ring visible. */
 @media (forced-colors: active) {
