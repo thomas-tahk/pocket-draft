@@ -62,6 +62,17 @@ function ScreenRoot({ name, children }: { name: string; children: ReactNode }) {
   const look = name !== 'battle' && name !== 'replay';
   return <div ref={ref} className={look ? 'screen-fade look' : 'screen-fade'} data-screen={name}>{children}</div>;
 }
+// Loading and error screens: a cream panel with a heading, so a failure never reads as an empty page.
+function StatePanel({ role, title, children }: { role: 'alert' | 'status'; title: string; children: ReactNode }) {
+  return (
+    <main className="state-screen">
+      <div className="state-panel" role={role}>
+        <h1>{title}</h1>
+        <p>{children}</p>
+      </div>
+    </main>
+  );
+}
 const screen = (name: string, el: ReactNode) => <ScreenRoot key={name} name={name}>{el}</ScreenRoot>;
 
 export function App() {
@@ -204,8 +215,8 @@ export function App() {
   const replayed = replaying !== null ? run?.battles[replaying] : undefined;
   if (replayed) return screen('replay', <ReplayView battle={replayed} onExit={closeReplay} />);
 
-  if (error) return screen('error', <main role="alert" style={{ padding: 24 }}>Error: {error}</main>);
-  if (!pool) return screen('loading', <main role="status" style={{ padding: 24 }}>Loading card data…</main>);
+  if (error) return screen('error', <StatePanel role="alert" title="Something went wrong">{error}</StatePanel>);
+  if (!pool) return screen('loading', <StatePanel role="status" title="Loading">Loading card data…</StatePanel>);
 
   if (sharedDeck) {
     return screen('shared', (

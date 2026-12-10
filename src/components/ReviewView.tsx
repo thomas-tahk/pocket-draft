@@ -68,7 +68,7 @@ export function ReviewView({ pool, deck, run, onPlay, energy, children, onNewDra
         <div className="review-actions">
           {onPlay && <button className="btn-primary" onClick={onPlay}>▶ Play deck</button>}
           <DeckShare deck={deck} pool={pool} energy={energy} />
-          <button onClick={onNewDraft}>Start new draft</button>
+          <button className="btn-quiet" onClick={onNewDraft}>Start new draft</button>
           <button onClick={onHome}>
             Home
           </button>
