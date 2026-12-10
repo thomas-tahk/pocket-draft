@@ -1,6 +1,7 @@
 # Pocket Draft — Vision & Intent
 
-_Rewritten 2026-09-18, from the owner directly. The previous version framed this
+_Updated 2026-12-10: single player first, Gauntlet headline (see below).
+Rewritten 2026-09-18, from the owner directly. The previous version framed this
 as "two aims, one loop" with drafting as half the purpose. That framing was
 wrong, and it propagated — agents read it and reproduced the error. Architecture
 lives in `docs/adr/`. Build order lives in the milestone specs. This is the thing
@@ -33,21 +34,32 @@ text says. Attack effects, abilities, Trainers, status. A game where only base
 damage works is not the game. Effects being built incrementally (ADR-0002) is a
 statement about build order, never about scope.
 
-## Multiplayer is the point
+## Single player first (changed 2026-12-10)
 
-This is a multiplayer game with solo surfaces — not a solo game that acquires
-multiplayer later. Battles are meant to be against people.
+_The owner's call, 2026-12-10: multiplayer infrastructure costs money and work
+that only pays off with an audience. Until one exists, the project is a single
+player game. What follows replaces "Multiplayer is the point"._
 
-Two surfaces are solo, permanently and by choice:
-
-- **Drafting.** You draft alone against the pool. Not a group opening packs and
-  passing them around a table — that belongs to paper card games.
-- **Replay review.** Looking back over your own games.
-
-So the multiplayer requirement is **battles only**. That is a far smaller surface
-than "the app is multiplayer," and it should stay that way.
+- **The headline mode is the Gauntlet** — a PvE roguelite: a starter deck, eight
+  fixed opponents, picks along the way that replace starter cards, a few lives.
+  Spec: `docs/gauntlet.md`.
+- **Draft stays.** It is a run mode of its own, and a way to build a deck you copy
+  into the real Pocket for limited formats with friends.
+- **Opponents are now worth investing in.** They have fixed lists and fixed
+  behaviour, authored as content. This reverses the old "bot intelligence is not
+  worth investment" line — but only as *authored* opponents, never as a
+  general-purpose AI.
+- **PvP is later, and maybe different.** If an audience shows up: rooms for live
+  battles, or async battles against other players' finished gauntlet decks
+  (auto-battler style). Nothing is built for it now. The engine's determinism and
+  event log keep that door open at no cost.
 
 ## The modes
+
+_As of 2026-12-10 the modes being built are **Gauntlet** and **Draft**, both
+solo. Ranked, Custom and the rooms below are the long-term PvP picture, parked
+until there is an audience. Where this section says the bot is not worth
+investment, the Gauntlet section above overrides it._
 
 Three modes of play, plus replay across all of them.
 
@@ -116,6 +128,9 @@ One fork inside it, cheap to build either way and not yet decided:
 They feel identical to a player and answer different questions.
 
 ## What this implies architecturally
+
+_Parked with PvP (2026-12-10). Still true if PvP comes back; nothing here is
+built now._
 
 Recorded here because these follow from the vision rather than from taste. The
 detail belongs in ADRs.
