@@ -28,6 +28,22 @@ func (f gauntletFile) all() []gauntletDeck {
 	return append(append([]gauntletDeck{}, f.Starters...), f.Opponents...)
 }
 
+// withExtra adds the decks of a fixture file (same shape as decks.json).
+func (f gauntletFile) withExtra(t *testing.T, path string) gauntletFile {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var x gauntletFile
+	if err := json.Unmarshal(b, &x); err != nil {
+		t.Fatalf("%s: %v", path, err)
+	}
+	f.Starters = append(append([]gauntletDeck{}, f.Starters...), x.Starters...)
+	f.Opponents = append(append([]gauntletDeck{}, f.Opponents...), x.Opponents...)
+	return f
+}
+
 func loadGauntlet(t *testing.T) gauntletFile {
 	t.Helper()
 	b, err := os.ReadFile(gauntletDecksPath)
@@ -145,12 +161,17 @@ func findGauntletDeck(t *testing.T, f gauntletFile, id string) gauntletDeck {
 // both seats. A takes seat 0 on even seeds and seat 1 on odd, so going first
 // does not skew it. PD_SIM=1 PD_SIM_A=<id> PD_SIM_B=<id|all> PD_SIM_N=200.
 // A and B may be any starter or opponent id; "all" is every opponent.
+// Each deck's own `energy` list sets its Energy Zone. PD_SIM_EXTRA=<file.json>
+// adds the decks of a fixture in decks.json's shape (ids must not clash).
 func TestGauntletSim(t *testing.T) {
 	if os.Getenv("PD_SIM") != "1" {
 		t.Skip("set PD_SIM=1 to run the Gauntlet sim")
 	}
 	useRealCards(t)
 	f := loadGauntlet(t)
+	if extra := os.Getenv("PD_SIM_EXTRA"); extra != "" {
+		f = f.withExtra(t, extra)
+	}
 	n, err := strconv.Atoi(envOr("PD_SIM_N", "200"))
 	if err != nil || n < 1 {
 		t.Fatalf("bad PD_SIM_N")
