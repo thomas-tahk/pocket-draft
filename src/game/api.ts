@@ -19,10 +19,16 @@ export async function asJson<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
-export function newGame(opts: { deck?: string[]; seed?: number; energy?: string[] } = {}): Promise<GameView> {
-  const { deck, seed, energy } = opts;
+export function newGame(opts: { deck?: string[]; seed?: number; energy?: string[]; bot?: string[]; botEnergy?: string[] } = {}): Promise<GameView> {
+  const { deck, seed, energy, bot, botEnergy } = opts;
   const body = deck
-    ? JSON.stringify({ you: deck, seed, energy: energy?.length ? energy : undefined })
+    ? JSON.stringify({
+        you: deck,
+        seed,
+        energy: energy?.length ? energy : undefined,
+        bot: bot?.length ? bot : undefined,
+        botEnergy: botEnergy?.length ? botEnergy : undefined,
+      })
     : seed !== undefined
       ? JSON.stringify({ seed })
       : undefined;

@@ -96,7 +96,7 @@ export type GameView = {
 
 // Mirrors server recordView. Filled only once the game is over: POST /api/new with
 // {seed, you, bot}, then POST /api/move for each action in order, replays it.
-export type GameRecord = { seed: number; you: string[]; bot: string[]; actions: Move[] };
+export type GameRecord = { seed: number; you: string[]; bot: string[]; botEnergy?: string[]; actions: Move[] };
 
 // Mirrors server toEvent(): one shape per move type. `player` is always the
 // actor (gameView.active, or pending.player during a prompt).

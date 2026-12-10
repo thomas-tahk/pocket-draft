@@ -4,12 +4,16 @@ import { newGame, getState, sendMove, botMove } from './api';
 import { resumeView } from '../battle/leaveBattle';
 import type { InProgressBattle, LogStep } from '../stores/run';
 
+// A pinned opponent: its deck as card ids and its Energy Zone types.
+export type PinnedBot = { deck: string[]; energy?: string[] };
+
 type State = {
   view: GameView | null;
   status: 'idle' | 'loading' | 'ready';
   error: string | null;
   deck: string[] | null; // the deck this game was started from, for restart
   energy: string[] | null; // that deck's chosen Energy Zone types (null: the default)
+  bot: PinnedBot | null; // the opponent pinned for this game, kept for restart (null: drafted from the seed)
   seed: number | null; // the seed of the game on show
   log: LogStep[]; // every step applied to it, for resuming (#117)
   botStuck: boolean; // last bot attempt made no progress — stop auto-driving it
@@ -17,7 +21,7 @@ type State = {
 
 type Actions = {
   init: () => Promise<void>;
-  startGame: (deck: string[], seed?: number, energy?: string[]) => Promise<void>;
+  startGame: (deck: string[], opts?: { seed?: number; energy?: string[]; bot?: PinnedBot }) => Promise<void>;
   resumeGame: (saved: InProgressBattle) => Promise<void>;
   restart: (seed?: number) => Promise<void>;
   dispatch: (move: Move) => Promise<void>;
@@ -44,6 +48,7 @@ export const useGameStore = create<State & Actions>((set, get) => ({
   error: null,
   deck: null,
   energy: null,
+  bot: null,
   seed: null,
   log: [],
   botStuck: false,
@@ -59,13 +64,13 @@ export const useGameStore = create<State & Actions>((set, get) => ({
     }
   },
 
-  startGame: async (deck, seed = freshSeed(), energy) => {
-    set({ status: 'loading', error: null, deck, energy: energy ?? null, view: null });
+  startGame: async (deck, { seed = freshSeed(), energy, bot } = {}) => {
+    set({ status: 'loading', error: null, deck, energy: energy ?? null, bot: bot ?? null, view: null });
     return serially(async () => {
       // Inside the job: a bot step queued for the old game can no longer append to this log.
       set({ seed, log: [] });
       try {
-        const view = await newGame({ deck, seed, energy });
+        const view = await newGame({ deck, seed, energy, bot: bot?.deck, botEnergy: bot?.energy });
         set({ view, status: 'ready', botStuck: false });
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
@@ -75,7 +80,7 @@ export const useGameStore = create<State & Actions>((set, get) => ({
   },
 
   resumeGame: async (saved) => {
-    set({ status: 'loading', error: null, deck: saved.yourDeck, energy: saved.energy ?? null, view: null });
+    set({ status: 'loading', error: null, deck: saved.yourDeck, energy: saved.energy ?? null, bot: saved.botDeck ? { deck: saved.botDeck, energy: saved.botEnergy } : null, view: null });
     return serially(async () => {
       set({ seed: saved.seed, log: saved.log });
       try {
@@ -91,8 +96,8 @@ export const useGameStore = create<State & Actions>((set, get) => ({
     set({ status: 'loading', error: null });
     return serially(async () => {
       try {
-        const { deck, energy } = get();
-        const view = await newGame({ deck: deck ?? undefined, seed, energy: energy ?? undefined });
+        const { deck, energy, bot } = get();
+        const view = await newGame({ deck: deck ?? undefined, seed, energy: energy ?? undefined, bot: bot?.deck, botEnergy: bot?.energy });
         set({ view, status: 'ready', botStuck: false, seed, log: [] });
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

@@ -13,6 +13,7 @@ import { ReplayView } from './battle/ReplayView';
 import { expandDeck } from './game/deck';
 import { autoDeck } from './game/api';
 import { derivePhase, useDraftStore } from './stores/draftStore';
+import { draftSink } from './stores/draftSink';
 import { RESULT_LABEL, STATUS_LABEL, leaveMsLeft, runLine, runScore, type InProgressBattle } from './stores/run';
 import { useCloseStamp, useLeaveExpiry } from './battle/useLeaveExpiry';
 import { decodeDeck, type Decklist } from './share/deckCode';
@@ -41,7 +42,7 @@ function readReplayIndex(): number | null {
 // A battle still being played when the page loaded (a reload) goes straight back to it,
 // unless it was closed for 90 s or more: that one is a loss, recorded on load.
 function readInterrupted(): InProgressBattle | null {
-  const saved = useDraftStore.getState().run?.inProgress;
+  const saved = draftSink.readInProgress();
   if (!saved || saved.leftAt) return null;
   return (leaveMsLeft(saved, Date.now()) ?? 1) > 0 ? saved : null;
 }
@@ -77,6 +78,8 @@ export function App() {
   const [replaying, setReplaying] = useState<number | null>(readReplayIndex);
   const [practicing, setPracticing] = useState(false);
   const [sharedDeck, setSharedDeck] = useState<Decklist | null>(readSharedDeck);
+
+  const battles = draftSink.useBattles();
 
   const closeReplay = () => {
     window.history.replaceState({}, '', window.location.pathname);
@@ -118,8 +121,8 @@ export function App() {
     setPlaying(false);
     setResuming(null);
   }, []);
-  useLeaveExpiry(onExpired);
-  useCloseStamp();
+  useLeaveExpiry(draftSink, onExpired);
+  useCloseStamp(draftSink);
 
   // A battle result and a run ending are announced; the screen they appear on has no navigation of its own.
   const battleCount = run?.battles.length ?? 0;
@@ -136,7 +139,7 @@ export function App() {
   }, [battleCount, runStatus]);
 
   // A ?replay index with no battle behind it goes to the run screen, param dropped.
-  const replayMissing = replaying !== null && !run?.battles[replaying];
+  const replayMissing = replaying !== null && !battles[replaying];
   useEffect(() => {
     if (!replayMissing) return;
     closeReplay();
@@ -201,7 +204,7 @@ export function App() {
     ));
   }
 
-  const replayed = replaying !== null ? run?.battles[replaying] : undefined;
+  const replayed = replaying !== null ? battles[replaying] : undefined;
   if (replayed) return screen('replay', <ReplayView battle={replayed} onExit={closeReplay} />);
 
   if (error) return screen('error', <main role="alert" style={{ padding: 24 }}>Error: {error}</main>);

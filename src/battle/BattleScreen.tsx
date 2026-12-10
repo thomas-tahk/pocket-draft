@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { useGameStore } from '../game/store';
-import { useDraftStore } from '../stores/draftStore';
+import { useGameStore, type PinnedBot } from '../game/store';
+import { draftSink } from '../stores/draftSink';
+import type { RunSink } from './runSink';
 import type { InProgressBattle } from '../stores/run';
 import { Board } from './Board';
 import { ConfirmDialog, EndScreen, GameMenu, endTurnWarning, type Confirm } from './EndControls';
@@ -12,11 +13,12 @@ import './battle.css';
 // The new battle screen (plan 1.19): renders the server's current game on the
 // Pocket-style board, with End Turn, Concede and the end screen (1.27). Given a
 // drafted deck (1.31) it starts a game with it; Rematch reuses that deck.
-type Props = { deck?: string[]; energy?: string[]; onExit?: () => void; practice?: boolean; resume?: InProgressBattle };
+// `bot` pins the opponent; `sink` is the run the battle belongs to (Draft unless a run says otherwise).
+type Props = { deck?: string[]; energy?: string[]; bot?: PinnedBot; sink?: RunSink; onExit?: () => void; practice?: boolean; resume?: InProgressBattle };
 
-export function BattleScreen({ deck, energy, onExit, practice, resume }: Props) {
+export function BattleScreen({ deck, energy, bot, sink = draftSink, onExit, practice, resume }: Props) {
   const { view, status, error, log, init, startGame, resumeGame, idle, dispatch, runBot, botStuck, restart } = useGameStore();
-  const setInProgress = useDraftStore((s) => s.setInProgress);
+  const setInProgress = sink.saveInProgress;
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
   useEffect(() => {
@@ -24,13 +26,13 @@ export function BattleScreen({ deck, energy, onExit, practice, resume }: Props) 
       // The player is back on the battle: claim it now, so the 90 s expiry (useLeaveExpiry) stands down
       // instead of racing the rebuild, which can take longer than the time that was left. A page that is
       // still hidden keeps its closed-tab stamp.
-      const now = useDraftStore.getState().run?.inProgress;
+      const now = sink.readInProgress();
       const hidden = document.visibilityState === 'hidden';
       if (now && now.seed === resume.seed && (now.leftAt || (now.closedAt && !hidden))) setInProgress({ ...now, leftAt: null, closedAt: hidden ? now.closedAt ?? new Date().toISOString() : null });
       void resumeGame(resume);
-    } else if (deck) void startGame(deck, undefined, energy);
+    } else if (deck) void startGame(deck, { energy, bot });
     else void init();
-  }, [deck, energy, resume, init, startGame, resumeGame, setInProgress]);
+  }, [deck, energy, bot, resume, sink, setInProgress, init, startGame, resumeGame]);
 
   // A run's battle is saved as it is played, so a reload or a closed tab can pick it up again.
   useEffect(() => {
@@ -38,29 +40,30 @@ export function BattleScreen({ deck, energy, onExit, practice, resume }: Props) 
     if (!deck || practice || g.status !== 'ready' || g.view?.phase === 'over' || g.seed === null) return;
     // A bot step that lands while the page is hidden must not wipe the closed-tab stamp.
     const hidden = document.visibilityState === 'hidden';
-    const stamp = useDraftStore.getState().run?.inProgress?.closedAt ?? new Date().toISOString();
-    setInProgress({ seed: g.seed, yourDeck: deck, energy, log: g.log, leftAt: null, closedAt: hidden ? stamp : null });
-  }, [deck, energy, practice, status, log, setInProgress]);
+    const stamp = sink.readInProgress()?.closedAt ?? new Date().toISOString();
+    setInProgress({ ...savedStart(g, deck, energy), log: g.log, leftAt: null, closedAt: hidden ? stamp : null });
+  }, [deck, energy, practice, status, log, sink, setInProgress]);
 
   // A run's game ends once: save its result and replayable record. The store
   // ignores a seed it already holds, so a re-render cannot record it twice.
-  const recordBattle = useDraftStore((s) => s.recordBattle);
-  const runStatus = useDraftStore((s) => s.run?.status);
+  const recordBattle = sink.recordBattle;
+  const runOpen = sink.useRunOpen();
   // On mount this runs after startGame's effect has cleared the store, but with
   // the render's stale values, so read the store's current game here.
   useEffect(() => {
     const { view: current, status: now } = useGameStore.getState();
     if (!deck || practice || now !== 'ready' || current?.phase !== 'over' || !current.outcome) return;
-    const { seed, you, bot, actions } = current.record;
-    recordBattle({ result: current.outcome, seed, yourDeck: you, botDeck: bot, energy, actions, endedAt: new Date().toISOString() });
+    const { seed, you, bot: botDeck, botEnergy, actions } = current.record;
+    recordBattle({ result: current.outcome, seed, yourDeck: you, botDeck, energy, ...(botEnergy ? { botEnergy } : {}), actions, endedAt: new Date().toISOString() });
   }, [deck, energy, practice, status, view, recordBattle]);
+
 
   // The bot (seat 1) plays whenever it is its move, one step at a time (F14).
   const { step, canSkip, skip, skipping } = useOpponentTurn(view, botStuck, runBot);
   const intro = useSetupIntro(view);
 
   if (!view && resume && error) {
-    return <ResumeFailed onRetry={() => void resumeGame(resume)} onStartOver={() => { setInProgress(undefined); void startGame(deck ?? resume.yourDeck, undefined, energy ?? resume.energy); }} />;
+    return <ResumeFailed onRetry={() => void resumeGame(resume)} onStartOver={() => { setInProgress(undefined); void startGame(deck ?? resume.yourDeck, { energy: energy ?? resume.energy, bot: bot ?? (resume.botDeck ? { deck: resume.botDeck, energy: resume.botEnergy } : undefined) }); }} />;
   }
   if (!view) {
     return <div className="bt-root"><div style={{ color: '#fff' }}>{error ? `Couldn't reach the game server: ${error}` : 'Loading game…'}</div></div>;
@@ -70,7 +73,7 @@ export function BattleScreen({ deck, energy, onExit, practice, resume }: Props) 
   const onLeave = async () => {
     await idle(); // a move still on its way to the server must be in the saved log
     const g = useGameStore.getState();
-    if (!practice && deck && g.seed !== null) setInProgress({ seed: g.seed, yourDeck: deck, energy, log: g.log, leftAt: new Date().toISOString(), closedAt: null });
+    if (!practice && deck && g.seed !== null) setInProgress({ ...savedStart(g, deck, energy), log: g.log, leftAt: new Date().toISOString(), closedAt: null });
     onExit?.();
   };
 
@@ -92,10 +95,15 @@ export function BattleScreen({ deck, energy, onExit, practice, resume }: Props) 
         {canSkip && <SkipButton onSkip={skip} />}
         {intro.show && <SetupIntro view={view} onDone={intro.finish} />}
         {confirm && <ConfirmDialog confirm={confirm} onClose={() => setConfirm(null)} />}
-        {view.phase === 'over' && <EndScreen view={view} canRematch={!deck || !runStatus || runStatus === 'active'} onRematch={() => void restart()} onBack={onExit ?? (() => window.location.assign('/'))} />}
+        {view.phase === 'over' && <EndScreen view={view} canRematch={!deck || runOpen} onRematch={() => void restart()} onBack={onExit ?? (() => window.location.assign('/'))} />}
       </Board>
     </div>
   );
+}
+
+// What a saved battle needs to start the same game again: seed, decks and the pinned opponent.
+function savedStart(g: { seed: number | null; bot: PinnedBot | null }, deck: string[], energy?: string[]) {
+  return { seed: g.seed as number, yourDeck: deck, energy, ...(g.bot ? { botDeck: g.bot.deck, botEnergy: g.bot.energy } : {}) };
 }
 
 function ResumeFailed({ onRetry, onStartOver }: { onRetry: () => void; onStartOver: () => void }) {
