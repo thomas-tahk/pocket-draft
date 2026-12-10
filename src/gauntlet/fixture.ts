@@ -52,15 +52,18 @@ function deckOf(type: EnergyType, extra: string[] = []): string[] {
   return twice(ids.slice(0, 10 - extra.length).concat(extra));
 }
 
+// Starters hold no Professor's Research (b6 instead), so a Trainer from a beaten deck always fits.
+const starterOf = (type: EnergyType) => deckOf(type).map((id) => (id === 'tr-research' ? `${type.toLowerCase()}-b6` : id));
+
 const opp = (id: string, tier: 'tier1' | 'leader' | 'tier2' | 'champion', type: EnergyType, extra: string[] = []) => ({
-  id, name: id, title: tier, tier: tier === 'tier1' ? 't1' : tier === 'tier2' ? 't2' : tier, type, energy: [type], cards: deckOf(type, extra).map((id) => id.replace(/-b1$/, '-b6')), // b6 in place of b1: not a copy of the starter
+  id, name: id, title: tier, tier: tier === 'tier1' ? 't1' : tier === 'tier2' ? 't2' : tier, type, energy: [type], cards: deckOf(type, extra).map((id) => id.replace(/-b1$/, '-b6')), // b6 in place of b1
 });
 
 export const FIXTURE_DECKS: DeckFile = {
   starters: [
-    { id: 'grass', name: 'Grass starter', energy: ['Grass'], cards: deckOf('Grass') },
-    { id: 'fire', name: 'Fire starter', energy: ['Fire'], cards: deckOf('Fire') },
-    { id: 'water', name: 'Water starter', energy: ['Water'], cards: deckOf('Water') },
+    { id: 'grass', name: 'Grass starter', energy: ['Grass'], cards: starterOf('Grass') },
+    { id: 'fire', name: 'Fire starter', energy: ['Fire'], cards: starterOf('Fire') },
+    { id: 'water', name: 'Water starter', energy: ['Water'], cards: starterOf('Water') },
   ],
   opponents: [
     opp('t1-fire-a', 'tier1', 'Fire'), opp('t1-water-a', 'tier1', 'Water'),

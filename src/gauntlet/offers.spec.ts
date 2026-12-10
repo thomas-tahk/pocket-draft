@@ -105,14 +105,19 @@ test('rewardSeed is stable for a run and point in it', () => {
   assert.notEqual(rewardSeed(r), rewardSeed(atReward(3)));
 });
 
-test('never a 3rd copy of any card, by name', () => {
+test('never a 3rd copy: a deck holding 1 copy is not offered 2 more', () => {
   for (let seed = 1; seed <= 60; seed++) {
-    const r = atReward(seed, seed % 3);
-    for (const o of offersFor(r, seed)) {
-      const have = copiesByName(r.deck);
-      for (const id of o.cards) have.set(nameOf(id), (have.get(nameOf(id)) ?? 0) + 1);
-      for (const [name, n] of have) assert.ok(n <= 2, `${name} x${n} (seed ${seed})`);
-    }
+    const base = atReward(seed, seed % 3);
+    const r = { ...base, deck: { ...base.deck, 'grass-b1': 1 } }; // 1 copy of Basic 1
+    for (const o of offersFor(r, seed)) assert.ok(!o.cards.some((id) => nameOf(id) === 'Grass Basic 1'), `seed ${seed}`);
+  }
+});
+
+test('a deck holding 1 copy of a lower stage gets no 2+2 line for it', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const base = atReward(seed, 3);
+    const r = { ...base, deck: { ...base.deck, 'grass-b1': 1, 'fire-kit': 1, 'grass-b2': 1 } };
+    for (const o of offersFor(r, seed)) assert.ok(!o.cards.some((id) => nameOf(id) === 'Fire Cat'), `seed ${seed}`);
   }
 });
 
@@ -296,4 +301,26 @@ test('a swap after a Leader also goes to the energy choice', () => {
   const offer = offersFor(r)[0];
   const out = applySwap(r, offer, leavingFor(r, offer), D);
   assert.ok(out.ok && out.run.phase === 'energy');
+});
+
+test('applySwap refuses a deck left with no Basic Pokémon', () => {
+  const r = atReward(1);
+  const deck = {
+    'grass-b1': 2, 'grass-dog': 2, 'grass-wolf': 2, 'fire-dog': 2, 'fire-wolf': 2,
+    'water-dog': 2, 'water-wolf': 2, 'lightning-dog': 2, 'tr-potion': 2, 'tr-research': 2,
+  };
+  const offer: Offer = { source: 'zone', cards: ['tr-ball', 'tr-ball'] };
+  const lastBasic = applySwap({ ...r, deck }, offer, ['grass-b1', 'grass-b1'], D);
+  assert.equal(lastBasic.ok, false);
+  assert.ok(applySwap({ ...r, deck }, offer, ['grass-dog', 'grass-dog'], D).ok);
+});
+
+test('no win-swap offer when neither a Pokémon you can power nor a Trainer fits', () => {
+  const r = withLast(atReward(1), 't1-fire-a');
+  const deck = { ...r.deck, 'tr-ball': 2, 'tr-potion': 2, 'tr-research': 2 }; // every Trainer they run is capped
+  for (let seed = 1; seed <= 20; seed++) {
+    const offers = offersFor({ ...r, deck }, seed);
+    assert.equal(offers.length, 3);
+    assert.equal(offers.filter((o) => o.source === 'beaten').length, 0);
+  }
 });

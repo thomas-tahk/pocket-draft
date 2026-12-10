@@ -1,11 +1,7 @@
 import type { DeckFile } from './decks';
+import decksJson from './decks.json' with { type: 'json' };
 
-// The one place the real decks.json (issue #145) is read. Until that file lands
-// the glob matches nothing and loading says so, instead of breaking the build.
-const files = import.meta.glob<DeckFile>('./decks.json', { eager: true, import: 'default' });
-
+// The one place the real decks.json (issue #145) is read.
 export function loadDeckFile(): DeckFile {
-  const file = files['./decks.json'];
-  if (!file) throw new Error('src/gauntlet/decks.json is missing (issue #145)');
-  return file;
+  return decksJson as DeckFile;
 }

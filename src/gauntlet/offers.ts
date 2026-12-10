@@ -69,52 +69,55 @@ function takeNames(offer: Offer, byId: Map<string, Card>, taken: Set<string>) {
   for (const id of offer.cards) taken.add(byId.get(id)!.name);
 }
 
-// What the deck faced can give, best first: a Pokémon you can power (your Energy
-// types or Colorless), else a Trainer, else anything that still fits (a last resort).
-function winSwapPrefs(theirs: Card[], energy: string[]): Card[][] {
-  const canPower = theirs.filter((c) => c.cardType === 'Colorless' || energy.includes(c.cardType));
-  return [canPower, theirs.filter((c) => c.cardType === 'Trainer'), theirs];
-}
+type Ctx = { run: GauntletRun; data: GauntletData; byId: Map<string, Card>; have: Map<string, number>; taken: Set<string> };
 
-// Three offers for the reward after a fight: one from the deck just faced, two
-// weighted to your Energy Zone types, stronger cards later in the run. An offer is
-// 2 cards (two copies) or 4 (a 2+2 line). Pure: the same run and seed give the
-// same offers. Fewer than 3 only if the pools run dry.
-export function rewardOffers(run: GauntletRun, seed: number, data: GauntletData): Offer[] {
-  const rng = seededRng(seed);
+function context(run: GauntletRun, data: GauntletData): Ctx {
   const byId = new Map(data.allCards.map((c) => [c.id, c]));
   const have = new Map<string, number>();
-  const deckCards: Card[] = [];
   for (const [id, n] of Object.entries(run.deck)) {
     const card = byId.get(id);
-    if (!card) continue;
-    have.set(card.name, (have.get(card.name) ?? 0) + n);
-    deckCards.push(card);
+    if (card) have.set(card.name, (have.get(card.name) ?? 0) + n);
   }
-  const taken = new Set<string>();
-  const offers: Offer[] = [];
+  return { run, data, byId, have, taken: new Set() };
+}
 
-  const faced = run.results[run.results.length - 1];
-  const opponent = data.decks.opponents.find((o) => o.id === faced?.opponentId);
-  const theirs = [...new Set(opponent?.cards ?? [])].flatMap((id) => byId.get(id) ?? []);
-  const fromThem = winSwapPrefs(theirs, run.energy).map((p) => candidatesOf(p, have, data.allCards, taken)).find((c) => c.length > 0) ?? [];
-  const first = pickWeighted(fromThem, fromThem.map(() => 1), rng);
-  if (first) {
-    offers.push({ source: 'beaten', cards: first.cards });
-    takeNames(offers[0], byId, taken);
-  }
+// From the deck just faced: a Pokemon you can power (your Energy types or
+// Colorless), else a Trainer, else nothing (a zone offer takes its place).
+function winSwapOffer(ctx: Ctx, rng: Rng): Offer | null {
+  const last = ctx.run.results[ctx.run.results.length - 1];
+  const opponent = ctx.data.decks.opponents.find((o) => o.id === last?.opponentId);
+  const theirs = [...new Set(opponent?.cards ?? [])].flatMap((id) => ctx.byId.get(id) ?? []);
+  const canPower = theirs.filter((c) => c.cardType === 'Colorless' || ctx.run.energy.includes(c.cardType));
+  const trainers = theirs.filter((c) => c.cardType === 'Trainer');
+  const found = [canPower, trainers].map((p) => candidatesOf(p, ctx.have, ctx.data.allCards, ctx.taken)).find((c) => c.length > 0) ?? [];
+  const pick = pickWeighted(found, found.map(() => 1), rng);
+  return pick ? { source: 'beaten', cards: pick.cards } : null;
+}
 
+// Weighted to the Energy Zone types, stronger later in the run.
+function zoneOffer(ctx: Ctx, rng: Rng): Offer | null {
+  const { run, data } = ctx;
   const tally: TypeTally = Object.fromEntries(run.energy.map((t) => [t as EnergyType, TYPE_LEAN_CAP]));
-  const synergy = buildSynergy(deckCards);
-  const strength = strengthFor(faced?.stop ?? 0);
+  const synergy = buildSynergy(Object.keys(run.deck).flatMap((id) => ctx.byId.get(id) ?? []));
+  const strength = strengthFor(run.results[run.results.length - 1]?.stop ?? 0);
+  const pool = candidatesOf(data.draftable, ctx.have, data.allCards, ctx.taken);
+  const pick = pickWeighted(pool, pool.map((c) => weightOf(c.card, tally, synergy) * strength[tierOf(c.card)]), rng);
+  return pick ? { source: 'zone', cards: pick.cards } : null;
+}
+
+// Three offers for the reward after a fight: one from the deck just faced (when
+// one fits), the rest weighted to your Energy Zone. An offer is 2 cards (two
+// copies) or 4 (a 2+2 line). Pure: the same run and seed give the same offers.
+// Fewer than 3 only if the pools run dry.
+export function rewardOffers(run: GauntletRun, seed: number, data: GauntletData): Offer[] {
+  const rng = seededRng(seed);
+  const ctx = context(run, data);
+  const offers: Offer[] = [];
   while (offers.length < 3) {
-    const pool = candidatesOf(data.draftable, have, data.allCards, taken);
-    const weights = pool.map((c) => weightOf(c.card, tally, synergy) * strength[tierOf(c.card)]);
-    const pick = pickWeighted(pool, weights, rng);
-    if (!pick) break;
-    const offer: Offer = { source: 'zone', cards: pick.cards };
+    const offer = offers.length === 0 ? winSwapOffer(ctx, rng) ?? zoneOffer(ctx, rng) : zoneOffer(ctx, rng);
+    if (!offer) break;
     offers.push(offer);
-    takeNames(offer, byId, taken);
+    takeNames(offer, ctx.byId, ctx.taken);
   }
   return offers;
 }

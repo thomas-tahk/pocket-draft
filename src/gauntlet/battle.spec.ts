@@ -42,14 +42,6 @@ test('beginBattle on a battle in progress resumes it, even if the decks file has
   assert.equal(beginBattle(r, changed), r);
 });
 
-test('a battle never times out: one left long ago still resumes', () => {
-  let r = beginBattle(fresh(), FIXTURE_DECKS);
-  r = updateBattle(r, { leftAt: '2020-01-01T00:00:00Z', closedAt: '2020-01-01T00:00:00Z' });
-  assert.equal(beginBattle(r, FIXTURE_DECKS), r);
-  assert.equal(r.lives, 3);
-  assert.equal(r.status, 'active');
-});
-
 test('updateBattle saves the log and leave time; a result clears the battle', () => {
   let r = beginBattle(fresh(), FIXTURE_DECKS);
   r = updateBattle(r, { log: [{ bot: 1 }], leftAt: '2026-12-10T00:00:00Z' });

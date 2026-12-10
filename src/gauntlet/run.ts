@@ -6,7 +6,6 @@ import type { GauntletData, Offer } from './offers';
 import { deriveSeed, seededRng, shuffled } from './rng';
 
 export const LIVES = 3;
-export const DECK_SIZE = 20;
 export const MAX_ENERGY_TYPES = 2; // the Leader reward adds a second type (docs/gauntlet.md)
 // The tier of each of the 6 stops: 2 trainers, the Leader, 2 trainers, the Champion.
 export const ROUTE_SHAPE: OpponentTier[] = ['t1', 't1', 'leader', 't2', 't2', 'champion'];
@@ -29,7 +28,7 @@ export type GauntletRun = {
   starterId: string;
   deck: Record<string, number>; // cardId -> count, always 20 cards
   energy: string[];
-  weakTo: string[]; // types the starter's Pokémon are weak to
+  weakTo: string[]; // types weak against the starter's Pokémon of its own Energy type
   stop: number; // index into ROUTE_SHAPE of the fight due (or 6 once won)
   options: string[]; // opponent ids on offer at this stop
   opponentId: string | null; // the one chosen for this stop
@@ -42,7 +41,6 @@ export type GauntletRun = {
 
 export type SwapResult = { ok: true; run: GauntletRun } | { ok: false; reason: string };
 
-const countCards = (deck: Record<string, number>) => Object.values(deck).reduce((a, b) => a + b, 0);
 const toCounts = (ids: string[]) => ids.reduce<Record<string, number>>((m, id) => ({ ...m, [id]: (m[id] ?? 0) + 1 }), {});
 const toIds = (deck: Record<string, number>) => Object.entries(deck).flatMap(([id, n]) => Array<string>(n).fill(id));
 
@@ -51,16 +49,16 @@ export const tierOfStop = (stop: number): OpponentTier => ROUTE_SHAPE[stop];
 export const beatenIds = (run: Pick<GauntletRun, 'results'>): string[] =>
   run.results.filter((r) => r.result === 'win').map((r) => r.opponentId);
 
-// The two opponents for a stop: from its tier pool, never one already beaten,
-// and in fights 1-2 never a type the starter is weak to. A pool too thin for that
-// relaxes the weakness rule, then the beaten rule, so a run is never stuck.
+// The two opponents for a stop: from its tier pool, never one already beaten, and
+// in fights 1-2 never a type the starter is weak to. A pool too thin for the weakness
+// rule relaxes that rule only. Fewer than 2 left shows 1; none left is an error.
 export function drawOptions(run: GauntletRun, decks: DeckFile): string[] {
-  const tier = decks.opponents.filter((o) => o.tier === tierOfStop(run.stop));
-  if (tier.length === 0) throw new Error(`No ${tierOfStop(run.stop)} opponents in the decks file`);
+  const tier = tierOfStop(run.stop);
   const beaten = new Set(beatenIds(run));
-  const fresh = tier.filter((o) => !beaten.has(o.id));
+  const fresh = decks.opponents.filter((o) => o.tier === tier && !beaten.has(o.id));
+  if (fresh.length === 0) throw new Error(`No unbeaten ${tier} opponents left in the decks file`);
   const safe = fresh.filter((o) => run.stop >= WEAKNESS_SAFE_STOPS || !run.weakTo.includes(o.type));
-  const pool = [safe, fresh, tier].find((p) => p.length >= OPTIONS_PER_STOP) ?? tier;
+  const pool = safe.length >= OPTIONS_PER_STOP ? safe : fresh;
   const ids = pool.map((o) => o.id);
   return shuffled(ids, seededRng(deriveSeed(run.seed, 500 + run.stop))).slice(0, OPTIONS_PER_STOP);
 }
@@ -74,8 +72,8 @@ export function newGauntlet(seed: number, starterId: string, data: GauntletData)
   if (!starter) throw new Error(`Unknown starter: ${starterId}`);
   const weakTo = new Set<string>();
   for (const id of starter.cards) {
-    const weakness = data.allCards.find((c) => c.id === id)?.weakness;
-    if (weakness) weakTo.add(weakness);
+    const card = data.allCards.find((c) => c.id === id);
+    if (card?.weakness && starter.energy.includes(card.cardType)) weakTo.add(card.weakness);
   }
   const run: GauntletRun = {
     seed, starterId, deck: toCounts(starter.cards), energy: [...starter.energy], weakTo: [...weakTo],
@@ -131,9 +129,12 @@ export function skipReward(run: GauntletRun, data: GauntletData): GauntletRun {
 export function chooseEnergy(run: GauntletRun, type: EnergyType | null, data: GauntletData): GauntletRun {
   if (run.phase !== 'energy') return run;
   if (type === null) return openStop(run, data.decks);
-  if (type === 'Colorless' || run.energy.includes(type) || run.energy.length >= MAX_ENERGY_TYPES) return run;
+  if (type === 'Colorless' || run.energy.includes(type)) return run;
   return openStop({ ...run, energy: [...run.energy, type] }, data.decks);
 }
+
+const hasBasic = (deck: Record<string, number>, data: GauntletData) =>
+  data.allCards.some((c) => c.stage === 'Basic' && c.cardType !== 'Trainer' && (deck[c.id] ?? 0) > 0);
 
 function swapProblem(run: GauntletRun, offer: Offer, leaving: string[], data: GauntletData): string | null {
   if (run.phase !== 'reward') return 'No reward is waiting';
@@ -152,7 +153,7 @@ function swapProblem(run: GauntletRun, offer: Offer, leaving: string[], data: Ga
     byName.set(name, (byName.get(name) ?? 0) + n);
   }
   if ([...byName.values()].some((n) => n > COPY_CAP_BY_NAME)) return `At most ${COPY_CAP_BY_NAME} copies of a card`;
-  return countCards(next) === DECK_SIZE ? null : `The deck must stay at ${DECK_SIZE} cards`;
+  return hasBasic(next, data) ? null : 'The deck needs a Basic Pokémon';
 }
 
 // Takes the offer in exchange for `leaving` (one card id per card leaving; a card

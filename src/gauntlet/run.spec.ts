@@ -93,12 +93,30 @@ test('later stops may show a type the starter is weak to', () => {
   assert.ok(Array.from({ length: 40 }, (_, i) => fire(i + 1)).some(Boolean));
 });
 
-test('a thin pool relaxes the rules instead of leaving a stop empty', () => {
-  const thin = { ...D, decks: { ...D.decks, opponents: D.decks.opponents.filter((o) => o.tier !== 't1' || o.id === 't1-fire-a') } };
+const withTier1 = (ids: string[]) => ({ ...D, decks: { ...D.decks, opponents: D.decks.opponents.filter((o) => o.tier !== 't1' || ids.includes(o.id)) } });
+
+test('a pool too thin to avoid the weak type relaxes that rule only', () => {
+  const thin = withTier1(['t1-fire-a', 't1-fire-b', 't1-water-a']);
+  assert.equal(newGauntlet(3, 'grass', thin).options.length, 2);
+});
+
+test('with fewer than 2 unbeaten left a stop shows 1, never a beaten one', () => {
+  const thin = withTier1(['t1-water-a', 't1-water-b']);
   let r = newGauntlet(3, 'grass', thin);
-  assert.deepEqual(r.options, ['t1-fire-a']);
-  r = skipReward(recordResult(chooseOpponent(r, 't1-fire-a'), 'win'), thin);
-  assert.deepEqual(r.options, ['t1-fire-a']);
+  const first = r.options[0];
+  r = skipReward(recordResult(chooseOpponent(r, first), 'win'), thin);
+  assert.equal(r.options.length, 1);
+  assert.notEqual(r.options[0], first);
+});
+
+test('weakTo counts only the starter Pokémon of its own Energy type', () => {
+  const cl = { ...D.allCards.find((c) => c.id === 'cl-b1')!, weakness: 'Fighting' as const };
+  const data = {
+    ...D,
+    allCards: D.allCards.map((c) => (c.id === 'cl-b1' ? cl : c)),
+    decks: { ...D.decks, starters: [{ ...D.decks.starters[0], cards: [...D.decks.starters[0].cards.slice(2), 'cl-b1', 'cl-b1'] }] },
+  };
+  assert.deepEqual(newGauntlet(1, 'grass', data).weakTo, ['Fire']);
 });
 
 test('only an offered opponent can be chosen', () => {
