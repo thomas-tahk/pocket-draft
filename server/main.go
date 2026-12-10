@@ -23,7 +23,10 @@ var (
 	mu   sync.Mutex
 	game *engine.Game
 	// gameDecks are the card ids the in-memory game was dealt, for its record.
-	gameDecks struct{ you, bot []string }
+	gameDecks struct {
+		you, bot  []string
+		botEnergy []string
+	}
 )
 
 func writeJSON(w http.ResponseWriter, v any) {
@@ -49,6 +52,9 @@ type newReq struct {
 	// Bot pins the bot's deck (card IDs) instead of drafting one, so tests don't
 	// shift when the draft pool does.
 	Bot []string `json:"bot"`
+	// BotEnergy is the pinned bot deck's Energy Zone types by name; omitted
+	// means the default from its attack costs.
+	BotEnergy []string `json:"botEnergy"`
 	// Preset "fire" deals you the old fixed test deck (fireDeckList), which
 	// breaks the 2-copy rule, so browser tests written against its hands keep
 	// them. Test-only; the app never sends it.
@@ -134,10 +140,15 @@ func startGame(req newReq) (gameView, *startErr) {
 		return gameView{}, &startErr{err, http.StatusBadRequest}
 	}
 
+	botEnergy, err := energyChoice(req.BotEnergy)
+	if err != nil {
+		return gameView{}, &startErr{err, http.StatusBadRequest}
+	}
+
 	mu.Lock()
 	defer mu.Unlock()
-	game = engine.NewGameFromDecks(seed, [2]engine.Deck{{Cards: p0, Energy: energy}, {Cards: p1}})
-	gameDecks.you, gameDecks.bot = req.You, botIDs
+	game = engine.NewGameFromDecks(seed, [2]engine.Deck{{Cards: p0, Energy: energy}, {Cards: p1, Energy: botEnergy}})
+	gameDecks.you, gameDecks.bot, gameDecks.botEnergy = req.You, botIDs, req.BotEnergy
 	return toGameView(game, humanSeat), nil
 }
 

@@ -114,10 +114,12 @@ type gameView struct {
 // when the game was dealt a drafted or preset deck rather than a requested one.
 // Seed is a JSON number, so it is exact only below 2^53: the app picks its own.
 type recordView struct {
-	Seed    uint64    `json:"seed"`
-	You     []string  `json:"you"`
-	Bot     []string  `json:"bot"`
-	Actions []moveReq `json:"actions"`
+	Seed uint64   `json:"seed"`
+	You  []string `json:"you"`
+	Bot  []string `json:"bot"`
+	// BotEnergy is the bot's requested Energy Zone types; absent when defaulted.
+	BotEnergy []string  `json:"botEnergy,omitempty"`
+	Actions   []moveReq `json:"actions"`
 }
 
 // Only a finished game has a record in the view: mid-game it would carry the
@@ -127,10 +129,11 @@ func toRecordView(g *engine.Game) recordView {
 		return recordView{You: []string{}, Bot: []string{}, Actions: []moveReq{}}
 	}
 	return recordView{
-		Seed:    g.Seed,
-		You:     append([]string{}, gameDecks.you...),
-		Bot:     append([]string{}, gameDecks.bot...),
-		Actions: toMoveReqs(g.Events),
+		Seed:      g.Seed,
+		You:       append([]string{}, gameDecks.you...),
+		Bot:       append([]string{}, gameDecks.bot...),
+		BotEnergy: append([]string(nil), gameDecks.botEnergy...),
+		Actions:   toMoveReqs(g.Events),
 	}
 }
 
