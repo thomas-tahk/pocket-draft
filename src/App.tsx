@@ -53,6 +53,7 @@ function readInterrupted(): InProgressBattle | null {
 function ScreenRoot({ name, children }: { name: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    window.scrollTo(0, 0); // every screen opens at its top, not where the last one was scrolled
     if (name === 'battle' || name === 'replay') return;
     const h = ref.current?.querySelector<HTMLElement>('h1');
     if (!h) return;

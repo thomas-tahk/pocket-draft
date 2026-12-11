@@ -106,8 +106,8 @@ export function HomeView(p: Props) {
     <main className="home">
       <h1 className="home-brand">Pocket Draft</h1>
       <Hero />
-      <GauntletPanel />
       <DraftPanel {...p} />
+      <GauntletPanel />
       <HomeFooter onAutoDraft={p.onAutoDraft} />
     </main>
   );

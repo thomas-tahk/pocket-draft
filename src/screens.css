@@ -213,7 +213,8 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .home-draft > .home-actions { grid-column: 1 / -1; }
 /* The Draft panel's buttons: one size, two columns; notes and links span both. */
 .home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
-.home-actions button { width: 100%; }
+.home-actions button { width: 100%; white-space: nowrap; }
+@media (max-width: 480px) { .home-actions { grid-template-columns: 1fr; } }
 .home-actions > button:nth-of-type(odd):last-of-type { grid-column: 1 / -1; } /* an odd one out fills the row, same height */
 .home-actions .home-note, .home-actions .home-link, .home-actions .home-endrun { grid-column: 1 / -1; }
 .home-actions .home-note { order: 5; }
@@ -239,8 +240,8 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
   .home-hero { grid-column: 1; grid-row: 2 / 4; align-self: center; }
   .home-hero img { width: 230px; }
   .home-hero img + img { margin-left: -80px; }
-  .home-gauntlet { grid-column: 2; grid-row: 2; }
-  .home-draft { grid-column: 2; grid-row: 3; }
+  .home-draft { grid-column: 2; grid-row: 2; }
+  .home-gauntlet { grid-column: 2; grid-row: 3; }
   .home-footer { grid-column: 1 / -1; }
 }
 /* Run screen (#116). Shapes carry the meaning: round = win, square = loss, filled = earned. */
