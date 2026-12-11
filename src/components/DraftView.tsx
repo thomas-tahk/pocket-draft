@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AbandonDraft } from './AbandonDraft';
+import { EmptySlots } from './EmptySlots';
 import { TypeTally } from '../battle/energy';
 import type { Card, EnergyType } from '../types/card';
 import { TOTAL_PACKS } from '../stores/draftStore';

@@ -125,7 +125,7 @@ export function ShopView({
         </section>
       </main>
 
-      <aside className="screen-aside" aria-label="Your cards" style={{ ['--aside-w' as string]: '260px' }}>
+      <aside className="screen-aside" aria-label="Your cards">
         <h2 id="shop-drafted" className="aside-title">
           Drafted ({picks.length})
         </h2>

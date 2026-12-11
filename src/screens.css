@@ -128,9 +128,8 @@
   box-shadow: var(--card-shadow);
   background: var(--felt-3);
 }
-.card-cap { font-size: var(--fs-xs); margin-top: var(--space-1); display: flex; justify-content: center; white-space: nowrap; }
-.card-cap-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.card-cap-tag { flex: none; }
+.card-cap { font-size: var(--fs-xs); margin-top: var(--space-1); text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-cap-tag { white-space: nowrap; }
 /* The tile resets itself with an inline all: unset, which also drops the focus ring: put it back. */
 button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-visible, div.tile-sm:focus-visible {
   outline: 3px solid var(--focus) !important;
@@ -266,7 +265,7 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
   .run-btn { width: 100%; }
   .run-battle .run-btn, .screen-header .run-btn { width: auto; }
 }
-.run-summary { max-width: 560px; margin: var(--space-5) auto; padding: var(--space-5) var(--space-4); box-sizing: border-box; width: calc(100% - 2 * var(--gutter)); }
+.run-summary { max-width: 560px; margin: 0 auto var(--space-5); padding: var(--space-5) var(--space-4); box-sizing: border-box; }
 .run-summary-actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); flex-wrap: wrap; }
 .run-tally { margin: 0; }
 .run-summary-share { margin-top: var(--space-2); }
@@ -290,13 +289,19 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 
 /* A row under the header bar: the screen's status line on the left, Abandon draft on the right. */
 .screen-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
-.toolbar-tally { margin-left: var(--space-3); }
+.deck-status { display: flex; flex-direction: column; align-items: flex-start; }
+.screen-header-note { font-size: var(--fs-xs); font-weight: var(--fw-regular); }
 
-/* Phone: the sticky bar is one row (title, count, main button), under 100px. */
+/* Phone: the sticky bar is two rows: the full title, then the count and the main button. */
 @media (max-width: 700px) {
   .screen-header { gap: var(--space-2); }
-  .screen-header .screen-title { flex: 1 1 0; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .screen-header-actions { flex-wrap: nowrap; gap: var(--space-2); flex: none; }
-  .screen-header .muted { font-size: 13px; white-space: nowrap; }
-  .screen-header .btn-primary { padding: 0 var(--space-3); font-size: var(--fs-sm); line-height: 1.1; max-width: 150px; }
+  .screen-header .screen-title { flex: 1 1 100%; min-width: 0; font-size: 20px; }
+  .screen-header-actions { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; gap: var(--space-2); }
+  .screen-header .muted { font-size: 14px; white-space: nowrap; }
+  .screen-header .btn-primary { padding: 0 var(--space-3); font-size: var(--fs-sm); line-height: 1.1; }
 }
+/* The Drafted / Deck panel, empty: 20 slots to fill, dashed because it is an empty zone. */
+.empty-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
+.empty-slots i { aspect-ratio: 5 / 7; border: 2px dashed var(--on-page-line); border-radius: 6px; opacity: 0.6; }
+.screen-toolbar .abandon-link { margin-left: auto; }
+@media (max-width: 700px) { .empty-slots { display: none; } }

@@ -96,7 +96,8 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   cursor: pointer;
 }
 .look button:hover:not(:disabled) { background: var(--t-hover); }
-.look button:active:not(:disabled) { transform: translateY(2px); }
+.look button:active:not(:disabled) { background: var(--t-hover); transform: translateY(2px); }
+.look :is(.btn-primary, .run-btn-primary, .home-primary):active:not(:disabled) { background: var(--gold-hover); }
 /* Disabled: a muted outline and muted text, never a fill. */
 .look button:disabled {
   background: transparent;
@@ -263,23 +264,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
 /* ---------- end of run ---------- */
 
-.look .run-summary { padding: var(--space-5) var(--space-4); margin-top: var(--space-5); }
-.look .run-summary h1.run-status {
-  margin: 0 0 var(--space-2);
-  font-size: 32px;
-  letter-spacing: var(--track-heading);
-  color: var(--ink);
-}
-.look .run-tally { font-weight: var(--fw-bold); color: var(--ink-muted); }
-/* A won run: a gold title plate. A lost run: red type. */
-.look .run-summary[data-status='won'] h1.run-status {
-  display: inline-block;
-  padding: var(--space-2) var(--space-4);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius-md);
-  background: var(--gold);
-}
-.look .run-summary[data-status='lost'] h1.run-status { color: var(--red); }
+.look .run-summary { padding: var(--space-5) var(--space-4); }
 .look .run-summary-actions .run-btn-primary { flex: 1 1 200px; }
 
 /* ---------- past runs ---------- */
@@ -326,4 +311,16 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .look :is(.tile-lg, .tile-sm)::after { animation: none; display: none; }
+}
+.look button.abandon-link {
+  min-height: var(--tap-min);
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--t-fg);
+  font-size: var(--fs-sm);
+  letter-spacing: 0;
+  text-transform: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }

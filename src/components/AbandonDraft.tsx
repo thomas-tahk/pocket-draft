@@ -5,7 +5,7 @@ import { onEscape, useDialog } from './useDialog';
 export function AbandonDraft({ loses, onAbandon }: { loses: string; onAbandon: () => void }) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
-    return <button id="abandon-open" className="run-btn" onClick={() => setAsking(true)}>Abandon draft</button>;
+    return <button id="abandon-open" className="abandon-link" onClick={() => setAsking(true)}>Abandon draft</button>;
   }
   return <AbandonConfirm loses={loses} onAbandon={onAbandon} onCancel={() => setAsking(false)} />;
 }

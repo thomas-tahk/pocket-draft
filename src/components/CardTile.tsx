@@ -209,10 +209,15 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable 
       />
       {size === 'lg' && (
         <div className="card-cap" aria-hidden="true">
-          <span className="card-cap-name">{card.name}</span>
-          <span className="card-cap-tag">&nbsp;· {card.draftRarity}{card.isMegaEx ? ' M-EX' : card.isEx ? ' ex' : ''}</span>
+          {card.name} <span className="card-cap-tag">· {card.draftRarity}{exTag(card)}</span>
         </div>
       )}
     </Tag>
   );
+}
+
+// The name of an ex card already ends in "ex" ("Mewtwo ex", "Mega Venusaur ex"): no second tag.
+function exTag(card: Card): string {
+  if (/\bex$/i.test(card.name)) return '';
+  return card.isMegaEx ? ' M-EX' : card.isEx ? ' ex' : '';
 }

@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { announce } from '../announce';
+import { EmptySlots } from './EmptySlots';
 import { AbandonDraft } from './AbandonDraft';
 import { EnergyIcon, TypeTally } from '../battle/energy';
 import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_TYPES } from '../game/energy';
@@ -202,8 +203,9 @@ export function DeckbuildView({
         <header className="screen-header">
           <h1 className="screen-title">Deckbuilding</h1>
           <div className="screen-header-actions">
-            <div className="muted">
-              <span role="status">Deck: {size} / {DECK_SIZE}</span>
+            <div role="status" className="muted deck-status">
+              <span>Deck: {size} / {DECK_SIZE}</span>
+              <span className="screen-header-note">{finalizeBlocker}</span>
             </div>
             <button
               className="btn-primary"
@@ -217,8 +219,7 @@ export function DeckbuildView({
         </header>
         <div className="screen-toolbar">
           <span className="muted-sm">
-            {finalizeBlocker}
-            {sortedTally.length > 0 && <span className="toolbar-tally"><TypeTally entries={sortedTally} /></span>}
+            {sortedTally.length > 0 && <TypeTally entries={sortedTally} />}
           </span>
           <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
         </div>
@@ -261,7 +262,7 @@ export function DeckbuildView({
         {SOURCE_ORDER.map(renderSection)}
       </main>
 
-      <aside className="screen-aside" aria-labelledby="deck-aside-title" style={{ ['--aside-w' as string]: '280px' }}>
+      <aside className="screen-aside" aria-labelledby="deck-aside-title">
         <h2 id="deck-aside-title" className="aside-title">
           Deck ({size} / {DECK_SIZE})
         </h2>
