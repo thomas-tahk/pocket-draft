@@ -21,7 +21,7 @@
   line-height: var(--lh-body);
   color: var(--t-fg);
 }
-html:has(.look) { scroll-padding-top: 140px; scroll-padding-bottom: 96px; }
+html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
 .look :is(.panel, .run-panel, .run-summary, .zone-picker, .run-confirm, .history-entry, .state-panel, .record-chip, .card-preview) {
   --t-fg: var(--ink);
@@ -297,3 +297,33 @@ html:has(.look) { scroll-padding-top: 140px; scroll-padding-bottom: 96px; }
 .look .state-panel h1 { color: var(--ink); }
 .look .state-code { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 2px solid var(--rule); border-radius: var(--radius-sm); font: var(--fw-bold) var(--fs-sm) ui-monospace, Menlo, monospace; text-align: left; }
 .look .state-actions { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
+
+/* ---------- card foil: a faint white sweep across the face only, no glow, no colour tint ---------- */
+.look :is(.tile-lg, .tile-sm) { position: relative !important; }
+.look :is(.tile-lg, .tile-sm)::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  aspect-ratio: 5 / 7;
+  border-radius: var(--radius-md);
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
+  opacity: 0.35;
+  animation: card-sheen 6s linear infinite;
+}
+.look .tile-sm::after { border-radius: 6px; }
+.look :nth-child(3n + 2) > :is(.tile-lg, .tile-sm)::after,
+.look :is(.tile-lg, .tile-sm):nth-child(3n + 2)::after { animation-delay: -2s; }
+.look :nth-child(3n + 3) > :is(.tile-lg, .tile-sm)::after,
+.look :is(.tile-lg, .tile-sm):nth-child(3n + 3)::after { animation-delay: -4s; }
+.look :is(button.tile-lg, button.tile-sm):hover::after,
+.look :is(.tile-lg, .tile-sm):focus-visible::after { opacity: 0.6; }
+@keyframes card-sheen {
+  0% { background-position: 0 0; }
+  35%, 100% { background-position: 100% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .look :is(.tile-lg, .tile-sm)::after { animation: none; display: none; }
+}

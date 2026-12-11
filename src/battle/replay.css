@@ -5,6 +5,7 @@
 .rp-count { background: var(--cream); color: var(--ink); border: 2px solid var(--ink); font-weight: var(--fw-heavy); letter-spacing: var(--track-button); text-transform: uppercase; font-size: calc(var(--u) * 13); padding: 4px 10px; border-radius: var(--radius-md); }
 .rp-bar { position: absolute; z-index: 40; top: calc(var(--u) * 392); left: 50%; transform: translateX(-50%); display: flex; gap: calc(var(--u) * 8); }
 .rp-btn { min-width: 44px; min-height: 44px; padding: 0 12px; border: 2px solid var(--ink); border-radius: var(--radius-md); background: var(--gold); color: var(--ink); font-weight: var(--fw-heavy); font-size: 16px; letter-spacing: var(--track-button); text-transform: uppercase; cursor: pointer; }
+.rp-btn.rp-quiet { background: var(--felt-3); color: var(--cream); border-color: var(--cream); }
 .rp-btn:disabled { background: var(--cream-2); color: var(--disabled-ink); border-color: var(--disabled-ink); cursor: not-allowed; }
 .rp-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; box-shadow: 0 0 0 6px var(--felt-3); }
 .rp-caption { position: absolute; z-index: 40; left: calc(var(--u) * 80); right: calc(var(--u) * 80); top: calc(var(--u) * 56); margin: 0; text-align: center; background: var(--felt-3); color: var(--cream); border: 2px solid var(--gold); font-size: calc(var(--u) * 12); line-height: 1.25; padding: 4px 8px; border-radius: var(--radius-sm); pointer-events: none; }

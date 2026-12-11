@@ -94,3 +94,15 @@ test('a saved choice is set by index.html before any app script runs', async ({ 
   await page.goto('/');
   expect(await themeAttr(page)).toBe('dark');
 });
+
+test('the holo sheen is off under reduced motion', async ({ page }) => {
+  const sheen = () =>
+    page.evaluate(() => getComputedStyle(document.querySelector('.tile-lg, .tile-sm')!, '::after').display);
+  await page.emulateMedia({ reducedMotion: 'no-preference' }); // the suite runs reduced by default
+  await home(page);
+  await page.getByRole('button', { name: 'Start draft' }).click();
+  await expect(page.locator('.tile-lg, .tile-sm').first()).toBeVisible();
+  expect(await sheen()).not.toBe('none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(sheen).toBe('none');
+});

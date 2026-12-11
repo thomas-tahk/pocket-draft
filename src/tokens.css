@@ -154,7 +154,8 @@
 }
 
 /* The board keeps its old type, colour and shape values. */
-.bt-root {
+.bt-root,
+.hx-panel {
   color: var(--color-text);
   font-family: var(--font-ui);
   line-height: var(--lh-body);
@@ -217,7 +218,8 @@
     --type-darkness: #56668a;
     --type-trainer: #8a9bc0;
   }
-  :root:not([data-theme='light']) .bt-root {
+  :root:not([data-theme='light']) .bt-root,
+  :root:not([data-theme='light']) .hx-panel {
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
     --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.5);
     --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
@@ -262,7 +264,8 @@
   --type-darkness: #56668a;
   --type-trainer: #8a9bc0;
 }
-:root[data-theme='dark'] .bt-root {
+:root[data-theme='dark'] .bt-root,
+:root[data-theme='dark'] .hx-panel {
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.5);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
