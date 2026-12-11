@@ -209,8 +209,8 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable 
       />
       {size === 'lg' && (
         <div className="card-cap" aria-hidden="true">
-          {card.name} · {card.draftRarity}
-          {card.isMegaEx ? ' M-EX' : card.isEx ? ' ex' : ''}
+          <span className="card-cap-name">{card.name}</span>
+          <span className="card-cap-tag">&nbsp;· {card.draftRarity}{card.isMegaEx ? ' M-EX' : card.isEx ? ' ex' : ''}</span>
         </div>
       )}
     </Tag>

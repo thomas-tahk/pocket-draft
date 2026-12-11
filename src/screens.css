@@ -4,6 +4,8 @@
 .screen {
   display: flex;
   min-height: 100vh;
+  max-width: var(--frame-max); /* one frame and one top-bar width on every menu screen */
+  margin: 0 auto;
 }
 
 .screen-main {
@@ -12,10 +14,6 @@
   min-width: 0;
   padding: 0 var(--bleed) var(--space-5);
   box-sizing: border-box;
-}
-
-.screen-main.wide {
-  max-width: 1300px;
 }
 
 /* The header bar sticks to the top on every width, so the count and the main action stay in view. */
@@ -42,7 +40,7 @@
 }
 
 .screen-aside {
-  width: var(--aside-w, 300px);
+  width: var(--aside-w, 280px);
   padding: var(--space-4);
   height: 100vh;
   overflow-y: auto;
@@ -62,6 +60,7 @@
   grid-template-columns: repeat(5, minmax(0, 180px));
   justify-content: center;
   gap: var(--space-3);
+  align-items: start;
 }
 .offer-grid .tile-lg { --tile-w: 100%; }
 
@@ -80,11 +79,11 @@
 
 .tile-grid-sm {
   display: grid;
-  grid-template-columns: repeat(3, 84px);
-  justify-content: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 4px;
   align-items: start;
 }
+.tile-grid-sm .tile-sm { --tile-w: 100%; }
 
 /* Long-press zoom on touch: centred, large, until the press ends. */
 .card-zoom {
@@ -129,7 +128,9 @@
   box-shadow: var(--card-shadow);
   background: var(--felt-3);
 }
-.card-cap { font-size: var(--fs-xs); margin-top: var(--space-1); }
+.card-cap { font-size: var(--fs-xs); margin-top: var(--space-1); display: flex; justify-content: center; white-space: nowrap; }
+.card-cap-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.card-cap-tag { flex: none; }
 /* The tile resets itself with an inline all: unset, which also drops the focus ring: put it back. */
 button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-visible, div.tile-sm:focus-visible {
   outline: 3px solid var(--focus) !important;
@@ -144,8 +145,7 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .step-row { display: flex; align-items: center; justify-content: center; gap: var(--space-2); font-size: var(--fs-xs); }
 
 /* Pages without the side panel (review, run, shared deck, history). */
-.page { --bleed: var(--space-5); padding: 0 var(--bleed) var(--space-5); max-width: var(--content-max); margin: 0 auto; box-sizing: border-box; }
-.page-narrow { max-width: 900px; }
+.page { --bleed: var(--space-5); padding: 0 var(--bleed) var(--space-5); max-width: var(--frame-max); margin: 0 auto; box-sizing: border-box; }
 .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, 180px); justify-content: start; gap: var(--space-3); align-items: start; }
 .history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: var(--space-1); }
 .history-entry { margin-bottom: var(--space-3); }
@@ -181,6 +181,8 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
     justify-content: stretch;
   }
   .shelf-cell { width: auto; }
+  .deck-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); justify-content: stretch; }
+  .deck-grid .tile-lg { --tile-w: 100%; }
   .tile-grid-sm {
     grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
     justify-content: stretch;
@@ -208,8 +210,13 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
   gap: var(--space-3) var(--space-4);
   align-items: center;
 }
+.home-draft-art { width: 64px; height: auto; aspect-ratio: 5 / 7; }
 .home-draft > .home-actions { grid-column: 1 / -1; }
-.home-actions { display: grid; gap: var(--space-2); }
+/* The Draft panel's buttons: one size, two columns; notes and links span both. */
+.home-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+.home-actions button { width: 100%; }
+.home-actions > button:nth-of-type(odd):last-of-type { grid-column: 1 / -1; } /* an odd one out fills the row, same height */
+.home-actions .home-note, .home-actions .home-link, .home-actions .home-endrun { grid-column: 1 / -1; }
 .home-actions .home-note { order: 5; }
 .home-note { margin: 0; }
 .home-gauntlet .home-primary { width: 100%; margin-top: var(--space-1); }
@@ -223,24 +230,20 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .home-mini b { width: 8px; height: 3px; }
 @media (min-width: 900px) {
   .home {
-    max-width: 980px;
+    max-width: var(--frame-max);
     grid-template-columns: 1fr 1fr;
-    gap: var(--space-5) 48px;
-    padding: 40px;
-    align-content: center;
+    gap: var(--space-4) 48px;
+    padding: var(--space-5) 40px var(--space-4);
     align-items: start;
   }
   .home-brand { grid-column: 1 / -1; text-align: left; }
-  .home-actions { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
-  .home-actions .home-note, .home-actions .home-link, .home-actions .home-endrun { grid-column: 1 / -1; }
   .home-hero { grid-column: 1; grid-row: 2 / 4; align-self: center; }
   .home-hero img { width: 230px; }
   .home-hero img + img { margin-left: -80px; }
   .home-gauntlet { grid-column: 2; grid-row: 2; }
   .home-draft { grid-column: 2; grid-row: 3; }
-  .home-foot { grid-column: 1 / -1; }
+  .home-footer { grid-column: 1 / -1; }
 }
-
 /* Run screen (#116). Shapes carry the meaning: round = win, square = loss, filled = earned. */
 .run-panel { margin-bottom: var(--space-4); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
 .run-title, .run-sub { margin: 0; font-size: var(--fs-lg); }
@@ -263,12 +266,6 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
   .run-btn { width: 100%; }
   .run-battle .run-btn, .screen-header .run-btn { width: auto; }
 }
-/* A desktop run panel ends with its main button; Quit sits last, quiet. */
-@media (min-width: 900px) {
-  .run-next { order: 90; align-self: flex-end; align-items: flex-end; }
-  .run-next .run-btn { min-width: 260px; }
-  .run-btn-quit, .run-panel > .run-confirm { order: 91; align-self: flex-start; }
-}
 .run-summary { max-width: 560px; margin: var(--space-5) auto; padding: var(--space-5) var(--space-4); box-sizing: border-box; width: calc(100% - 2 * var(--gutter)); }
 .run-summary-actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); flex-wrap: wrap; }
 .run-tally { margin: 0; }
@@ -286,8 +283,20 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 
 /* Loading and error: a panel with a heading, never a bare line. */
 .state-screen { min-height: 100dvh; display: grid; place-items: center; padding: var(--gutter); box-sizing: border-box; }
-.state-panel { max-width: 420px; width: 100%; box-sizing: border-box; text-align: center; padding: var(--space-5) var(--space-4); }
-.state-panel h1 { margin: 0 0 var(--space-2); font-size: var(--fs-xl); }
+.state-frame { max-width: 420px; width: 100%; }
+.state-panel { box-sizing: border-box; padding: var(--space-4); }
+.state-panel h1 { margin: 0 0 var(--space-2); font-size: 30px; }
 .state-panel p { margin: 0; overflow-wrap: anywhere; }
-.home-foot-link { justify-self: center; }
-@media (min-width: 900px) { .home-foot-link { grid-column: 1 / -1; } }
+
+/* A row under the header bar: the screen's status line on the left, Abandon draft on the right. */
+.screen-toolbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-bottom: var(--space-3); }
+.toolbar-tally { margin-left: var(--space-3); }
+
+/* Phone: the sticky bar is one row (title, count, main button), under 100px. */
+@media (max-width: 700px) {
+  .screen-header { gap: var(--space-2); }
+  .screen-header .screen-title { flex: 1 1 0; min-width: 0; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .screen-header-actions { flex-wrap: nowrap; gap: var(--space-2); flex: none; }
+  .screen-header .muted { font-size: 13px; white-space: nowrap; }
+  .screen-header .btn-primary { padding: 0 var(--space-3); font-size: var(--fs-sm); line-height: 1.1; max-width: 150px; }
+}

@@ -1,34 +1,58 @@
 /* Design tokens: the whole look is set here and nowhere else. ONE system: Playmat v2
-   (docs/chief/look/m5/playmat-v2/): oxblood felt, cream card-stock panels with plum ink, solid gold
-   buttons with a plum border, heavy uppercase headings. It is always dark; there is no light theme
-   and no toggle. Contrast pairs were checked against their surface (4.5:1 or better):
-   white on felt, gold on felt, ink on cream, red on cream, ink on gold. */
+   (docs/chief/look/m5/playmat-v2/): felt table, card-stock panels with plum ink, solid gold buttons
+   with a plum border, heavy uppercase headings.
+
+   Two themes, both from this file (owner, docs/decisions/2026-10-28-m4-review-answers.md: dark is an
+   option, never forced; follow the phone, plus a manual toggle):
+     Light  parchment table, white card stock, plum ink  (the default, and Auto on a light phone)
+     Dark   oxblood felt, cream card stock, plum ink     (Auto on a dark phone, or data-theme="dark")
+   A screen reads only the role tokens (--page-bg, --on-page, --panel ...) so it never branches on theme.
+   Every text pair is 4.5:1 or better on its surface. */
 
 :root {
-  color-scheme: dark;
-
-  /* ---------- palette (the only place a colour is written) ---------- */
+  /* ---------- palette (theme-independent) ---------- */
   --felt: #8a1538;
   --felt-2: #5a0b24;
   --felt-3: #430819;
+  --parch: #fff8e6;
+  --parch-2: #f6e8c4;
+  --parch-3: #ecd9a6;
+  --stock: #ffffff;
+  --stock-2: #f1e8d0;
   --gold: #ffc400;
   --gold-hover: #ffd23f;
   --ink: #2b0713;
   --ink-muted: #6b2a37;
   --cream: #fff1d0;
   --cream-2: #ffe3a3;
-  --rule: #d8b66a;           /* hairlines inside a cream panel */
+  --rule: #d8b66a;           /* hairlines inside a panel */
   --white: #ffffff;
   --red: #a50d1f;
   --win: #0b6b32;
-  --disabled-ink: #6b4a1a;   /* on --cream-2 */
-  --focus: #ffe600;
+  --disabled-ink: #6b4a1a;   /* disabled text on a panel */
+  --disabled-line: rgba(43, 7, 19, 0.35);
+  --hover-panel: rgba(43, 7, 19, 0.1);
+  --hover-gold: rgba(43, 7, 19, 0.12);
   --scrim: rgba(43, 7, 19, 0.85);
 
-  /* Surfaces. */
-  --page-bg: radial-gradient(ellipse at 50% 35%, var(--felt) 0, var(--felt-2) 65%, var(--felt-3) 100%) no-repeat;
-  --bar-bg: var(--felt-3);   /* sticky header bar, hand tray, bottom bars */
-  --bar-edge: 3px solid var(--gold);
+  /* ---------- role tokens, light (the default) ---------- */
+  color-scheme: light;
+  --page-bg: radial-gradient(ellipse at 50% 35%, var(--parch) 0, var(--parch-2) 65%, var(--parch-3) 100%) no-repeat;
+  --page-solid: var(--parch-3);
+  --on-page: var(--ink);
+  --on-page-label: var(--felt);
+  --on-page-line: var(--ink);
+  --panel: var(--stock);
+  --panel-2: var(--stock-2);
+  --bar-bg: var(--parch-3);
+  --bar-edge: 3px solid var(--ink);
+  --focus: #0a3fd1;
+  --hover-page: rgba(43, 7, 19, 0.08);
+  --seg-off: var(--stock);
+  --seg-line: var(--ink);
+  --card-edge: var(--ink-muted);
+  --off-ink: #6b4a1a;
+  --off-line: rgba(43, 7, 19, 0.4);
 
   /* Type: Avenir Next / Futura from the system, no web font. Headings are heavy, uppercase, tracked. */
   --font-ui: 'Avenir Next', 'Futura', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -55,7 +79,7 @@
   --shadow-md: 0 3px 8px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.6);
   --card-radius: 5%;
-  --card-border: 2px solid var(--cream);
+  --card-border: 2px solid var(--card-edge);
   --card-shadow: var(--shadow-sm);
 
   /* Spacing and targets. */
@@ -67,19 +91,19 @@
   --space-5: 24px;
   --tap-min: 44px;
   --gutter: 16px;
-  --content-max: 1100px;
+  --frame-max: 1100px;       /* the one page frame and top-bar width on every menu screen */
 
   /* Motion: screen changes only. Opacity only, at most 200 ms; reduced motion removes it. */
   --motion-fast: 120ms;
   --motion-screen: 160ms;
   --motion-ease: ease-out;
 
-  /* Energy and card types (board and energy icons). */
-  --type-grass: #17802a;
-  --type-fire: #d63a00;
-  --type-water: #1e6fe0;
-  --type-lightning: #ffd400;
-  --type-psychic: #a02ce6;
+  /* Energy and card types. */
+  --type-grass: #3a9d3f;
+  --type-fire: #e2481f;
+  --type-water: #1f86de;
+  --type-lightning: #e8b800;
+  --type-psychic: #9a4fc6;
   --type-fighting: #b8611f;
   --type-darkness: #2c3646;
   --type-metal: #7f8d9b;
@@ -88,38 +112,159 @@
   --type-trainer: #5b6b8c;
   --type-spent: #b9bcc8;
 
-  /* ---------- battle aliases ----------
-     The battle board still reads the old --color-* names and still draws its own light field, so
-     they map onto the tokens above as "text on a light surface". #150 restyles the board and
-     deletes this block. Nothing outside src/battle reads these. */
-  --color-bg: var(--felt-3);
-  --color-bg-top: var(--felt-2);
-  --color-surface: var(--cream);
-  --color-surface-2: var(--cream-2);
-  --color-text: var(--ink);
-  --color-text-muted: var(--ink-muted);
-  --color-border: var(--rule);
-  --color-border-strong: var(--ink-muted);
-  --color-primary: var(--gold);
-  --color-primary-strong: var(--ink);
-  --color-primary-soft: var(--cream-2);
-  --color-primary-press: var(--cream-2);
-  --color-primary-hover: var(--gold-hover);
-  --color-primary-bright: var(--gold);
-  --color-on-primary: var(--ink);
-  --color-focus: var(--focus);
-  --color-danger: var(--red);
-  --color-danger-strong: var(--red);
-  --color-danger-text: var(--red);
-  --color-success: var(--win);
-  --color-success-text: var(--win);
-  --color-highlight: var(--gold);
-  --color-navy: var(--felt-2);
-  --color-navy-deep: var(--felt-3);
-  --color-navy-ink: var(--ink);
-  --color-board-bg: var(--felt-3);
-  --color-you: var(--type-water);
-  --color-opp: var(--red);
-  --color-p0: var(--type-water);
-  --color-p1: var(--red);
+  /* ---------- legacy battle set (#150 restyles the board and deletes this) ----------
+     The board and the plain base styles in index.css read these, with the values they had before
+     the Playmat look. Menu screens never read them. */
+  --color-bg: #eef3fb;
+  --color-bg-top: #d9f1fa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f5f8fd;
+  --color-text: #17233d;
+  --color-text-muted: #4a5878;
+  --color-border: #d3dcec;
+  --color-border-strong: #9aa7c0;
+
+  --color-primary: #0a7ea4;
+  --color-primary-strong: #086584;
+  --color-primary-soft: #e2f4fa;
+  --color-primary-press: #cdeaf4;
+  --color-primary-hover: #086584;
+  --color-primary-bright: #2fc6e8;
+  --color-on-primary: #ffffff;
+  --color-focus: #1b4dd8;
+
+  --color-danger: #c62828;
+  --color-danger-strong: #a31f1f;
+  --color-danger-text: #c62828;
+  --color-success: #1b7f3b;
+  --color-success-text: #1b7f3b;
+  --color-highlight: #ffd23f;
+
+  --color-navy: #3d4766;
+  --color-navy-deep: #1c2340;
+  --color-navy-ink: #22283c;
+  --color-board-bg: #1d2a52;
+  --color-you: #1f8fe0;
+  --color-opp: #d8343a;
+  --color-p0: #1a58b8;
+  --color-p1: #b31616;
+
+  --gradient-header: linear-gradient(135deg, #d4f1fa 0%, #e6edff 100%);
+  --gradient-page: linear-gradient(180deg, var(--color-bg-top) 0, var(--color-bg) 280px);
 }
+
+/* The board keeps its old type, colour and shape values. */
+.bt-root {
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  line-height: var(--lh-body);
+  --font-ui: ui-rounded, 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', 'Nunito', 'Varela Round', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fs-hero: 32px;
+  --fw-regular: 500;
+  --fw-heavy: 800;
+  --lh-body: 1.5;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --shadow-sm: 0 1px 3px rgba(23, 35, 61, 0.1);
+  --shadow-md: 0 4px 14px rgba(23, 35, 61, 0.14);
+  --shadow-lg: 0 8px 24px rgba(23, 35, 61, 0.28);
+  --card-radius: 10px;
+  --card-border: 2px solid var(--color-border);
+  --card-shadow: var(--shadow-sm);
+  --card-shadow-hover: var(--shadow-md);
+}
+
+/* ---------- role tokens, dark ----------
+   Dark follows the phone (prefers-color-scheme) unless the toggle on Home sets data-theme on <html>.
+   Written twice (system setting, then the manual override) because CSS has no mixin. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+    --page-bg: radial-gradient(ellipse at 50% 35%, var(--felt) 0, var(--felt-2) 65%, var(--felt-3) 100%) no-repeat;
+    --page-solid: var(--felt-3);
+    --on-page: var(--white);
+    --on-page-label: var(--gold);
+    --on-page-line: var(--cream);
+    --panel: var(--cream);
+    --panel-2: var(--cream-2);
+    --bar-bg: var(--felt-3);
+    --bar-edge: 3px solid var(--gold);
+    --focus: #ffe600;
+    --hover-page: rgba(255, 241, 208, 0.14);
+    --seg-off: var(--felt-2);
+    --seg-line: var(--cream);
+    --card-edge: var(--cream);
+    --off-ink: #e8c9b8;
+    --off-line: rgba(255, 241, 208, 0.45);
+
+    --color-bg: #0f1730;
+    --color-bg-top: #17294c;
+    --color-surface: #1a2440;
+    --color-surface-2: #212c4c;
+    --color-text: #eaf0ff;
+    --color-text-muted: #aab7d6;
+    --color-border: #33415f;
+    --color-border-strong: #6b7aa0;
+    --color-primary-strong: #5cc8e8;
+    --color-primary-soft: #16384d;
+    --color-primary-press: #1f4e66;
+    --color-focus: #8fb0ff;
+    --color-danger-text: #ff9a92;
+    --color-success-text: #6fd68a;
+    --color-p0: #7db4ff;
+    --color-p1: #ff8f8f;
+    --gradient-header: linear-gradient(135deg, #1b3a5a 0%, #26305c 100%);
+    --type-darkness: #56668a;
+    --type-trainer: #8a9bc0;
+  }
+  :root:not([data-theme='light']) .bt-root {
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.5);
+    --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
+  }
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page-bg: radial-gradient(ellipse at 50% 35%, var(--felt) 0, var(--felt-2) 65%, var(--felt-3) 100%) no-repeat;
+  --page-solid: var(--felt-3);
+  --on-page: var(--white);
+  --on-page-label: var(--gold);
+  --on-page-line: var(--cream);
+  --panel: var(--cream);
+  --panel-2: var(--cream-2);
+  --bar-bg: var(--felt-3);
+  --bar-edge: 3px solid var(--gold);
+  --focus: #ffe600;
+  --hover-page: rgba(255, 241, 208, 0.14);
+  --seg-off: var(--felt-2);
+  --seg-line: var(--cream);
+  --card-edge: var(--cream);
+  --off-ink: #e8c9b8;
+  --off-line: rgba(255, 241, 208, 0.45);
+
+  --color-bg: #0f1730;
+  --color-bg-top: #17294c;
+  --color-surface: #1a2440;
+  --color-surface-2: #212c4c;
+  --color-text: #eaf0ff;
+  --color-text-muted: #aab7d6;
+  --color-border: #33415f;
+  --color-border-strong: #6b7aa0;
+  --color-primary-strong: #5cc8e8;
+  --color-primary-soft: #16384d;
+  --color-primary-press: #1f4e66;
+  --color-focus: #8fb0ff;
+  --color-danger-text: #ff9a92;
+  --color-success-text: #6fd68a;
+  --color-p0: #7db4ff;
+  --color-p1: #ff8f8f;
+  --gradient-header: linear-gradient(135deg, #1b3a5a 0%, #26305c 100%);
+  --type-darkness: #56668a;
+  --type-trainer: #8a9bc0;
+}
+:root[data-theme='dark'] .bt-root {
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.6);
+}
+:root[data-theme='light'] { color-scheme: light; }

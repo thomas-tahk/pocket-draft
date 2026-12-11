@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { HISTORY_CAP } from '../stores/draftStore';
 import { onEscape, useDialog } from './useDialog';
+import { ThemeToggle } from './ThemeToggle';
 
 type Props = {
   cardCount: number;
@@ -49,47 +50,65 @@ function GauntletPanel() {
   );
 }
 
-export function HomeView(p: Props) {
+function Hero() {
+  return (
+    <div className="home-hero">
+      {HERO.map((c) => <img key={c.alt} src={c.src} alt={c.alt} width={245} height={342} />)}
+    </div>
+  );
+}
+
+function DraftActions(p: Props) {
   const [confirming, setConfirming] = useState(false);
+  const main = p.hasActiveRun ? { label: 'Continue run', go: p.onContinue } : { label: 'Start draft', go: p.onDraft };
+  return (
+    <div className="home-actions">
+      <button className="btn-primary home-primary" onClick={main.go}>{main.label}</button>
+      {p.hasFinishedRun && <button onClick={p.onContinue}>View last run</button>}
+      <button onClick={p.onPractice} disabled={!p.canPractice} aria-describedby="practice-reason">Practice</button>
+      <button onClick={p.onPastRuns}>Past runs{p.historyCount > 0 ? ` (${p.historyCount} / ${HISTORY_CAP})` : ''}</button>
+      {!p.canPractice && <span id="practice-reason" className="home-note">Finish a draft first to practice with your deck.</span>}
+      {p.hasActiveRun && !confirming && (
+        <button id="home-new-draft" className="home-link btn-quiet" onClick={() => setConfirming(true)}>Start a new draft instead</button>
+      )}
+      {p.hasActiveRun && confirming && p.runScore && (
+        <EndRunConfirm score={p.runScore} onDraft={p.onDraft} onKeep={() => setConfirming(false)} />
+      )}
+    </div>
+  );
+}
+
+function DraftPanel(p: Props) {
+  return (
+    <section className="home-draft" aria-labelledby="home-draft-title">
+      <img className="home-draft-art" src={DRAFT_ART} alt="" width={64} height={90} />
+      <div>
+        <h2 id="home-draft-title">Draft</h2>
+        <p className="home-note">{p.cardCount} draftable cards. Draft, shop, build a 20-card deck, then play a run.</p>
+      </div>
+      <DraftActions {...p} />
+    </section>
+  );
+}
+
+function HomeFooter({ onAutoDraft }: { onAutoDraft: () => void }) {
+  return (
+    <footer className="home-footer">
+      <ThemeToggle />
+      <button className="home-link btn-quiet" onClick={onAutoDraft}>Auto-draft (test)</button>
+      <p className="home-foot">Fan-made. Not affiliated with any card game publisher.</p>
+    </footer>
+  );
+}
+
+export function HomeView(p: Props) {
   return (
     <main className="home">
       <h1 className="home-brand">Pocket Draft</h1>
-      <div className="home-hero">
-        {HERO.map((c) => <img key={c.alt} src={c.src} alt={c.alt} width={245} height={342} />)}
-      </div>
+      <Hero />
       <GauntletPanel />
-      <section className="home-draft" aria-labelledby="home-draft-title">
-        <img className="home-draft-art" src={DRAFT_ART} alt="" width={64} height={90} />
-        <div>
-          <h2 id="home-draft-title">Draft</h2>
-          <p className="home-note">{p.cardCount} draftable cards. Draft, shop, build a 20-card deck, then play a run.</p>
-        </div>
-        <div className="home-actions">
-          {p.hasActiveRun ? (
-            <button className="home-primary" onClick={p.onContinue}>Continue run</button>
-          ) : (
-            <button className="home-primary" onClick={p.onDraft}>Start draft</button>
-          )}
-          {p.hasFinishedRun && <button onClick={p.onContinue}>View last run</button>}
-          <button onClick={p.onPractice} disabled={!p.canPractice} aria-describedby="practice-reason">
-            Practice
-          </button>
-          {!p.canPractice && (
-            <span id="practice-reason" className="home-note">Finish a draft first to practice with your deck.</span>
-          )}
-          <button onClick={p.onPastRuns}>
-            Past runs{p.historyCount > 0 ? ` (${p.historyCount} / ${HISTORY_CAP})` : ''}
-          </button>
-          {p.hasActiveRun && !confirming && (
-            <button id="home-new-draft" className="home-link" onClick={() => setConfirming(true)}>Start a new draft instead</button>
-          )}
-          {p.hasActiveRun && confirming && p.runScore && (
-            <EndRunConfirm score={p.runScore} onDraft={p.onDraft} onKeep={() => setConfirming(false)} />
-          )}
-        </div>
-      </section>
-      <button className="home-link home-foot-link" onClick={p.onAutoDraft}>Auto-draft (test)</button>
-      <p className="home-foot">Fan-made. Not affiliated with any card game publisher.</p>
+      <DraftPanel {...p} />
+      <HomeFooter onAutoDraft={p.onAutoDraft} />
     </main>
   );
 }

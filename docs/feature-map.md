@@ -1,6 +1,6 @@
 # Feature map
 
-Every feature as the player names it, where it lives, and which Playwright spec covers it. All specs run at 390x844 (phone project in `playwright.config.ts`); only `verify-practice.spec.ts` also runs 1280x800 (`phone-layout.spec.ts` checks a 1440x900 desktop for the draft screens). Run any spec with `.claude/skills/verify/run.sh e2e/<file>`; how to drive: `.claude/skills/verify/SKILL.md`. "Guess" = mapping inferred from file headers, not run.
+Every feature as the player names it, where it lives, and which Playwright spec covers it. All specs run at 390x844 (phone project in `playwright.config.ts`); `verify-practice.spec.ts` and `verify-menus.spec.ts` (every menu screen, both themes, screenshots) also run 1280x800 (`phone-layout.spec.ts` checks a 1440x900 desktop for the draft screens). Run any spec with `.claude/skills/verify/run.sh e2e/<file>`; how to drive: `.claude/skills/verify/SKILL.md`. "Guess" = mapping inferred from file headers, not run.
 
 | Feature | Code | e2e journey |
 |---|---|---|
@@ -20,12 +20,12 @@ Every feature as the player names it, where it lives, and which Playwright spec 
 | Run summary / end of run (5 wins or 2 losses) | `src/components/RunSummary.tsx`, `BattleList.tsx` | `end-of-run`, `run-record` |
 | Past runs (history) | `src/components/HistoryView.tsx` | `battle-history` is the in-battle move list, not this; `opening-runs` (View last run). Gap: no spec opens Past runs directly (guess) |
 | Deck share (code, QR, open `?deck=`) | `src/components/DeckShare.tsx`, `SharedDeckView.tsx`, `src/share/*` | `deck-qr` |
-| Theme toggle (auto/light/dark) | `src/components/ThemeToggle.tsx`, `src/theme.ts` | `theme-toggle`, `pocket-look` |
+| Theme toggle (auto/light/dark) | `src/components/ThemeToggle.tsx`, `src/theme.ts` | `theme-toggle`, `pocket-look`, `verify-menus` |
 | Keyboard / screen-reader access | `src/focus.ts`, `announce.ts`, `Announcer.tsx` | `a11y-keyboard` |
 | Gauntlet (PvE roguelite) | not built: coming in M5 (#151/#152); design in `docs/gauntlet.md` | none yet |
 
 ## Gaps
 
-- 1280x800 is exercised only by `verify-practice`. Other journeys run phone-only.
+- 1280x800 is exercised only by `verify-practice` and `verify-menus`. Other journeys run phone-only.
 - Past runs and Abandon draft have no dedicated journey.
 - `docs/chief/look/m4-blend/render.spec.ts` is a look-render spec outside `e2e/`; not run by the config.

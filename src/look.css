@@ -1,53 +1,65 @@
 /* Playmat v2 for every screen outside the battle board (App.tsx puts `.look` on the root of each).
-   Every value is a token from tokens.css. Three surfaces set text/button colours as custom
-   properties that children inherit:
-     felt  (the page and the sticky header bar): white text, gold labels, outlined cream buttons
-     cream (panels, cells): plum ink text, red labels, outlined ink buttons
-     gold  (a picked cell): plum ink
+   Colours are role tokens from tokens.css, so the same rules serve the light and the dark table.
+   Three surfaces set text/button colours as custom properties that children inherit:
+     page  (the table and the sticky bar): --on-page text, --on-page-label labels, outlined buttons
+     panel (card stock: panels, cells):    plum ink text, red labels, ink-outlined buttons
+     gold  (a picked cell):                plum ink
    No glow, no dashed lines, no outer frames. */
 
 .look {
-  --t-fg: var(--white);
-  --t-label: var(--gold);
-  --t-line: var(--cream);
+  --t-fg: var(--on-page);
+  --t-label: var(--on-page-label);
+  --t-line: var(--on-page-line);
   --t-focus: var(--focus);
-  display: flow-root; /* a child's top margin stays inside, so the felt reaches the top edge */
+  --t-off: var(--off-ink);
+  --t-off-line: var(--off-line);
+  --t-hover: var(--hover-page);
+  display: flow-root; /* a child's top margin stays inside, so the table reaches the top edge */
   min-height: 100vh;
   font-family: var(--font-ui);
   font-weight: var(--fw-bold);
+  line-height: var(--lh-body);
   color: var(--t-fg);
 }
+html:has(.look) { scroll-padding-top: 140px; scroll-padding-bottom: 96px; }
 
 .look :is(.panel, .run-panel, .run-summary, .zone-picker, .run-confirm, .history-entry, .state-panel, .record-chip, .card-preview) {
   --t-fg: var(--ink);
   --t-label: var(--red);
   --t-line: var(--ink);
   --t-focus: var(--ink);
-  --color-text: var(--ink);
-  --color-text-muted: var(--ink-muted);
-  background: var(--cream);
+  --t-off: var(--disabled-ink);
+  --t-off-line: var(--disabled-line);
+  --t-hover: var(--hover-panel);
+  background: var(--panel);
   color: var(--ink);
 }
 .look :is(.panel, .run-panel, .run-summary, .zone-picker, .state-panel, .history-entry) { border-radius: var(--radius-lg); }
+.look .panel { padding: var(--space-4); }
 .look .is-picked {
   --t-fg: var(--ink);
   --t-line: var(--ink);
   --t-focus: var(--ink);
+  --t-hover: var(--hover-gold);
   background: var(--gold);
   color: var(--ink);
   border-radius: var(--radius-lg);
 }
 
-.look :focus-visible { outline-color: var(--t-focus); }
-.look :is(.panel, .run-panel, .run-summary, .zone-picker, .run-confirm, .history-entry, .state-panel, .is-picked) :is(button, a, input, textarea):focus-visible {
-  outline-color: var(--ink);
-}
-
 /* ---------- type ---------- */
 
-.look :is(h1, h2, h3) { color: inherit; }
-.look .screen-title { font-size: var(--fs-xl); letter-spacing: var(--track-heading); }
-/* Letter-spaced caps labels: gold on felt, red on cream. */
+.look :is(h1, h2, h3) {
+  color: inherit;
+  font-weight: var(--fw-heavy);
+  text-transform: uppercase;
+  letter-spacing: var(--track-heading);
+  line-height: 1.05;
+}
+.look .screen-title { font-size: var(--fs-xl); }
+.look :is(.muted, .muted-sm, .muted-xs) { color: inherit; font-weight: var(--fw-bold); }
+.look :is(.muted-sm, .muted-xs, .home-note) { font-weight: var(--fw-regular); }
+.look .muted-sm { font-size: 14px; }
+/* Letter-spaced caps labels: gold (dark) or oxblood (light) on the table, red on card stock. */
 .look :is(.section-title, .aside-title, .run-sub, .run-status, .run-marks-label) {
   font-size: var(--fs-xs);
   font-weight: var(--fw-heavy);
@@ -57,122 +69,124 @@
 }
 .look .section-title { margin: var(--space-4) 0 var(--space-3); }
 .look .zone-picker .section-title { margin: 0 0 var(--space-2); }
-.look .muted { font-weight: var(--fw-bold); }
-.look :is(.muted-sm, .muted-xs, .home-note) { font-weight: var(--fw-regular); }
-.look .muted-sm { font-size: 14px; }
-.look :is(p) { line-height: var(--lh-body); }
 
-/* ---------- buttons ---------- */
+/* ---------- focus ---------- */
 
-/* Default button on felt: transparent, cream outline. In a cream panel: ink outline. */
+.look :focus-visible { outline: 3px solid var(--t-focus); outline-offset: 3px; }
+.look [tabindex='-1']:focus-visible { outline: none; }
+.look :is(input, textarea):focus { outline: 3px solid var(--t-focus); outline-offset: 2px; }
+
+/* ---------- buttons (each variant is written once, here) ---------- */
+
+/* Default: outlined; the outline and text follow the surface. */
 .look button {
+  font: inherit;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-heavy);
+  letter-spacing: var(--track-button);
+  text-transform: uppercase;
+  min-height: var(--tap-min);
+  min-width: var(--tap-min);
+  padding: 0 var(--space-4);
+  box-sizing: border-box;
   border: 2px solid var(--t-line);
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--t-fg);
+  cursor: pointer;
 }
-.look button:hover:not(:disabled) { background: rgba(255, 241, 208, 0.14); }
-.look :where(.panel, .run-panel, .run-summary, .zone-picker, .run-confirm, .history-entry, .is-picked) button:hover:not(:disabled) {
-  background: rgba(43, 7, 19, 0.1);
-}
+.look button:hover:not(:disabled) { background: var(--t-hover); }
 .look button:active:not(:disabled) { transform: translateY(2px); }
-
+/* Disabled: a muted outline and muted text, never a fill. */
 .look button:disabled {
-  background: var(--cream-2);
-  color: var(--disabled-ink);
-  border-color: var(--disabled-ink);
+  background: transparent;
+  color: var(--t-off);
+  border-color: var(--t-off-line);
+  opacity: 1;
+  cursor: not-allowed;
 }
 
-/* The main button: solid gold, plum border and ink. */
-.look :is(.btn-primary, .run-btn-primary, .home-primary) {
+/* The main button: solid gold with a plum border. */
+.look :is(.btn-primary, .run-btn-primary, .home-primary):not(:disabled) {
   background: var(--gold);
   border-color: var(--ink);
   color: var(--ink);
 }
 .look :is(.btn-primary, .run-btn-primary, .home-primary):hover:not(:disabled) { background: var(--gold-hover); }
-.look :is(.run-btn-primary) { min-height: 56px; font-size: var(--fs-lg); }
+.look .run-btn-primary { min-height: 56px; font-size: var(--fs-lg); }
 
-.look :is(.btn-danger, .run-btn-danger) {
+.look :is(.btn-danger, .run-btn-danger):not(:disabled) {
   background: var(--red);
   border-color: var(--ink);
   color: var(--white);
 }
 .look :is(.btn-danger, .run-btn-danger):hover:not(:disabled) { background: var(--red); filter: brightness(1.12); }
 
-/* Quit run: an outlined red button (not pale pink), ink-on-cream red text, a clear destructive cue. */
-.look .run-btn-quit {
-  background: transparent;
-  border-color: var(--red);
-  color: var(--red);
-}
+/* Quit run: outlined red, a destructive cue that is not a fill. */
+.look .run-btn-quit:not(:disabled) { border-color: var(--red); color: var(--red); }
 .look .run-btn-quit:hover:not(:disabled) { background: var(--red); color: var(--white); }
 
+/* A tertiary action: underlined text, still a 44px target. */
 .look .btn-quiet {
-  background: none;
   border-color: transparent;
-  color: inherit;
   text-decoration: underline;
   text-underline-offset: 3px;
-  letter-spacing: var(--track-button);
 }
 .look .btn-quiet:hover:not(:disabled) { background: none; text-decoration-thickness: 3px; }
-.look .btn-step { font-size: 22px; font-weight: var(--fw-heavy); }
+
+/* The - and + beside a card: one style, a 44px outlined square. */
+.look .btn-step { padding: 0; font-size: 22px; line-height: 1; }
 
 .look :is(input[type='number'], textarea) {
+  font: inherit;
+  font-size: var(--fs-sm);
+  padding: var(--space-2);
+  min-height: var(--tap-min);
+  box-sizing: border-box;
+  border-radius: var(--radius-md);
   border: 2px solid var(--ink);
-  background: var(--cream);
+  background: var(--panel);
   color: var(--ink);
 }
+.look textarea { min-height: 0; }
 
 /* ---------- header bar ---------- */
 
 .look .screen-header {
   background: var(--bar-bg);
   border-bottom: var(--bar-edge);
-  color: var(--white);
-  --t-fg: var(--white);
-  --t-line: var(--cream);
 }
 .look .screen-header :is(.muted, .muted-sm) { font-size: var(--fs-md); }
 .look .record-chip { border: 2px solid var(--ink); }
 
 /* The draft's pack count as 20 segments. */
 .look .pack-progress { display: flex; gap: 3px; flex-basis: 100%; }
-.look .pack-progress i { flex: 1; height: 8px; border-radius: 3px; background: var(--felt-2); border: 1px solid var(--cream); box-sizing: border-box; }
-.look .pack-progress i.on { background: var(--gold); border-color: var(--gold); }
-.pack-progress { display: none; } /* outside the look (never drawn there before) */
+.look .pack-progress i { flex: 1; height: 8px; border-radius: 3px; background: var(--seg-off); border: 1px solid var(--seg-line); box-sizing: border-box; }
+.look .pack-progress i.on { background: var(--gold); border-color: var(--ink); }
 
 /* ---------- side panel (draft, shop, deckbuild) ---------- */
 
-.look .screen-aside {
-  background: var(--bar-bg);
-  border-left: var(--bar-edge);
-}
+.look .screen-aside { background: var(--bar-bg); border-left: var(--bar-edge); }
 @media (max-width: 700px) {
   .look .screen-aside { border-left: 0; border-top: var(--bar-edge); }
 }
 
-/* ---------- cards: cream-bordered faces ---------- */
+/* ---------- cards ---------- */
 
-.look [data-type] > .card-img { border-color: var(--cream); }
-.look :is(button.tile-lg, button.tile-sm):hover > .card-img {
-  border-color: var(--gold);
-}
+.look :is(button.tile-lg, button.tile-sm):hover > .card-img { border-color: var(--t-label); }
 .look .tile-sm .card-img { border-width: 1px; border-radius: 4px; }
 .look .card-cap { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
 .look .is-picked .card-img { border-color: var(--ink); }
-
 .look .card-preview,
 .look .card-zoom img {
-  border: 3px solid var(--cream);
+  border: 3px solid var(--card-edge);
   border-radius: var(--card-radius);
 }
-
 .look .step-row { font-weight: var(--fw-heavy); }
 
 /* ---------- Energy Zone picker (deckbuild) ---------- */
 
-.look .zone-chip { border-radius: var(--radius-pill); color: var(--ink); }
+.look .zone-chip { border-radius: var(--radius-pill); }
 .look .zone-chip[aria-pressed='true'],
 .look .zone-chip[aria-pressed='true']:hover:not(:disabled) {
   border-color: var(--ink);
@@ -187,68 +201,65 @@
   text-align: center;
   font-size: var(--fs-md);
   letter-spacing: 0.4em;
-  color: var(--gold);
+  color: var(--t-label);
 }
 @media (min-width: 900px) { .look .home-brand { text-align: left; } }
-.look .home-hero img { border: 2px solid var(--cream); border-radius: var(--card-radius); box-shadow: var(--shadow-lg); transform: rotate(-3deg); }
+.look .home-hero img { border: 2px solid var(--card-edge); border-radius: var(--card-radius); box-shadow: var(--shadow-lg); transform: rotate(-3deg); }
 .look .home-hero img + img { transform: rotate(4deg); }
-.look .home-gauntlet { padding: var(--space-4) var(--space-4) var(--space-4); }
 .look .home-gauntlet h2 { margin: 2px 0 6px; font-size: 34px; }
 .look .home-gauntlet p { font-weight: var(--fw-regular); }
 .look .home-facts li { border-top: 2px solid var(--ink); font-size: 14px; line-height: 1.3; }
 .look .home-hearts svg { fill: var(--gold); stroke: var(--ink); stroke-width: 1.5; }
-.look .home-mini i { background: var(--ink); }
-.look .home-mini b { background: var(--ink); }
-.look .home-draft { border: 2px solid var(--cream); border-radius: 14px; padding: var(--space-3) 14px; }
-.look .home-draft h2 { margin: 0; font-size: 22px; color: var(--gold); }
+.look .home-mini i, .look .home-mini b { background: var(--ink); }
+.look .home-draft { border: 2px solid var(--t-line); border-radius: 14px; padding: var(--space-3) 14px; }
+.look .home-draft h2 { margin: 0; font-size: 22px; color: var(--t-label); }
 .look .home-draft p { margin: var(--space-1) 0 0; font-size: 14px; }
-.look .home-draft-art { width: 64px; height: auto; aspect-ratio: 5 / 7; border-radius: var(--card-radius); }
-.look .home-actions .home-primary {
-  background: transparent;
-  color: var(--white);
-  border-color: var(--cream);
-  min-height: 52px;
-  font-size: var(--fs-lg);
-}
-.look .home-actions .home-primary:hover:not(:disabled) { background: rgba(255, 241, 208, 0.14); }
-.look .home-actions .home-primary:disabled { background: var(--cream-2); color: var(--disabled-ink); border-color: var(--disabled-ink); }
+.look .home-draft-art { border-radius: var(--card-radius); }
+.look .home-actions button { min-height: 52px; font-size: var(--fs-md); }
 .look .home .home-link {
-  background: none;
   border-color: transparent;
-  color: var(--white);
   font-size: var(--fs-sm);
   text-decoration: underline;
   text-underline-offset: 3px;
   text-transform: none;
   letter-spacing: 0;
 }
-.look .home-foot { margin: 0; text-align: center; font-size: var(--fs-xs); font-weight: var(--fw-regular); }
+.look .home-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1) var(--space-4); }
+.look .home-foot { margin: 0; font-size: var(--fs-xs); font-weight: var(--fw-regular); }
 .look .home-endrun { display: grid; gap: var(--space-2); }
+
+/* Theme: Auto / Light / Dark, a small three-way control in the Home footer. */
+.look .theme-toggle { display: flex; align-items: center; gap: var(--space-2); }
+.look .theme-toggle-label { font-size: var(--fs-xs); font-weight: var(--fw-heavy); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--t-label); }
+.look .theme-toggle-options { display: inline-flex; }
+.look .theme-toggle button { font-size: var(--fs-xs); padding: 0 var(--space-3); border-radius: 0; margin-left: -2px; }
+.look .theme-toggle button:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); margin-left: 0; }
+.look .theme-toggle button:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.look .theme-toggle button[aria-pressed='true'],
+.look .theme-toggle button[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--gold);
+  border-color: var(--ink);
+  color: var(--ink);
+  position: relative;
+}
 
 /* ---------- run screen ---------- */
 
 .look .run-panel { padding: var(--space-4) var(--space-4) var(--space-5); gap: var(--space-3); }
-.look .run-title { font-size: 26px; }
 .look .run-record { font-size: 17px; font-weight: var(--fw-heavy); }
 .look .run-sub { margin-top: var(--space-2); }
 .look .run-marks-label { font-weight: var(--fw-heavy); }
-.look .run-mark { border: 2px solid var(--ink); background: var(--cream); }
+.look .run-mark { border: 2px solid var(--ink); background: var(--panel); }
 .look .run-mark.filled { color: var(--white); }
 .look .run-mark-win.filled { background: var(--win); }
 .look .run-mark-loss.filled { background: var(--red); }
-.look .run-next { width: 100%; }
 .look .run-opponent { font-weight: var(--fw-bold); }
 .look .run-battle { border-top: 2px solid var(--rule); font-weight: var(--fw-bold); }
 .look .run-battle:first-child { border-top: 0; }
 .look .run-battle[data-result='loss'] strong { color: var(--red); font-weight: var(--fw-heavy); }
 .look .run-battle[data-result='win'] strong { color: var(--win); font-weight: var(--fw-heavy); }
 .look .run-battle[data-result='tie'] strong { color: var(--ink-muted); font-weight: var(--fw-heavy); }
-
-.look .run-confirm {
-  border: 3px solid var(--red);
-  border-radius: 14px;
-  font-weight: var(--fw-bold);
-}
+.look .run-confirm { border: 3px solid var(--red); border-radius: 14px; font-weight: var(--fw-bold); }
 
 /* ---------- end of run ---------- */
 
@@ -259,7 +270,6 @@
   letter-spacing: var(--track-heading);
   color: var(--ink);
 }
-.look .run-summary .run-record { margin-bottom: var(--space-1); }
 .look .run-tally { font-weight: var(--fw-bold); color: var(--ink-muted); }
 /* A won run: a gold title plate. A lost run: red type. */
 .look .run-summary[data-status='won'] h1.run-status {
@@ -268,7 +278,6 @@
   border: 2px solid var(--ink);
   border-radius: var(--radius-md);
   background: var(--gold);
-  color: var(--ink);
 }
 .look .run-summary[data-status='lost'] h1.run-status { color: var(--red); }
 .look .run-summary-actions .run-btn-primary { flex: 1 1 200px; }
@@ -282,5 +291,9 @@
 
 /* ---------- loading and error ---------- */
 
+.look .state-brand { margin: 0 0 var(--space-3); text-align: center; font-size: var(--fs-md); letter-spacing: 0.4em; color: var(--t-label); }
+.look .state-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--red); color: var(--white); display: grid; place-items: center; margin-bottom: var(--space-3); }
+.look .state-icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; }
 .look .state-panel h1 { color: var(--ink); }
-.look .state-panel[role='alert'] h1 { color: var(--red); }
+.look .state-code { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 2px solid var(--rule); border-radius: var(--radius-sm); font: var(--fw-bold) var(--fs-sm) ui-monospace, Menlo, monospace; text-align: left; }
+.look .state-actions { display: grid; gap: var(--space-2); margin-top: var(--space-4); }

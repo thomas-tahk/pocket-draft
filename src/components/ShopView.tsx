@@ -106,9 +106,11 @@ export function ShopView({
             <button className="btn-primary" onClick={onFinalize}>
               {purchasedIds.length === 0 ? 'Skip shop' : 'Continue to deckbuild'}
             </button>
-            <AbandonDraft loses="all picks and purchases" onAbandon={onCancel} />
           </div>
         </header>
+        <div className="screen-toolbar">
+          <AbandonDraft loses="all picks and purchases" onAbandon={onCancel} />
+        </div>
         <p className="muted-sm" style={{ marginTop: 0 }}>
           Each ticket buys one deck copy of a card. Spend up to {COPY_CAP_BY_NAME} tickets on the
           same card. Tickets don't carry over. Drafted-by-name cards aren't shown — you already

@@ -28,12 +28,13 @@ const stubImages = (page: Page) =>
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
+const THEMES = ['light', 'dark'] as const;
 for (const vp of [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },
-]) {
-  test.describe(`menu screens at ${vp.width}x${vp.height}`, () => {
-    test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1 });
+]) for (const theme of THEMES) {
+  test.describe(`menu screens at ${vp.width}x${vp.height}, ${theme}`, () => {
+    test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1, colorScheme: theme });
 
     async function shot(page: Page, name: string, fullPage = false) {
       await page.waitForFunction(() =>
@@ -44,8 +45,8 @@ for (const vp of [
       );
       await page.waitForTimeout(250);
       expect(await noHorizontalScroll(page), `${name}: horizontal scroll`).toBe(true);
-      mkdirSync(OUT, { recursive: true });
-      await page.screenshot({ path: `${OUT}/${name}-${vp.name}.png`, fullPage });
+      mkdirSync(`${OUT}/${theme}`, { recursive: true });
+      await page.screenshot({ path: `${OUT}/${theme}/${name}-${vp.name}.png`, fullPage });
     }
 
     test('loading and error', async ({ page }) => {
@@ -132,6 +133,8 @@ for (const vp of [
       const code = encodeDeck(Object.fromEntries(ids.map((c) => [c.id, 2])));
       await page.goto(`/?deck=${encodeURIComponent(code)}`);
       await expect(page.getByRole('heading', { name: 'Shared deck' })).toBeVisible();
+      await page.mouse.move(0, 0);
+      await expect(page.locator('.card-zoom, .card-preview')).toHaveCount(0);
       await shot(page, 'shared');
     });
   });

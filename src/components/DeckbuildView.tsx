@@ -203,19 +203,7 @@ export function DeckbuildView({
           <h1 className="screen-title">Deckbuilding</h1>
           <div className="screen-header-actions">
             <div className="muted">
-              <span role="status">
-                Deck: {size} / {DECK_SIZE}
-                {finalizeBlocker && (
-                  <small className="muted-sm" style={{ marginLeft: 8 }}>
-                    {finalizeBlocker}
-                  </small>
-                )}
-              </span>
-              {sortedTally.length > 0 && (
-                <span style={{ marginLeft: 16 }}>
-                  <TypeTally entries={sortedTally} />
-                </span>
-              )}
+              <span role="status">Deck: {size} / {DECK_SIZE}</span>
             </div>
             <button
               className="btn-primary"
@@ -225,9 +213,15 @@ export function DeckbuildView({
             >
               Finalize deck
             </button>
-            <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
           </div>
         </header>
+        <div className="screen-toolbar">
+          <span className="muted-sm">
+            {finalizeBlocker}
+            {sortedTally.length > 0 && <span className="toolbar-tally"><TypeTally entries={sortedTally} /></span>}
+          </span>
+          <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
+        </div>
         <p className="muted-sm" style={{ marginTop: 0 }}>
           Build a deck of exactly {DECK_SIZE} cards. Max 2 of any card by name. Drafted Pokémon
           unlock their under-evolutions (all functional variants) for free. Trainers come only from
@@ -235,7 +229,7 @@ export function DeckbuildView({
         </p>
 
         <div className="zone-picker" role="group" data-testid="energy-picker" aria-labelledby="zone-title">
-          <h2 id="zone-title" className="section-title" style={{ color: 'var(--color-text)', margin: '0 0 8px' }}>
+          <h2 id="zone-title" className="section-title">
             Choose up to {MAX_ZONE_TYPES} energies to use{' '}
             <span data-testid="energy-count" className="muted-xs">
               {zone.length}/{MAX_ZONE_TYPES}

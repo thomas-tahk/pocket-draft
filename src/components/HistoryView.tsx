@@ -152,7 +152,7 @@ export function HistoryView({ history, run, pool, onClose, onUpdate, onDelete }:
   };
 
   return (
-    <main className="page page-narrow">
+    <main className="page">
       <header className="screen-header screen-header-static">
         <h1 className="screen-title" ref={titleRef} tabIndex={-1}>Draft history</h1>
         <button onClick={onClose}>Back</button>

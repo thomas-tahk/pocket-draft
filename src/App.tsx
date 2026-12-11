@@ -63,14 +63,30 @@ function ScreenRoot({ name, children }: { name: string; children: ReactNode }) {
   return <div ref={ref} className={look ? 'screen-fade look' : 'screen-fade'} data-screen={name}>{children}</div>;
 }
 // Loading and error screens: a cream panel with a heading, so a failure never reads as an empty page.
-function StatePanel({ role, title, children }: { role: 'alert' | 'status'; title: string; children: ReactNode }) {
+function StatePanel({ role, title, icon, children }: { role: 'alert' | 'status'; title: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <main className="state-screen">
-      <div className="state-panel" role={role}>
-        <h1>{title}</h1>
-        <p>{children}</p>
+      <div className="state-frame">
+        <p className="state-brand">Pocket Draft</p>
+        <div className="state-panel" role={role}>
+          {icon}
+          <h1>{title}</h1>
+          {children}
+        </div>
       </div>
     </main>
+  );
+}
+function ErrorPanel({ detail }: { detail: string }) {
+  return (
+    <StatePanel role="alert" title="Can't load the game" icon={<span className="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v9M12 19v.5" /></svg></span>}>
+      <p>The cards or the game server didn't load. Check your connection, then try again.</p>
+      <p className="state-code">{detail}</p>
+      <div className="state-actions">
+        <button className="btn-primary" onClick={() => window.location.reload()}>Try again</button>
+        <button onClick={() => window.location.assign(window.location.pathname)}>Back to home</button>
+      </div>
+    </StatePanel>
   );
 }
 const screen = (name: string, el: ReactNode) => <ScreenRoot key={name} name={name}>{el}</ScreenRoot>;
@@ -215,8 +231,8 @@ export function App() {
   const replayed = replaying !== null ? run?.battles[replaying] : undefined;
   if (replayed) return screen('replay', <ReplayView battle={replayed} onExit={closeReplay} />);
 
-  if (error) return screen('error', <StatePanel role="alert" title="Something went wrong">{error}</StatePanel>);
-  if (!pool) return screen('loading', <StatePanel role="status" title="Loading">Loading card data…</StatePanel>);
+  if (error) return screen('error', <ErrorPanel detail={error} />);
+  if (!pool) return screen('loading', <StatePanel role="status" title="Loading"><p>Loading card data…</p></StatePanel>);
 
   if (sharedDeck) {
     return screen('shared', (
