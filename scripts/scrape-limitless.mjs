@@ -67,8 +67,10 @@ function parseTitleLine(titleText) {
       hp = Number(m[1]);
       continue;
     }
-    if (ENERGY_TYPES.has(part)) {
-      cardType = part;
+    // Dual-type Megas read "Water/Darkness": the first is the card's type.
+    const first = part.split('/')[0].trim();
+    if (ENERGY_TYPES.has(first) && cardType === 'Trainer') {
+      cardType = first;
     }
   }
   return { cardType, hp };

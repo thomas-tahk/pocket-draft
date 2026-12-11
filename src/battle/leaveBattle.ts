@@ -8,9 +8,12 @@ import { applySteps, inQueue } from './replayViews';
 
 const never = new AbortController().signal;
 
+// What starts the saved game: a pinned opponent comes along, otherwise the seed picks it.
+const startOf = (s: InProgressBattle) => ({ you: s.yourDeck, seed: s.seed, energy: s.energy, bot: s.botDeck, botEnergy: s.botEnergy });
+
 // The battle as the player left it: the view after the last logged step.
 export async function resumeView(saved: InProgressBattle): Promise<GameView> {
-  const views = await inQueue(() => applySteps({ you: saved.yourDeck, seed: saved.seed, energy: saved.energy }, saved.log, never));
+  const views = await inQueue(() => applySteps(startOf(saved), saved.log, never));
   return views[views.length - 1];
 }
 
@@ -22,13 +25,13 @@ export async function resumeView(saved: InProgressBattle): Promise<GameView> {
 export async function timedOutBattle(saved: InProgressBattle, now: Date, unclaimed: () => boolean = () => true): Promise<RunBattle | null> {
   try {
     const log = [...saved.log, { type: 'Concede' as const, player: 0 }];
-    const views = await inQueue(() => (unclaimed() ? applySteps({ you: saved.yourDeck, seed: saved.seed, energy: saved.energy }, log, never) : Promise.resolve(null)));
+    const views = await inQueue(() => (unclaimed() ? applySteps(startOf(saved), log, never) : Promise.resolve(null)));
     if (!views) return null;
     const { record } = views[views.length - 1];
-    return { result: 'loss', seed: record.seed, yourDeck: record.you, botDeck: record.bot, energy: saved.energy, actions: record.actions, endedAt: now.toISOString() };
+    return { result: 'loss', seed: record.seed, yourDeck: record.you, botDeck: record.bot, energy: saved.energy, botEnergy: saved.botEnergy, actions: record.actions, endedAt: now.toISOString() };
   } catch {
     if (!unclaimed()) return null;
     // The engine could not rebuild it: the loss still counts; its replay will say it no longer matches.
-    return { result: 'loss', seed: saved.seed, yourDeck: saved.yourDeck, botDeck: [], energy: saved.energy, actions: [], endedAt: now.toISOString() };
+    return { result: 'loss', seed: saved.seed, yourDeck: saved.yourDeck, botDeck: saved.botDeck ?? [], energy: saved.energy, botEnergy: saved.botEnergy, actions: [], endedAt: now.toISOString() };
   }
 }
