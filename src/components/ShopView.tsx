@@ -96,7 +96,7 @@ export function ShopView({
 
   return (
     <div className="screen">
-      <main className="screen-main wide">
+      <main className="screen-main">
         <header className="screen-header">
           <h1 className="screen-title">Shop</h1>
           <div className="screen-header-actions">

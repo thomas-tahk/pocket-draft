@@ -59,7 +59,7 @@ export function RunView({ pool, deck, run, onNextBattle, onReturn, onReplay, onQ
     <ReviewView pool={pool} deck={deck} run={null} energy={run.energy} onNewDraft={guard(onNewDraft)} onHome={onHome}>
       <section className="run-panel" aria-label="Run">
         <h2 className="sr-only">Your run</h2>
-        <p data-testid="run-record" className="run-record">{runLine(run)}<span hidden> ({run.status})</span></p>
+        <p data-testid="run-record" className="run-record">{runLine(run)}</p>
         <p data-testid="run-status" className="run-status">{STATUS_LABEL[run.status]}</p>
         <div className="run-marks-wrap">
           <Marks kind="win" count={wins} total={RUN_WINS_TO_WIN} />

@@ -4,7 +4,7 @@
      page  (the table and the sticky bar): --on-page text, --on-page-label labels, outlined buttons
      panel (card stock: panels, cells):    plum ink text, red labels, ink-outlined buttons
      gold  (a picked cell):                plum ink
-   No glow, no dashed lines, no outer frames. */
+   No glow, no outer frames, no dashed lines (except the empty draft slots). */
 
 .look {
   --t-fg: var(--on-page);
@@ -34,7 +34,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   background: var(--panel);
   color: var(--ink);
 }
-.look :is(.panel, .run-panel, .run-summary, .zone-picker, .state-panel, .history-entry) { border-radius: var(--radius-lg); }
+.look :is(.panel, .run-panel, .run-summary, .zone-picker, .state-panel, .history-entry) { border-radius: var(--radius-lg); border: 2px solid var(--ink); }
 .look .panel { padding: var(--space-4); }
 .look .is-picked {
   --t-fg: var(--ink);
@@ -269,6 +269,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
 /* ---------- past runs ---------- */
 
+.look .history-entry .bt-tally { margin-right: 6px; }
 .look .history-entry { padding: var(--space-3) var(--space-4); }
 .look .history-entry h2 { font-weight: var(--fw-heavy) !important; font-size: 16px !important; }
 .look .count-w { color: var(--win); font-weight: var(--fw-heavy); }

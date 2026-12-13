@@ -16,12 +16,12 @@ test('a lost run is reachable after reload via View last run', async ({ page }) 
     await expect(page.getByTestId('end-result')).toHaveText('Loss');
     await page.getByRole('button', { name: 'Back' }).click();
   }
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–2 (lost)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–2');
   await page.reload();
   await expect(page.getByRole('button', { name: 'Continue run' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Start draft' })).toBeVisible();
   await page.getByRole('button', { name: 'View last run' }).click();
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–2 (lost)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–2');
 });
 
 test('a run is archived by its history id even if another entry has the same deck', async ({ page }) => {

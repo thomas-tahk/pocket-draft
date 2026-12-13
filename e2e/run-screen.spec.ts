@@ -5,7 +5,7 @@ import { test, expect, type Page } from '@playwright/test';
 async function start(page: Page) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Auto-draft (test)' }).click();
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0');
 }
 
 async function concede(page: Page) {

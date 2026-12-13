@@ -8,7 +8,8 @@ import { encodeDeck } from '../src/share/deckCode';
 // (whole pack above the fold, sticky deck-build header, no horizontal scroll, one main button per screen).
 // Card images are answered with a local placeholder (the CDN is blocked in the sandbox).
 
-const OUT = 'docs/chief/look/m5/built';
+// Committed PNGs are rewritten only with PD_SHOTS=1; otherwise shots go to scratch test-results/.
+const OUT = process.env.PD_SHOTS === '1' ? 'docs/chief/look/m5/built' : 'test-results/menu-shots';
 const IMAGE_HOST = '**://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/**';
 const PLACEHOLDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350">
 <rect width="250" height="350" rx="14" fill="#f4f1e6"/>
@@ -77,6 +78,7 @@ for (const vp of [
       // The whole pack is on screen at once: no scrolling to see the fifth card.
       const fifth = await offers.nth(4).boundingBox();
       expect(fifth!.y + fifth!.height, 'fifth offer fully above the fold').toBeLessThanOrEqual(vp.height);
+      await page.mouse.move(0, 0);
       await shot(page, 'draft');
       await draftTwenty(page);
 
@@ -95,7 +97,7 @@ for (const vp of [
       await page.evaluate(() => window.scrollTo(0, 0));
       await buildFromDraft(page);
 
-      await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0 (active)');
+      await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0');
       await shot(page, 'run');
       await page.getByRole('button', { name: 'Next battle' }).click();
       await expect(page.getByTestId('battle-board')).toBeVisible();

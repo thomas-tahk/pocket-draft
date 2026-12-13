@@ -96,7 +96,7 @@ test('leave, 91 s later: a loss is recorded and the countdown is gone', async ({
   await leave(page);
   await page.clock.fastForward(91_000);
 
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
   await expect(page.getByTestId('leave-countdown')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Next battle' })).toBeVisible();
   await expect(page.getByTestId('run-battles').locator('li')).toContainText('Battle 1: Loss');
@@ -128,7 +128,7 @@ test('closed and reopened after 90 s: the battle is a loss', async ({ page, requ
 
   const reopened = await context.newPage();
   await reopened.goto('/');
-  await expect(reopened.getByTestId('run-record')).toHaveText('Run: 0–1 (active)', { timeout: 15_000 });
+  await expect(reopened.getByTestId('run-record')).toHaveText('Run: 0–1', { timeout: 15_000 });
   await expect(reopened.getByTestId('leave-countdown')).toHaveCount(0);
 });
 
@@ -201,7 +201,7 @@ test('a page closed without the menu starts the clock: past 90 s it is a loss', 
     localStorage.setItem(key, JSON.stringify(saved));
   }, KEY);
   await page.reload();
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1 (active)', { timeout: 15_000 });
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1', { timeout: 15_000 });
   await expect(page.getByTestId('battle-board')).toHaveCount(0);
 });
 
@@ -229,7 +229,7 @@ test('a timeout that is the 2nd loss ends the run on its summary', async ({ page
   await leave(page);
   await page.clock.fastForward(91_000);
   await expect(page.getByTestId('run-status')).toHaveText('Run lost');
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–2 (lost)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–2');
   await expect(page.getByTestId('leave-countdown')).toHaveCount(0);
 });
 

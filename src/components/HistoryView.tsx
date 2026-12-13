@@ -65,11 +65,11 @@ export function HistoryView({ history, run, pool, onClose, onUpdate, onDelete }:
             <h2 id={`entry-${entry.id}`} style={{ margin: 0, fontSize: 'inherit', fontWeight: 'var(--fw-bold)' }}>{formatDate(entry.completedAt)}</h2>
             <div className="muted-xs" style={{ marginTop: 2 }}>
               {total} cards · <TypeTally entries={sortedTally} />
-              {' '}·{' '}
-              <span className="count-w">{record.wins}W</span>
+              ·{' '}
+              <span className="nowrap"><span className="count-w">{record.wins}W</span>
               {' / '}
-              <span className="count-l">{record.losses}L</span>
-              {played && <> · <span data-testid="history-run-status">{STATUS_LABEL[played.status]}</span></>}
+              <span className="count-l">{record.losses}L</span></span>
+              {played && <> <span className="nowrap">· <span data-testid="history-run-status">{STATUS_LABEL[played.status]}</span></span></>}
             </div>
           </div>
           <div className="history-actions">

@@ -170,5 +170,5 @@ test('run screen: Replay opens the battle, stepping works, Exit returns to the r
   while (!(await page.getByTestId('replay-forward').isDisabled())) await page.getByTestId('replay-forward').click();
   await expect(page.getByTestId('replay-narration')).toHaveText('You conceded — Opponent wins');
   await page.getByTestId('replay-exit').click();
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
 });
