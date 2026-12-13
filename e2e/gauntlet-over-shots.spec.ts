@@ -2,14 +2,30 @@ import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
 // #155: screenshots of the Gauntlet run-over screen at 390x844 and 1280x800, light and dark, to
-// docs/chief/look/m5/built/<light|dark>/gauntlet-runover-<phone|desktop>.png (and -won-). Only when PD_SHOTS=1.
-// Real run: 3 Concede losses. The "won" variant rewrites that saved run into a clean sweep of 6 fights.
+// docs/chief/look/m5/built/<light|dark>/gauntlet-runover[-deep|-won|-deck]-<phone|desktop>.png. Only when PD_SHOTS=1.
+// runover: a real run lost by 3 Concedes. deep / won: that run's saved record rewritten (3 fights won then
+// lost; all 6 won) and pushed into the running app's store, because a finished run can only be shown the moment its last battle ends.
+// Math.random is pinned so light and dark show the same opponents.
 
 const OUT = 'docs/chief/look/m5/built';
-const KEY = 'pocket-draft-gauntlet';
 const IMAGE_HOST = '**://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/**';
 
+const PLACEHOLDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350"><rect width="250" height="350" rx="14" fill="#f4f1e6"/><rect x="10" y="10" width="230" height="330" rx="10" fill="#fff8d8" stroke="#c9b458" stroke-width="4"/><rect x="24" y="48" width="202" height="150" rx="6" fill="#bfe3f2"/><circle cx="125" cy="123" r="42" fill="#7fc4e0"/></svg>`;
+
 test.skip(!process.env.PD_SHOTS, 'screenshots are written only when PD_SHOTS=1');
+
+// Runs in the page: copies the first fight's record into the given stops and ends the run.
+async function endRunAs(page: Page, status: 'won' | 'lost') {
+  await page.evaluate(async (end) => {
+    const { gauntletStore } = await import('/src/gauntlet/session.ts');
+    const run = gauntletStore.getState().run!;
+    const first = run.results[0];
+    const ids = ['t1-scalehand', 't1-daytripper', 'leader-quarry', 't2-forge', 't2-reef', 'champion-tide'];
+    const wins = (end === 'won' ? ids : ids.slice(0, 3)).map((opponentId, stop) => ({ stop, opponentId, result: 'win' as const, battle: { ...first.battle!, seed: 900 + stop, result: 'win' as const } }));
+    const losses = end === 'won' ? [] : [0, 1].map((i) => ({ ...first, stop: 3, opponentId: 't2-forge', battle: { ...first.battle!, seed: 950 + i } }));
+    gauntletStore.getState().setRun({ ...run, results: [...wins, ...losses], status: end, phase: 'over', stop: end === 'won' ? 6 : 3, lives: end === 'won' ? 2 : 0, inProgress: undefined });
+  }, status);
+}
 
 for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 800 }])
   for (const theme of ['light', 'dark'] as const) {
@@ -21,55 +37,43 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
         await page.waitForTimeout(250);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${name}: horizontal scroll`).toBe(true);
         mkdirSync(`${OUT}/${theme}`, { recursive: true });
-        await page.screenshot({ path: `${OUT}/${theme}/gauntlet-${name}-${vp.name}.png`, fullPage: true });
+        await page.screenshot({ path: `${OUT}/${theme}/gauntlet-${name}-${vp.name}.png` });
       }
 
-      test('lost and won', async ({ page }) => {
+      test('lost, deep, won', async ({ page }) => {
         test.setTimeout(120_000);
-        await page.route(IMAGE_HOST, (route) => route.abort());
+        await page.addInitScript(() => { Math.random = () => 0.37; });
+        await page.route(IMAGE_HOST, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PLACEHOLDER }));
         await page.goto('/');
         await page.getByRole('button', { name: 'Start Gauntlet' }).click();
         await page.getByRole('button', { name: /Grass Starter/ }).click();
         await page.getByRole('button', { name: /^Start run with Grass Starter/ }).click();
         await page.getByRole('group', { name: 'Opponents' }).getByRole('button').first().click();
         await page.getByRole('button', { name: /^Battle / }).click();
-        const concede = async () => {
+        for (let i = 0; i < 3; i++) {
           await expect(page.getByTestId('battle-board')).toBeVisible();
           await page.getByTestId('menu').click();
           await page.getByTestId('menu-concede').click();
           await page.getByTestId('confirm-ok').click();
           await expect(page.getByTestId('end-result')).toHaveText('Loss');
           await page.getByRole('button', { name: 'Back' }).click();
-        };
-        for (let i = 0; i < 3; i++) {
-          await concede();
           if (i < 2) await page.getByRole('button', { name: /^Battle again / }).click();
         }
-        await expect(page.getByRole('heading', { name: 'Gauntlet lost' })).toBeVisible();
+        await expect(page.getByRole('heading', { name: 'Out of lives' })).toBeVisible();
         await shot(page, 'runover');
 
-        // A deeper run: three fights won (rewritten from the real record), then one last life lost at fight 4.
-        await page.reload();
-        await page.getByRole('button', { name: 'Start Gauntlet' }).click();
-        await page.getByRole('button', { name: /Grass Starter/ }).click();
-        await page.getByRole('button', { name: /^Start run with Grass Starter/ }).click();
-        await page.getByRole('group', { name: 'Opponents' }).getByRole('button').first().click();
-        await page.getByRole('button', { name: /^Battle / }).click();
-        await concede();
-        await page.evaluate((k) => {
-          const all = JSON.parse(localStorage.getItem(k)!);
-          const run = all.state.run;
-          const first = run.results[0];
-          const won = ['t1-scalehand', 't1-daytripper', 'leader-quarry'].map((opponentId, stop) => ({ stop, opponentId, result: 'win', battle: { ...first.battle, seed: 900 + stop, result: 'win' } }));
-          Object.assign(run, { results: [...won, { ...first, stop: 3, opponentId: 't2-forge' }], stop: 3, options: ['t2-forge', 't2-reef'], opponentId: 't2-forge', lives: 1, phase: 'fight', inProgress: undefined });
-          localStorage.setItem(k, JSON.stringify(all));
-        }, KEY);
-        await page.reload();
-        await page.getByRole('button', { name: 'Continue Gauntlet' }).click();
-        await page.getByRole('button', { name: /^Battle again|^Battle / }).click();
-        await concede();
-        await expect(page.getByRole('heading', { name: 'Gauntlet lost' })).toBeVisible();
+        await endRunAs(page, 'lost');
+        await expect(page.getByText(/beat you at fight 4 of 6/)).toBeVisible();
         await shot(page, 'runover-deep');
+        if (vp.name === 'phone') {
+          await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+          await shot(page, 'runover-deck');
+        }
+
+        await endRunAs(page, 'won');
+        await expect(page.getByRole('heading', { name: 'Champion beaten' })).toBeVisible();
+        await page.evaluate(() => window.scrollTo(0, 0));
+        await shot(page, 'runover-won');
       });
     });
   }

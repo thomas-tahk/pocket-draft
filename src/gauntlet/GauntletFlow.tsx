@@ -28,7 +28,6 @@ function interrupted(run: GauntletRun | null): Launch | null {
   return saved && !saved.leftAt ? launchOf(saved, true) : null;
 }
 
-
 // `wrap` is the app's screen wrapper: each screen gets its own name, so focus moves to its heading and the battle board keeps its own look.
 export function GauntletFlow({ pool, wrap, onHome }: { pool: CardPool; wrap: (name: string, el: ReactNode) => ReactNode; onHome: () => void }) {
   const run = useGauntletRun();
@@ -48,7 +47,7 @@ export function GauntletFlow({ pool, wrap, onHome }: { pool: CardPool; wrap: (na
     return wrap('battle', <BattleScreen deck={launch.deck} energy={launch.energy} bot={launch.bot} seed={launch.seed} resume={launch.resume} sink={gauntletSink} onExit={() => setLaunch(null)} />);
   }
   if (!run || run.status !== 'active') {
-    if (run && run.phase === 'over') return <RunOverView run={run} decks={data.decks} pool={pool} wrap={wrap} onHome={onHome} onNewRun={() => setRun(null)} />;
+    if (run && run.phase === 'over') return <RunOverView run={run} decks={data.decks} cards={cards} pool={pool} wrap={wrap} onHome={onHome} onNewRun={() => setRun(null)} />;
     return wrap('gauntlet-starter', <StarterView starters={data.decks.starters} cards={cards} onHome={onHome} onStart={(id) => setRun(newGauntlet(freshSeed(), id, data))} />);
   }
   if (run.phase !== 'choose' && run.phase !== 'fight') return null; // a reward or Energy step the effect above is skipping

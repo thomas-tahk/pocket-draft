@@ -37,24 +37,25 @@ test('three Concede losses end the run: the screen lists the fights, replays fig
     if (i < 2) await page.getByRole('button', { name: /^Battle again / }).click();
   }
 
-  await expect(page.getByRole('heading', { name: 'Gauntlet lost' })).toBeVisible();
-  const route = page.getByRole('list', { name: 'Route, 6 stops' });
+  await expect(page.getByRole('heading', { name: 'Out of lives' })).toBeVisible();
+  const route = page.getByRole('list', { name: 'Route, 0 of 6 stops beaten' });
   await expect(route.getByRole('listitem')).toHaveCount(6);
-  await expect(route.getByRole('listitem').first()).toContainText('Lost 3 times');
-  await expect(route.getByRole('listitem').nth(1)).toContainText('Not reached');
-  await expect(route.getByRole('button', { name: /^Replay Fight 1/ })).toHaveCount(3);
+  await expect(route.getByRole('img', { name: 'Fight 1, lost' })).toBeVisible();
+  await expect(route.getByRole('img', { name: 'Fight 2, not reached' })).toBeVisible();
+  await expect(page.getByText(/beat you at fight 1 of 6/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Replay Fight 1/ })).toHaveCount(3);
 
-  await route.getByRole('button', { name: 'Replay Fight 1, try 1, Lost' }).click();
+  await page.getByRole('button', { name: /^Replay Fight 1, try 1, Lost/ }).click();
   await expect(page.getByTestId('replay-exit')).toBeVisible();
   await page.getByTestId('replay-exit').click();
-  await expect(page.getByRole('heading', { name: 'Gauntlet lost' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Out of lives' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Copy list' }).click();
   await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
   const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied);
   expect(deckSize(copied[0])).toBe(20);
 
-  await page.getByRole('button', { name: 'New run' }).click();
+  await page.getByRole('button', { name: 'Start new run' }).click();
   await expect(page.getByRole('heading', { name: 'Pick a starter' })).toBeVisible();
   expect(errors).toEqual([]);
 });
