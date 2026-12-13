@@ -43,18 +43,17 @@ export function ReplayView({ battle, onExit }: { battle: RunBattle; onExit: () =
   const toggle = () => { if (step >= last) setStep(0); setPlaying(!playing); };
   return (
     <div className="bt-root rp-root" onContextMenu={(e) => e.preventDefault()}>
-      <Board view={view} instant onEndTurn={() => {}}>
-        <div className="rp-top">
-          <span className="rp-count" data-testid="replay-step" aria-live="polite">Step {step} / {last}</span>
-        </div>
+      <Board view={view} instant readOnly logKey="replay" onEndTurn={() => {}} />
+      <section className="rp-panel" aria-label="Replay">
+        <span className="rp-count" data-testid="replay-step" aria-live="polite">Step {step} / {last}</span>
+        <p className="rp-caption" data-testid="replay-narration">{caption}</p>
         <div className="rp-bar" role="group" aria-label="Replay controls">
           <button className="rp-btn rp-quiet" data-testid="replay-exit" onClick={onExit}>Exit</button>
           <button className="rp-btn" data-testid="replay-back" disabled={step === 0} onClick={() => go(step - 1)} aria-label="Back one step">◀</button>
           <button className="rp-btn" data-testid="replay-play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? '❚❚' : '▶'}</button>
           <button className="rp-btn" data-testid="replay-forward" disabled={step === last} onClick={() => go(step + 1)} aria-label="Forward one step">▶▶</button>
         </div>
-        <p className="rp-caption" data-testid="replay-narration">{caption}</p>
-      </Board>
+      </section>
     </div>
   );
 }

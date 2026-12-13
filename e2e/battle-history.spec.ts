@@ -36,15 +36,25 @@ async function playAFewMoves(api: APIRequestContext): Promise<View> {
 async function openHistory(page: Page, view: View) {
   await page.goto('/?battle');
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  // No text log on the board until the icon is tapped.
-  await expect(page.getByTestId('history-panel')).toHaveCount(0);
-  for (const line of view.actions.flatMap((a) => a.result)) await expect(page.getByText(line, { exact: true })).toHaveCount(0);
-
-  await page.getByTestId('history-button').click();
+  // On a phone there is no text log on the board until the icon is tapped; on a desktop it is docked open (Playmat v2).
+  const docked = page.viewportSize()!.width >= 900;
+  if (!docked) {
+    await expect(page.getByTestId('history-panel')).toHaveCount(0);
+    for (const line of view.actions.flatMap((a) => a.result)) await expect(page.getByText(line, { exact: true })).toHaveCount(0);
+    await page.getByTestId('history-button').click();
+  }
   const panel = page.getByTestId('history-panel');
   await expect(panel).toBeVisible();
   return panel;
 }
+
+// The log says You / Opponent, never the engine's P1 / P2 (display only).
+const shown = (line: string) => {
+  const turn = /^--- Turn (\d+): P([12]) ---$/.exec(line);
+  if (turn) return turn[2] === '1' ? `Your turn ${turn[1]}` : `Opponent's turn ${turn[1]}`;
+  return line.replace(/\bP1's\b/g, 'Your').replace(/\bP2's\b/g, "Opponent's").replace(/\bP1\b/g, 'You').replace(/\bP2\b/g, 'Opponent')
+    .replace(/\bYou has\b/g, 'You have').replace(/(?<=.)\bYour\b/g, 'your');
+};
 
 // Every move is listed, newest first, with its card name and result lines.
 async function expectEntriesInOrder(page: Page, view: View) {
@@ -57,7 +67,7 @@ async function expectEntriesInOrder(page: Page, view: View) {
     await expect(entry).toContainText(a.player === 0 ? 'You' : 'Opponent');
     if (a.card) await expect(entry).toContainText(a.card.name);
     // The Energy type in "attached Fire energy" is drawn as an icon, not text.
-    for (const line of a.result) await expect(entry).toContainText(line.replace(/(Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal|Dragon|Colorless) (?=energy)/, ''));
+    for (const line of a.result) await expect(entry).toContainText(shown(line).replace(/(Grass|Fire|Water|Lightning|Psychic|Fighting|Darkness|Metal|Dragon|Colorless) (?=energy)/, ''));
   }
 }
 
@@ -102,7 +112,24 @@ test.describe('desktop', () => {
     const b = await panel.boundingBox();
     expect(b!.x).toBeGreaterThanOrEqual(board!.x + board!.width - 1);
     expect(b!.height).toBeGreaterThan(600);
+    await expect(page.getByTestId('history-list')).not.toContainText(/\bP[12]\b/);
     await page.waitForFunction(() => [...document.images].every((i) => i.complete));
     await page.screenshot({ path: 'test-results/battle-history-1280x800.png' });
+  });
+
+  // Closing the docked log is remembered for the battle: a reload does not open it again (and the board takes the width back).
+  test('history: closed on a desktop, it stays closed after a reload', async ({ page, request }) => {
+    const view = await playAFewMoves(request);
+    const panel = await openHistory(page, view);
+    const board = page.getByTestId('battle-board');
+    const docked = (await board.boundingBox())!.width;
+    await page.getByTestId('history-close').click();
+    await expect(panel).toHaveCount(0);
+    expect((await board.boundingBox())!.width).toBeGreaterThan(docked + 200);
+    await page.reload();
+    await expect(board).toBeVisible();
+    await expect(page.getByTestId('history-panel')).toHaveCount(0);
+    await page.getByTestId('history-button').click();
+    await expect(page.getByTestId('history-panel')).toBeVisible();
   });
 });

@@ -2,10 +2,11 @@ import { useRef, type CSSProperties, type ReactNode } from 'react';
 import type { CardView, GameView, PlayerView } from '../game/types';
 import { ActiveSheet, useActiveCard } from './ActiveCard';
 import { ChoiceOverlay, litKey, type Choice } from './Choice';
-import { History } from './History';
+import { History, useLogOpen } from './History';
 import { InPlayCard } from './InPlayCard';
 import { CardBack, CardFace, EmptySlot, EnergyIcon, PointPips } from './pieces';
-import { TurnBanner } from './TurnBanner';
+import { TurnBanner, TurnBar } from './TurnBanner';
+import { useLandscape } from './useLandscape';
 import { ReadyButton } from './Setup';
 import { offersPlay, usableCards } from './usable';
 import { CardZoom, PlayLayer } from './PlayLayer';
@@ -17,16 +18,9 @@ import { useBoardMotion } from './useBoardMotion';
 // Positions are in 390 × 844 grid units (see battle.css). Opponent on top,
 // mirrored; you at the bottom.
 
-type Place = { top?: number; left?: number; right?: number; bottom?: number; width?: number; height?: number };
-
-function at(p: Place): CSSProperties {
-  const style: Record<string, string> = {};
-  for (const [k, v] of Object.entries(p)) style[k] = `calc(var(--u) * ${v})`;
-  return style;
-}
-
-function Zone({ id, place, children, extra }: { id: string; place: Place; children: ReactNode; extra?: Record<string, string | number> }) {
-  return <div className="bt-zone" data-testid={id} style={at(place)} {...extra}>{children}</div>;
+// Where a zone sits is battle.css's job (the phone grid and the landscape grid), keyed by its test id.
+function Zone({ id, children, extra }: { id: string; children: ReactNode; extra?: Record<string, string | number> }) {
+  return <div className="bt-zone" data-testid={id} {...extra}>{children}</div>;
 }
 
 const SLOT_NAMES = ['left', 'behind', 'right'] as const;
@@ -155,46 +149,47 @@ function Fan({ count, width, cardW, render }: { count: number; width: number; ca
 function OpponentSide({ p, keys, choice }: { p: PlayerView; keys: SideKeys; choice: Choice | null }) {
   return (
     <>
-      <Zone id="opp-points" place={{ top: 6, right: 0 }}><Points name="Opponent" points={p.points} /></Zone>
-      <Zone id="opp-hand" place={{ top: 40, left: 105, width: 180, height: 72 }} extra={{ 'data-count': p.handCount }}>
+      <Zone id="opp-points"><Points name="Opponent" points={p.points} /></Zone>
+      <Zone id="opp-hand" extra={{ 'data-count': p.handCount }}>
         <Fan count={p.handCount} width={150} cardW={50} render={(i) => <div data-fx={keys.hand[i]} style={{ position: 'relative' }}><CardBack width={50} /></div>} />
         <span className="bt-count" style={{ left: 'auto', right: 0, bottom: 0, transform: 'none' }}>{p.handCount}</span>
       </Zone>
-      <Zone id="opp-energy" place={{ top: 80, left: 14 }}><EnergyZone player={p} scale={0.8} /></Zone>
-      <Zone id="opp-bench" place={{ top: 124, left: 76 }}><Bench bench={p.bench} keys={keys} mirrored choice={choice} /></Zone>
-      <Zone id="opp-discard" place={{ top: 168, left: 6 }}><DiscardPile count={p.discardCount} /></Zone>
-      <Zone id="opp-deck" place={{ top: 262, left: 6 }}><DeckPile count={p.deckCount} /></Zone>
-      <Zone id="opp-active" place={{ top: 240, left: 141 }}><Lit side={1} pos={0} choice={choice}><ActiveSpot mon={p.active} fx={keys.active} toolFx={keys.activeTool} spot="opp-active" /></Lit></Zone>
+      <Zone id="opp-energy"><EnergyZone player={p} scale={0.8} /></Zone>
+      <Zone id="opp-bench"><Bench bench={p.bench} keys={keys} mirrored choice={choice} /></Zone>
+      <Zone id="opp-discard"><DiscardPile count={p.discardCount} /></Zone>
+      <Zone id="opp-deck"><DeckPile count={p.deckCount} /></Zone>
+      <Zone id="opp-active"><Lit side={1} pos={0} choice={choice}><ActiveSpot mon={p.active} fx={keys.active} toolFx={keys.activeTool} spot="opp-active" /></Lit></Zone>
     </>
   );
 }
 
-function YourSide({ p, keys, choice, onTapActive, onTapBench }: { p: PlayerView; keys: SideKeys; choice: Choice | null; onTapActive: () => void; onTapBench: (slot: number) => void }) {
+function YourSide({ p, keys, choice, landscape, onTapActive, onTapBench }: { p: PlayerView; keys: SideKeys; choice: Choice | null; landscape: boolean; onTapActive: () => void; onTapBench: (slot: number) => void }) {
   const usable = usableCards(p.legalMoves);
   return (
     <>
-      <Zone id="my-active" place={{ top: 440, left: 141 }}>
+      <Zone id="my-active">
         <div data-testid="active-card" data-pick="spot:0" {...pulse(usable.active)} onClick={onTapActive}><Lit pos={0} choice={choice}><ActiveSpot mon={p.active} fx={keys.active} toolFx={keys.activeTool} /></Lit></div>
       </Zone>
-      <Zone id="my-deck" place={{ top: 446, right: 6 }}><DeckPile count={p.deckCount} /></Zone>
-      <Zone id="my-discard" place={{ top: 536, right: 6 }}><DiscardPile count={p.discardCount} /></Zone>
-      <Zone id="my-bench" place={{ top: 604, left: 76 }}><Bench bench={p.bench} keys={keys} mirrored={false} usable={usable.bench} choice={choice} onTap={onTapBench} /></Zone>
-      <Zone id="my-hand" place={{ top: 722, left: 36, width: 274, height: 112 }}>
+      <Zone id="my-deck"><DeckPile count={p.deckCount} /></Zone>
+      <Zone id="my-discard"><DiscardPile count={p.discardCount} /></Zone>
+      <Zone id="my-bench"><Bench bench={p.bench} keys={keys} mirrored={false} usable={usable.bench} choice={choice} onTap={onTapBench} /></Zone>
+      <Zone id="my-hand">
         <HandSpot>
-          <Fan count={p.hand.length} width={274} cardW={80} render={(i) => (
+          <Fan count={p.hand.length} width={landscape ? 520 : 274} cardW={80} render={(i) => (
             <div data-testid="hand-card" {...pulse(usable.hand.has(p.hand[i].id))}><HandCard card={p.hand[i] as CardView} index={i} fx={keys.hand[i]} /></div>
           )} />
         </HandSpot>
       </Zone>
-      <Zone id="my-energy" place={{ top: 712, left: 318 }} extra={{ 'data-pick': 'energy' }}><EnergyZone player={p} scale={1} /></Zone>
-      <Zone id="my-points" place={{ bottom: 0, left: 0 }}><Points name="You" points={p.points} /></Zone>
+      <Zone id="my-energy" extra={{ 'data-pick': 'energy' }}><EnergyZone player={p} scale={1} /></Zone>
+      <Zone id="my-points"><Points name="You" points={p.points} /></Zone>
     </>
   );
 }
 
-type BoardProps = { view: GameView; instant?: boolean; onEndTurn: () => void; onReady?: () => void; choice?: Choice | null; children?: ReactNode };
+// `logKey` names the battle for the History log's remembered open/closed choice; `readOnly` is the replay.
+type BoardProps = { view: GameView; instant?: boolean; onEndTurn: () => void; onReady?: () => void; choice?: Choice | null; logKey?: string; readOnly?: boolean; children?: ReactNode };
 
-export function Board({ view, instant = false, onEndTurn, onReady = () => {}, choice = null, children }: BoardProps) {
+export function Board({ view, instant = false, onEndTurn, onReady = () => {}, choice = null, logKey = 'practice', readOnly = false, children }: BoardProps) {
   const [you, opp] = view.players;
   const yourTurn = view.phase === 'main' && view.active === 0 && !view.pending;
   // Nothing to play but End Turn (Concede doesn't count): End Turn glows like any playable target.
@@ -202,6 +197,10 @@ export function Board({ view, instant = false, onEndTurn, onReady = () => {}, ch
   const boardRef = useRef<HTMLDivElement>(null);
   const { holding, flash, zoom, zoomOpened, onPointerDown } = usePlay(view);
   const activeCard = useActiveCard(view);
+  const landscape = useLandscape();
+  const [logOpen, setLogOpen] = useLogOpen(logKey);
+  // The log gives way to the end screen; a replay has none, so its log stays.
+  const logShown = logOpen && (readOnly || view.phase !== 'over');
   useBoardMotion(boardRef, view, instant);
   const keys = viewKeys(view);
   const shownChoice = choice ?? activeCard.retreat;
@@ -211,19 +210,22 @@ export function Board({ view, instant = false, onEndTurn, onReady = () => {}, ch
   const onTapActive = () => { if (!heldAtPress.current && !zoomOpened.current) activeCard.open(); };
   const onTapBench = (slot: number) => { if (!heldAtPress.current && !zoomOpened.current) activeCard.openBench(slot); };
   return (
-    <div className="bt-board" data-testid="battle-board" data-instant={instant} ref={boardRef}
+    <div className="bt-board" data-testid="battle-board" data-instant={instant} data-log={logShown ? 'open' : 'closed'} ref={boardRef}
       onPointerDownCapture={() => { heldAtPress.current = !!holding; }} onPointerDown={onPointerDown}>
       <PlayContext.Provider value={holding}>
+      <div className="bt-grid">
+      <TurnBar view={view} />
       <OpponentSide p={opp} keys={keys[1]} choice={shownChoice} />
-      <Zone id="stadium" place={{ top: 432, left: 6, width: 66, height: 92 }}><StadiumSpot card={view.stadium ?? null} fx={stadiumKey(view)} /></Zone>
-      <Zone id="end-turn" place={{ top: 400, right: 10 }}>
+      <Zone id="stadium"><StadiumSpot card={view.stadium ?? null} fx={stadiumKey(view)} /></Zone>
+      <Zone id="end-turn">
         {view.phase === 'setup'
           ? <ReadyButton view={view} onReady={onReady} />
           : <button className={onlyEndTurn ? 'bt-endturn bt-usable' : 'bt-endturn'} disabled={!yourTurn} onClick={onEndTurn}>End Turn</button>}
       </Zone>
-      <YourSide p={you} keys={keys[0]} choice={shownChoice} onTapActive={onTapActive} onTapBench={onTapBench} />
+      <YourSide p={you} keys={keys[0]} choice={shownChoice} landscape={landscape} onTapActive={onTapActive} onTapBench={onTapBench} />
+      </div>
       </PlayContext.Provider>
-      <History actions={view.actions} />
+      <History actions={view.actions} open={logShown} onToggle={setLogOpen} replay={readOnly} />
       <PlayLayer holding={holding} flash={flash} boardRef={boardRef} />
       <CardZoom card={zoom} />
       <TurnBanner view={view} />

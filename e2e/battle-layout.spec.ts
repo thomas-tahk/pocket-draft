@@ -88,8 +88,17 @@ test('battle screen: every zone where L1 puts it', async ({ page, request }) => 
   // Points: opponent top right, you bottom left.
   expect(oppPoints.x).toBeGreaterThan(W / 2);
   expect(oppPoints.y).toBeLessThan(H * 0.1);
+  // Yours sits on the centre line, left, out of the hand row (it used to cover the first hand card).
   expect(myPoints.right).toBeLessThan(W / 2);
-  expect(myPoints.bottom).toBeGreaterThan(H * 0.95);
+  expect(myPoints.y).toBeGreaterThan(oppActive.bottom - 20);
+  expect(myPoints.bottom).toBeLessThanOrEqual(myActive.y + 4);
+  const firstHandCard = (await page.getByTestId('hand-card').first().boundingBox())!;
+  const clear = firstHandCard.x >= myPoints.right || firstHandCard.y >= myPoints.bottom || firstHandCard.y + firstHandCard.height <= myPoints.y;
+  expect(clear, 'the first hand card must not touch the YOU pill').toBe(true);
+  for (const card of await page.getByTestId('hand-card').all()) {
+    const c = (await card.boundingBox())!;
+    expect(c.y >= myPoints.bottom || c.x >= myPoints.right, 'no hand card under the YOU pill').toBe(true);
+  }
   await expect(page.getByTestId('opp-points').getByTestId('pip')).toHaveCount(3);
   await expect(page.getByTestId('my-points').getByTestId('pip')).toHaveCount(3);
 
