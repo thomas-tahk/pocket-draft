@@ -94,7 +94,10 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
           Drafted ({picks.length})
         </h2>
         {picks.length === 0 ? (
-          <p className="muted-xs">No cards yet.</p>
+          <>
+            <p className="muted-xs">No cards yet.</p>
+            <EmptySlots />
+          </>
         ) : (
           <div className="tile-grid-sm" role="group" aria-labelledby="drafted-title">
             {picks.map((c, i) => (

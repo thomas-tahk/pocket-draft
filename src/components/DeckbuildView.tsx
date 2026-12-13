@@ -267,7 +267,10 @@ export function DeckbuildView({
           Deck ({size} / {DECK_SIZE})
         </h2>
         {deckCards.length === 0 ? (
-          <p className="muted-xs">No cards yet.</p>
+          <>
+            <p className="muted-xs">No cards yet.</p>
+            <EmptySlots />
+          </>
         ) : (
           <div className="tile-grid-sm" role="group" aria-labelledby="deck-aside-title">
             {deckCards.map(({ card, count }) =>
