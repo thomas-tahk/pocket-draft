@@ -8,6 +8,7 @@ import './tokens.css';
 import './index.css';
 import './screens.css';
 import './look.css';
+import './gauntlet/gauntlet.css';
 
 // index.html's inline script sets it before the first paint; this is the backstop.
 applyTheme(readTheme());

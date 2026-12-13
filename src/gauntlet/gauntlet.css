@@ -1,0 +1,172 @@
+/* Gauntlet screens (starter pick, route): Playmat v2, docs/chief/look/m5/playmat-v2/starter.html and
+   route.html. Role tokens only, so the same rules serve the light and the dark table. Loaded after look.css. */
+
+.look .g-screen {
+  --bleed: var(--gutter);
+  max-width: var(--frame-max);
+  margin: 0 auto;
+  padding: 0 var(--bleed) var(--space-5);
+  box-sizing: border-box;
+}
+.look .g-screen .screen-header { margin-bottom: var(--space-3); }
+
+/* ---------- lives ---------- */
+.look .g-lives { display: flex; gap: 2px; }
+.look .g-lives svg { width: 30px; height: 30px; fill: var(--gold); stroke: var(--ink); stroke-width: 1.5; }
+.look .g-lives svg.lost { fill: none; stroke: var(--t-line); stroke-width: 2.2; }
+
+/* ---------- heading ---------- */
+.look .g-head { padding: var(--space-2) 0 var(--space-3); }
+.look .g-head h1 { margin: 0; font-size: 28px; }
+.look .g-head p { margin: var(--space-2) 0 0; font-size: var(--fs-md); font-weight: var(--fw-regular); }
+
+/* ---------- card faces ---------- */
+.look .g-face { display: block; }
+.look .g-face .tile-sm .card-img { border-width: 1px; }
+
+/* ---------- starter pick ---------- */
+.look .g-opts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.look .g-opt, .look .g-opp {
+  --t-fg: var(--ink);
+  --t-label: var(--red);
+  --t-line: var(--ink);
+  --t-hover: var(--hover-panel);
+  background: var(--panel);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+}
+.look .g-opt:hover:not(:disabled), .look .g-opp:hover:not(:disabled) { background: var(--panel-2); }
+.look .g-opt.is-picked, .look .g-opp.is-picked, .look .g-opt.is-picked:hover:not(:disabled), .look .g-opp.is-picked:hover:not(:disabled) { background: var(--gold); border-color: var(--ink); }
+.look .g-opt {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  grid-template-areas: 'trio name' 'trio sub' 'trio tick';
+  align-content: center;
+  align-items: center;
+  gap: 2px 14px;
+  padding: 10px 12px;
+  min-height: 112px;
+}
+.look .g-trio { grid-area: trio; display: flex; }
+.look .g-trio .g-face { width: 42px; margin-left: -14px; }
+.look .g-trio .g-face:first-child { margin-left: 0; }
+.look .g-face .tile-sm { --tile-w: 100%; }
+.look .g-opt-name { grid-area: name; font-size: 20px; font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-heading); line-height: 1.1; }
+.look .g-opt-sub { grid-area: sub; font-size: var(--fs-md); font-weight: var(--fw-bold); text-transform: none; letter-spacing: 0; }
+.look .g-opt .g-tick { grid-area: tick; }
+.look .g-tick { font-size: 11px; font-weight: var(--fw-heavy); letter-spacing: 0.1em; text-transform: uppercase; color: var(--red); }
+.look .g-opt.is-picked .g-tick, .look .g-opp.is-picked .g-tick { color: var(--gold); background: var(--ink); padding: 3px 8px; border-radius: 999px; justify-self: start; }
+.look .g-opp.is-picked .g-tick { justify-self: center; }
+@media (max-width: 399px) { .look .g-stop { font-size: 10px; letter-spacing: -0.02em; } }
+
+/* ---------- list of cards ---------- */
+.look .g-list { margin-top: var(--space-4); border: 3px solid var(--ink); }
+.look .g-list header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-2); }
+.look .g-list h2 { margin: 0; font-size: 19px; }
+.look .g-meta { font-size: var(--fs-sm); font-weight: var(--fw-heavy); white-space: nowrap; }
+.look .g-rows { list-style: none; margin: 0; padding: 0; }
+.look .g-rows li { display: grid; grid-template-columns: 34px 1fr auto; gap: var(--space-3); align-items: center; min-height: 48px; border-top: 2px solid var(--rule); padding: 4px 0; font-size: 16px; font-weight: var(--fw-heavy); }
+.look .g-rows li:first-child { border-top: 0; }
+.look .g-rows .g-face { width: 34px; }
+.look .g-rows small { display: block; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--ink-muted); }
+.look .g-n { font-size: 17px; font-weight: var(--fw-heavy); min-width: 32px; text-align: right; }
+
+/* ---------- route ---------- */
+.look .g-line { --n: 40px; position: relative; display: grid; grid-template-columns: repeat(6, 1fr); list-style: none; margin: var(--space-2) 0 0; padding: 0; text-align: center; }
+.look .g-line::before { content: ''; position: absolute; left: 8.3%; right: 8.3%; top: calc(var(--n) / 2 - 2px); height: 4px; background: var(--gold); }
+.look .g-stop { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; font-size: var(--fs-xs); font-weight: var(--fw-heavy); }
+.look .g-node {
+  position: relative;
+  width: var(--n);
+  height: var(--n);
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 3px solid var(--on-page-line);
+  background: var(--page-solid);
+  color: var(--on-page);
+  font-size: 18px;
+  font-weight: var(--fw-heavy);
+  line-height: 1;
+}
+.look .g-node.big { border-radius: 12px; }
+.look .g-stop.beaten .g-node { background: var(--panel); border-color: var(--gold); color: var(--ink); }
+.look .g-stop.here .g-node { background: var(--gold); border-color: var(--ink); color: var(--ink); transform: scale(1.15); }
+.look .g-stop.here { margin-bottom: var(--space-1); }
+
+.look .g-opps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-4); align-items: stretch; }
+.look .g-opps:has(> :only-child) { grid-template-columns: minmax(0, 260px); justify-content: center; }
+.look .g-opp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  padding: 10px 8px 12px;
+  text-align: center;
+  min-height: var(--tap-min);
+}
+.look .g-opp .g-face { width: 96px; }
+.look .g-opp-name { margin-top: var(--space-1); font-size: 15px; font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-heading); line-height: 1.1; }
+.look .g-opp-sub { font-size: var(--fs-xs); font-weight: var(--fw-heavy); }
+.look .g-opp-title { font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--ink-muted); }
+
+/* ---------- the bottom bar: Home on the left, the main button beside it ---------- */
+.look .g-cta {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  gap: var(--space-3);
+  margin: var(--space-4) calc(-1 * var(--bleed)) 0;
+  padding: var(--space-3) var(--bleed);
+  background: var(--bar-bg);
+  border-top: var(--bar-edge);
+}
+.look .g-cta .btn-primary { flex: 1; min-height: 56px; font-size: var(--fs-lg); }
+
+@media (min-width: 900px) {
+  .look .g-screen { --bleed: 40px; }
+  .look .g-head h1 { font-size: 36px; }
+  .look .g-opts { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .look .g-opt { grid-template-columns: 1fr; grid-template-areas: 'trio' 'name' 'sub' 'tick'; justify-items: center; text-align: center; padding: 22px 16px; }
+  .look .g-trio { justify-content: center; }
+  .look .g-trio .g-face { width: 64px; }
+  .look .g-opt-name { font-size: 26px; }
+  .look .g-route { display: grid; grid-template-columns: 400px minmax(0, 1fr); column-gap: 30px; align-content: start; }
+  .look .g-route > :is(.screen-header, .g-line, .g-head, .g-cta) { grid-column: 1 / 3; }
+  .look .g-route .g-opps { grid-column: 1; grid-row: 4; align-self: start; align-items: start; }
+  .look .g-route .g-list-slot { grid-column: 2; grid-row: 4; }
+  .look .g-route .g-list { margin-top: var(--space-4); }
+  .look .g-line { --n: 48px; }
+  .look .g-stop { font-size: 14px; }
+  .look .g-opp .g-face { width: 120px; }
+  .look .g-cta { justify-content: flex-end; }
+  .look .g-cta .btn-primary { flex: 0 0 auto; padding: 0 44px; }
+}
+
+/* ---------- Home: the Gauntlet is the cream front panel, Draft the small outlined one under it ---------- */
+.look .home-gauntlet { display: block; background: var(--panel); color: var(--ink); border: 3px solid var(--ink); padding: var(--space-4); }
+.look .home-gauntlet h2 { color: var(--ink); font-size: 40px; }
+.look .home-gauntlet p { font-size: var(--fs-md); font-weight: var(--fw-bold); line-height: 1.4; }
+.look .home-facts { list-style: none; margin: var(--space-3) 0; padding: 0; display: grid; gap: 10px; }
+.look .home-facts li { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; border-top: 2px solid var(--ink); padding-top: 10px; font-size: 14px; font-weight: var(--fw-bold); line-height: 1.3; }
+.look .home-gauntlet .g-lives svg { width: 26px; height: 26px; }
+.look .home-gauntlet .g-lives svg.lost { stroke: var(--ink); }
+.look .home-pips { position: relative; display: flex; align-items: center; justify-content: space-between; }
+.look .home-pips::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; margin-top: -1.5px; background: var(--ink); }
+.look .home-pips i { position: relative; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+.look .home-pips i.big { border-radius: 3px; width: 14px; height: 14px; }
+.look .home-gauntlet .home-actions { margin-top: var(--space-3); }
+.look .home-gauntlet .home-primary { min-height: 56px; }
+.look .home-gauntlet .home-link { color: var(--ink); }
+.look .home-draft { border-width: 2px; padding: var(--space-3); }
+.look .home-draft h2 { font-size: 22px; }
+.look .home-draft .home-actions button { min-height: var(--tap-min); font-size: var(--fs-sm); }
