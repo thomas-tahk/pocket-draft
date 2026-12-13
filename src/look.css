@@ -34,7 +34,8 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   background: var(--panel);
   color: var(--ink);
 }
-.look :is(.panel, .run-panel, .run-summary, .zone-picker, .state-panel, .history-entry) { border-radius: var(--radius-lg); border: 2px solid var(--ink); }
+.look :is(.panel, .run-panel, .run-summary, .zone-picker, .state-panel, .history-entry) { border-radius: var(--radius-lg); }
+.look :is(.panel, .run-panel, .run-summary, .zone-picker, .state-panel, .history-entry):not(.home-gauntlet, .home-draft, .home *) { border: 2px solid var(--panel-edge); }
 .look .panel { padding: var(--space-4); }
 .look .is-picked {
   --t-fg: var(--ink);

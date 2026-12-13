@@ -80,6 +80,15 @@ for (const vp of [
       expect(fifth!.y + fifth!.height, 'fifth offer fully above the fold').toBeLessThanOrEqual(vp.height);
       await page.mouse.move(0, 0);
       await shot(page, 'draft');
+      // A two-line name must not push the rarity out of its tile.
+      const cap = page.locator('.card-cap-name').first();
+      await cap.evaluate((el) => { el.textContent = "Team Rocket's Mr. Mime of the Extremely Long Name"; });
+      const tag = page.locator('.card-cap-tag').first();
+      const tagBox = await tag.boundingBox();
+      const tileBox = await tag.locator('xpath=ancestor::*[contains(@class,"tile-lg")][1]').boundingBox();
+      expect(tagBox, 'rarity visible under a long name').not.toBeNull();
+      expect(tagBox!.height).toBeGreaterThan(0);
+      expect(tagBox!.y + tagBox!.height).toBeLessThanOrEqual(tileBox!.y + tileBox!.height + 1);
       await draftTwenty(page);
 
       await expect(page.getByRole('heading', { name: 'Shop' })).toBeVisible();

@@ -427,5 +427,6 @@ test('leave countdown: when time runs out under the Return button, focus goes to
   await page.clock.fastForward(91_000);
   await expect(page.getByTestId('leave-countdown')).toHaveCount(0);
   await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 });

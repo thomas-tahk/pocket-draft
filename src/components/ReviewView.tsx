@@ -67,8 +67,17 @@ export function ReviewView({ pool, deck, run, onPlay, energy, children, onNewDra
         )}
         <div className="review-actions">
           {onPlay && <button className="btn-primary" onClick={onPlay}>▶ Play deck</button>}
-          {!children && <DeckShare deck={deck} pool={pool} energy={energy} />}
-          <button className="btn-quiet" onClick={onNewDraft}>Start new draft</button>
+          {children ? (
+            <div className="review-desktop">
+              <DeckShare deck={deck} pool={pool} energy={energy} />
+              <button className="btn-quiet" onClick={onNewDraft}>Start new draft</button>
+            </div>
+          ) : (
+            <>
+              <DeckShare deck={deck} pool={pool} energy={energy} />
+              <button className="btn-quiet" onClick={onNewDraft}>Start new draft</button>
+            </>
+          )}
           <button onClick={onHome}>
             Home
           </button>
@@ -78,6 +87,7 @@ export function ReviewView({ pool, deck, run, onPlay, energy, children, onNewDra
       {children && (
         <div className="review-share">
           <DeckShare deck={deck} pool={pool} energy={energy} />
+          <button className="btn-quiet" onClick={onNewDraft}>Start new draft</button>
         </div>
       )}
       {children}

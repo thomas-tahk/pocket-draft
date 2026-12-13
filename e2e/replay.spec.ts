@@ -171,4 +171,5 @@ test('run screen: Replay opens the battle, stepping works, Exit returns to the r
   await expect(page.getByTestId('replay-narration')).toHaveText('You conceded — Opponent wins');
   await page.getByTestId('replay-exit').click();
   await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
 });

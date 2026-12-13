@@ -22,6 +22,7 @@
   --gold: #ffc400;
   --gold-hover: #ffd23f;
   --ink: #2b0713;
+  --panel-edge: var(--ink);  /* the plum outline on a panel: light theme only */
   --ink-muted: #6b2a37;
   --cream: #fff1d0;
   --cream-2: #ffe3a3;
@@ -187,6 +188,7 @@
     --on-page-label: var(--gold);
     --on-page-line: var(--cream);
     --panel: var(--cream);
+    --panel-edge: transparent;
     --panel-2: var(--cream-2);
     --bar-bg: var(--felt-3);
     --bar-edge: 3px solid var(--gold);
@@ -233,6 +235,7 @@
   --on-page-label: var(--gold);
   --on-page-line: var(--cream);
   --panel: var(--cream);
+  --panel-edge: transparent;
   --panel-2: var(--cream-2);
   --bar-bg: var(--felt-3);
   --bar-edge: 3px solid var(--gold);

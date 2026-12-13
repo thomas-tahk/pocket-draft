@@ -128,14 +128,18 @@
   box-shadow: var(--card-shadow);
   background: var(--felt-3);
 }
-.card-cap { font-size: var(--fs-xs); margin-top: var(--space-1); text-align: center; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.card-cap-tag { white-space: nowrap; }
-@media (max-width: 700px) {
-  .card-cap-tag { display: block; }
-  .card-cap-dot { display: none; }
-}
+.card-cap { font-size: var(--fs-xs); margin-top: var(--space-1); text-align: center; overflow-wrap: anywhere; }
+.card-cap-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-cap-tag { display: block; white-space: nowrap; }
 .nowrap { white-space: nowrap; }
-.review-share { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--space-2); }
+.review-desktop { display: contents; }
+.review-share { display: none; }
+@media (max-width: 700px) {
+  .review-desktop { display: none; }
+  .screen-header:has(.review-desktop) .screen-title { flex: 1 1 0; }
+  .review-share { display: flex; }
+}
+.review-share { gap: var(--space-2); flex-wrap: wrap; align-items: center; margin-bottom: var(--space-2); }
 .review-share .btn-quiet { min-height: var(--tap-min); padding: 0 var(--space-2) 0 0; font-size: var(--fs-sm); }
 /* The tile resets itself with an inline all: unset, which also drops the focus ring: put it back. */
 button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-visible, div.tile-sm:focus-visible {

@@ -26,6 +26,7 @@ test('conceding twice records 0-1 then ends the run as lost, with a log per batt
 
   await concedeGame(page);
   await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
   let run = await savedRun(page);
   expect(run.battles).toHaveLength(1);
   expect(run.battles[0].result).toBe('loss');
@@ -47,6 +48,7 @@ test('a new run does not inherit the previous run\'s finished game', async ({ pa
   await page.getByRole('button', { name: 'Auto-draft (test)' }).click();
   await concedeGame(page);
   await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
 
   await page.getByRole('button', { name: 'Home', exact: true }).click();
   await page.getByRole('button', { name: 'Auto-draft (test)' }).click();
@@ -61,6 +63,7 @@ test('a new run does not inherit the previous run\'s finished game', async ({ pa
   await expect(page.getByTestId('end-result')).toHaveText('Loss');
   await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
 });
 
 const battle = (result: 'win' | 'loss' | 'tie', seed: number): RunBattle => ({
