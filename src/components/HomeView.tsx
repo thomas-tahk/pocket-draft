@@ -28,24 +28,23 @@ const HERO = [
 ];
 const DRAFT_ART = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket/A1/A1_129_EN_SM.webp';
 
-const GAUNTLET_ART = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket/A1/A1_036_EN_SM.webp';
 
-// The Gauntlet: the same panel shape as Draft (art, title, one line, one gold button), so neither mode outweighs the other.
+// The Gauntlet is the front door: a cream panel with its two rules and one gold button (the Draft panel below it is the quiet way in).
 function GauntletPanel(p: Props) {
   const [confirming, setConfirming] = useState(false);
   return (
     <section className="home-gauntlet" aria-labelledby="home-gauntlet-title">
-      <img className="home-draft-art" src={GAUNTLET_ART} alt="" width={64} height={90} />
-      <div>
-        <h2 id="home-gauntlet-title">Gauntlet</h2>
-        <p className="home-note">Beat 6 trainers with a plain 20-card deck. Scout 2 opponents at every stop.</p>
-        <div className="home-gauntlet-meta">
-          <Lives left={LIVES} />
+      <h2 id="home-gauntlet-title">Gauntlet</h2>
+      <p className="home-note">Beat 6 trainers in a row with a plain 20-card deck. After each win, swap in cards from the 2 opponents you scouted.</p>
+      <ul className="home-facts">
+        <li><Lives left={LIVES} /><span><b>3 lives.</b> A loss costs one and you replay that fight.</span></li>
+        <li>
           <span className="home-pips" role="img" aria-label={`${ROUTE_SHAPE.length} stops`}>
             {ROUTE_SHAPE.map((tier, i) => <i key={i} className={tier === 'leader' || tier === 'champion' ? 'big' : ''} />)}
           </span>
-        </div>
-      </div>
+          <span><b>6 stops.</b> 2 trainers, a Leader, 2 trainers, the Champion.</span>
+        </li>
+      </ul>
       <div className="home-actions">
         <button className="btn-primary home-primary" onClick={p.onGauntlet}>{p.hasGauntletRun ? 'Continue Gauntlet' : 'Start Gauntlet'}</button>
         {p.hasGauntletRun && !confirming && (
@@ -81,7 +80,7 @@ function DraftActions(p: Props) {
   const main = p.hasActiveRun ? { label: 'Continue run', go: p.onContinue } : { label: 'Start draft', go: p.onDraft };
   return (
     <div className="home-actions">
-      <button className="btn-primary home-primary" onClick={main.go}>{main.label}</button>
+      <button onClick={main.go}>{main.label}</button>
       {p.hasFinishedRun && <button onClick={p.onContinue}>View last run</button>}
       <button onClick={p.onPractice} disabled={!p.canPractice} aria-describedby="practice-reason">Practice</button>
       <button onClick={p.onPastRuns}>Past runs{p.historyCount > 0 ? ` (${p.historyCount} / ${HISTORY_CAP})` : ''}</button>
@@ -124,8 +123,8 @@ export function HomeView(p: Props) {
     <main className="home">
       <h1 className="home-brand">Pocket Draft</h1>
       <Hero />
-      <DraftPanel {...p} />
       <GauntletPanel {...p} />
+      <DraftPanel {...p} />
       <HomeFooter onAutoDraft={p.onAutoDraft} />
     </main>
   );

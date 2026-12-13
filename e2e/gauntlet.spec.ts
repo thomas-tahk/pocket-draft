@@ -188,3 +188,32 @@ test('Draft still starts from Home, and a Gauntlet run can be abandoned', async 
   await page.getByRole('button', { name: 'Start draft' }).click();
   await expect(page.getByRole('group', { name: /Pack 1 of/ })).toBeVisible();
 });
+
+test('a battle that cannot be resumed can be started over: same opponent, saved again, and a reload resumes it', async ({ page }) => {
+  await startGauntlet(page);
+  await pickStarter(page);
+  await page.getByRole('button', { name: /^Battle / }).click();
+  await expect(page.getByTestId('battle-board')).toBeVisible();
+  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
+  const first: { seed: number; opponentId: string } = (await saved(page)).inProgress;
+
+  // A log the engine cannot replay: the resume fails.
+  await page.evaluate((k) => {
+    const all = JSON.parse(localStorage.getItem(k)!);
+    all.state.run.inProgress.log = [{ type: 'Bogus', player: 7 }, { type: 'Attack', player: 0, index: 99 }];
+    localStorage.setItem(k, JSON.stringify(all));
+  }, KEY);
+  await page.reload();
+  await expect(page.getByText('could not be resumed')).toBeVisible();
+  await page.getByRole('button', { name: 'Start a new battle' }).click();
+  await expect(page.getByTestId('battle-board')).toBeVisible();
+
+  // The new battle is the same fight (same opponent, the run's seed) and is saved again.
+  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
+  const again = (await saved(page)).inProgress;
+  expect(again.opponentId).toBe(first.opponentId);
+  expect(again.seed).toBe(first.seed);
+  await page.reload();
+  await expect(page.getByTestId('battle-board')).toBeVisible();
+  await expect.poll(async () => (await apiState(page)).players[1].energyTypes).toEqual(again.botEnergy);
+});

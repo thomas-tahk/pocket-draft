@@ -28,7 +28,7 @@ export function Face({ card, onHover }: { card: Card; onHover: (p: HoverPayload 
   // A hold that opened the zoom ends in a click that would also pick the button this face sits in.
   const downAt = useRef(0);
   return (
-    <span className="g-face" data-zoom={card.id} onPointerDownCapture={() => { downAt.current = Date.now(); }} onClick={(e) => { if (Date.now() - downAt.current >= HOLD_MS) e.stopPropagation(); }}>
+    <span className="g-face" data-zoom={card.id} onPointerDownCapture={(e) => { if (e.pointerType !== 'mouse') downAt.current = Date.now(); }} onClick={(e) => { if (downAt.current && Date.now() - downAt.current >= HOLD_MS) e.stopPropagation(); downAt.current = 0; }}>
       <CardTile card={card} size="sm" onHover={onHover} />
     </span>
   );

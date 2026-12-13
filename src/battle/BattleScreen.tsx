@@ -63,7 +63,7 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
   const intro = useSetupIntro(view);
 
   if (!view && resume && error) {
-    return <ResumeFailed onRetry={() => void resumeGame(resume)} onStartOver={() => { setInProgress(undefined); void startGame(deck ?? resume.yourDeck, { energy: energy ?? resume.energy, bot: bot ?? (resume.botDeck ? { deck: resume.botDeck, energy: resume.botEnergy } : undefined) }); }} />;
+    return <ResumeFailed onRetry={() => void resumeGame(resume)} onStartOver={() => { setInProgress(undefined); void startGame(deck ?? resume.yourDeck, { seed, energy: energy ?? resume.energy, bot: bot ?? (resume.botDeck ? { deck: resume.botDeck, energy: resume.botEnergy } : undefined) }); }} />;
   }
   if (!view) {
     return <div className="bt-root"><div style={{ color: '#fff' }}>{error ? `Couldn't reach the game server: ${error}` : 'Loading game…'}</div></div>;

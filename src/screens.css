@@ -233,8 +233,8 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
   .home-hero { grid-column: 1; grid-row: 2 / 4; align-self: center; }
   .home-hero img { width: 230px; }
   .home-hero img + img { margin-left: -80px; }
-  .home-draft { grid-column: 2; grid-row: 2; }
-  .home-gauntlet { grid-column: 2; grid-row: 3; }
+  .home-gauntlet { grid-column: 2; grid-row: 2; }
+  .home-draft { grid-column: 2; grid-row: 3; }
   .home-footer { grid-column: 1 / -1; }
 }
 /* Run screen (#116). Shapes carry the meaning: round = win, square = loss, filled = earned. */
