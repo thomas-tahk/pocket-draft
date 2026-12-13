@@ -33,7 +33,7 @@ function interrupted(run: GauntletRun | null): Launch | null {
 // `wrap` is the app's screen wrapper: each screen gets its own name, so focus moves to its heading and the battle board keeps its own look.
 export function GauntletFlow({ pool, wrap, onHome }: { pool: CardPool; wrap: (name: string, el: ReactNode) => ReactNode; onHome: () => void }) {
   const run = useGauntletRun();
-  const data = useMemo(() => { const decks = loadDeckFile(); return { decks, allCards: gauntletCards(pool.fullCards, pool.allCards, decks), draftable: pool.draftableCards }; }, [pool]);
+  const data = useMemo(() => { const decks = loadDeckFile(); return { decks, allCards: gauntletCards(pool.fullCards, pool.allCards, decks), draftable: pool.draftableCards, working: pool.working }; }, [pool]);
   const cards = useMemo(() => indexCards(data.allCards), [data]);
   const [launch, setLaunch] = useState<Launch | null>(() => interrupted(run));
 
