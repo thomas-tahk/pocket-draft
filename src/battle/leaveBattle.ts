@@ -26,8 +26,10 @@ export async function resumeView(saved: InProgressBattle): Promise<GameView> {
 // A live game of another battle (a Gauntlet fight started meanwhile) is never replaced: the loss is
 // then recorded from the saved log alone, like a rebuild the engine could not do.
 const otherGameIsLive = (saved: InProgressBattle) => {
-  const { seed, view } = useGameStore.getState();
-  return seed !== null && seed !== saved.seed && !!view && view.phase !== 'over';
+  const { seed, view, status } = useGameStore.getState();
+  // A game still loading (view null) is live too: its /api/new is in flight.
+  if (!view) return status === 'loading';
+  return seed !== null && seed !== saved.seed && view.phase !== 'over';
 };
 
 export async function timedOutBattle(saved: InProgressBattle, now: Date, unclaimed: () => boolean = () => true): Promise<RunBattle | null> {
