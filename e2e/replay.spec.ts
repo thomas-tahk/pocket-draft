@@ -172,3 +172,22 @@ test('run screen: Replay opens the battle, stepping works, Exit returns to the r
   await page.getByTestId('replay-exit').click();
   await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1 (active)');
 });
+
+// #150 retry 2: at narrow landscape widths the log column is only ~270px; every replay button must stay inside the panel.
+for (const [w, h] of [[900, 675], [1000, 750], [1024, 768]]) {
+  test(`replay buttons sit inside the panel at ${w}x${h}`, async ({ page, request }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: w, height: h });
+    await openWithSavedBattle(page, request);
+    await page.goto('/?replay=0');
+    await expect(page.getByTestId('replay-step')).toBeVisible();
+    const panel = (await page.locator('.rp-panel').boundingBox())!;
+    for (const id of ['replay-exit', 'replay-back', 'replay-play', 'replay-forward']) {
+      const b = (await page.getByTestId(id).boundingBox())!;
+      expect(b.x, id).toBeGreaterThanOrEqual(panel.x);
+      expect(b.x + b.width, id).toBeLessThanOrEqual(panel.x + panel.width);
+      const fits = await page.getByTestId(id).evaluate((el) => el.scrollWidth <= el.clientWidth);
+      expect(fits, `${id} text fits its button`).toBe(true);
+    }
+  });
+}

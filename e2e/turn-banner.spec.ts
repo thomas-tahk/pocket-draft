@@ -64,7 +64,7 @@ async function expectBanner(page: Page, side: 'you' | 'opponent', text: string) 
   await expect(banner).toHaveText(text);
   await expect(banner).toHaveAttribute('data-side', side);
   await expect(banner).toHaveCSS('opacity', '1'); // fully in, before the fade out
-  return (await banner.evaluate((el) => getComputedStyle(el).backgroundImage)) as string;
+  return (await banner.evaluate((el) => getComputedStyle(el).backgroundColor)) as string;
 }
 
 test('turn banner flashes on each turn change; only legal cards pulse', async ({ page, request }) => {

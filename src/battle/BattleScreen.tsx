@@ -17,7 +17,7 @@ import './battle.css';
 type Props = { deck?: string[]; energy?: string[]; bot?: PinnedBot; seed?: number; sink?: RunSink; onExit?: () => void; practice?: boolean; resume?: InProgressBattle };
 
 export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit, practice, resume }: Props) {
-  const { view, status, error, log, init, startGame, resumeGame, idle, dispatch, runBot, botStuck, restart } = useGameStore();
+  const { view, status, error, log, seed: gameSeed, init, startGame, resumeGame, idle, dispatch, runBot, botStuck, restart } = useGameStore();
   const setInProgress = sink.saveInProgress;
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
@@ -66,7 +66,7 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
     return <ResumeFailed onRetry={() => void resumeGame(resume)} onStartOver={() => { setInProgress(undefined); void startGame(deck ?? resume.yourDeck, { seed, energy: energy ?? resume.energy, bot: bot ?? (resume.botDeck ? { deck: resume.botDeck, energy: resume.botEnergy } : undefined) }); }} />;
   }
   if (!view) {
-    return <div className="bt-root"><div style={{ color: '#fff' }}>{error ? `Couldn't reach the game server: ${error}` : 'Loading game…'}</div></div>;
+    return <div className="bt-root"><div style={{ color: 'var(--on-page)' }}>{error ? `Couldn't reach the game server: ${error}` : 'Loading game…'}</div></div>;
   }
 
   // Leaving a run's battle keeps it for 90 s on the run screen; a practice game just ends.
@@ -90,7 +90,7 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
   return (
     // A long press zooms a card; never the browser's image menu (iOS callout in battle.css).
     <div className="bt-root" {...flashAttrs(step)} onContextMenu={(e) => e.preventDefault()}>
-      <Board view={view} instant={skipping} onEndTurn={onEndTurn} onReady={onReady} choice={choiceFor(view, 0, (m) => void dispatch(m))}>
+      <Board view={view} instant={skipping} logKey={String(gameSeed)} onEndTurn={onEndTurn} onReady={onReady} choice={choiceFor(view, 0, (m) => void dispatch(m))}>
         {view.phase !== 'over' && <GameMenu onConcede={onConcede} onLeave={onExit && (() => void onLeave())} />}
         {canSkip && <SkipButton onSkip={skip} />}
         {intro.show && <SetupIntro view={view} onDone={intro.finish} />}
