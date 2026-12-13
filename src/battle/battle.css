@@ -64,8 +64,8 @@
 /* Whose turn it is, always on the board (the flash banner plays over it). Phone: a slim bar across the top. */
 .bt-turnbar {
   position: absolute; top: 0; left: 0; right: 0; height: calc(var(--u) * 34); box-sizing: border-box;
-  display: flex; align-items: center; justify-content: flex-start; gap: calc(var(--u) * 8); padding-left: calc(var(--u) * 12);
-  font-size: max(12px, calc(var(--u) * 13)); text-transform: uppercase; letter-spacing: var(--track-button);
+  display: flex; align-items: center; justify-content: flex-start; gap: calc(var(--u) * 6); padding-left: calc(var(--u) * 8); padding-right: calc(var(--u) * 180); /* clears the opponent points chip */
+  font-size: max(12px, calc(var(--u) * 13)); white-space: nowrap; text-transform: uppercase; letter-spacing: 0.02em;
 }
 .bt-turnbar b { font-weight: var(--fw-heavy); }
 .bt-turnbar span { font-weight: var(--fw-bold); }
@@ -105,8 +105,7 @@
   pointer-events: none;
 }
 .bt-hp-num {
-  font-weight: 900; font-size: calc(var(--u) * 17); line-height: 1; color: var(--ink);
-  text-shadow: 0 0 calc(var(--u) * 2) var(--white), 0 0 calc(var(--u) * 2) var(--white), 0 0 calc(var(--u) * 2) var(--white);
+  font-weight: 900; font-size: calc(var(--u) * 17); line-height: 1; color: #fff8e8; background: #1b1410; border-radius: calc(var(--u) * 4); padding: calc(var(--u) * 1) calc(var(--u) * 4); /* solid dark pill: same in both themes */
 }
 .bt-hp-bar { width: calc(var(--u) * 40); height: calc(var(--u) * 5); border-radius: 99px; background: var(--ink); box-shadow: 0 0 0 calc(var(--u) * 1) var(--cream); overflow: hidden; }
 .bt-hp-bar > span { display: block; height: 100%; transition: width 250ms ease-out, background-color 250ms; }

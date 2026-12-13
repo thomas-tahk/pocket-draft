@@ -23,7 +23,8 @@ export const KIND_LABEL: Record<string, string> = {
 export function humanizeLine(line: string): string {
   const turn = /^--- Turn (\d+): P([12]) ---$/.exec(line);
   if (turn) return turn[2] === '1' ? `Your turn ${turn[1]}` : `Opponent's turn ${turn[1]}`;
-  return line.replace(/\bP1's\b/g, 'Your').replace(/\bP2's\b/g, "Opponent's").replace(/\bP1\b/g, 'You').replace(/\bP2\b/g, 'Opponent');
+  return line.replace(/\bP1's\b/g, 'Your').replace(/\bP2's\b/g, "Opponent's").replace(/\bP1\b/g, 'You').replace(/\bP2\b/g, 'Opponent')
+    .replace(/\bYou has\b/g, 'You have').replace(/(?<=.)\bYour\b/g, 'your');
 }
 
 function Entry({ action }: { action: ActionView }) {

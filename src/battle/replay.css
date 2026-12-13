@@ -13,7 +13,7 @@
 .rp-count { grid-column: 1; align-self: center; font-weight: var(--fw-heavy); letter-spacing: var(--track-button); text-transform: uppercase; font-size: var(--fs-sm); color: var(--red); }
 .rp-caption { grid-column: 2; margin: 0; min-height: 2.5em; align-self: center; font-size: var(--fs-sm); font-weight: var(--fw-bold); line-height: 1.25; }
 .rp-bar { grid-column: 1 / -1; display: flex; gap: var(--space-2); justify-content: space-between; }
-.rp-btn { flex: 1; min-width: 44px; min-height: 44px; padding: 0 12px; border: 2px solid var(--ink); border-radius: var(--radius-md); background: var(--gold); color: var(--ink); font-weight: var(--fw-heavy); font-size: 16px; letter-spacing: var(--track-button); text-transform: uppercase; cursor: pointer; }
+.rp-btn { flex: 1; min-width: 44px; white-space: nowrap; overflow: hidden; min-height: 44px; padding: 0 12px; border: 2px solid var(--ink); border-radius: var(--radius-md); background: var(--gold); color: var(--ink); font-weight: var(--fw-heavy); font-size: 16px; letter-spacing: var(--track-button); text-transform: uppercase; cursor: pointer; }
 .rp-btn:hover:not(:disabled) { background: var(--gold-hover); }
 .rp-btn.rp-quiet, .rp-btn.rp-quiet:hover:not(:disabled) { background: transparent; }
 .rp-btn.rp-quiet:hover:not(:disabled) { background: var(--hover-panel); }
@@ -31,5 +31,7 @@
   }
   .rp-count { font-size: var(--fs-md); }
   .rp-caption { grid-column: 1; align-self: start; min-height: 3.75em; font-size: var(--fs-lg); }
-  .rp-bar { grid-column: 1; }
+  .rp-bar { grid-column: 1; gap: var(--space-1); }
+  .rp-btn { padding: 0 4px; font-size: 14px; letter-spacing: 0; min-width: 0; }
+  .rp-panel { padding: var(--space-3); }
 }

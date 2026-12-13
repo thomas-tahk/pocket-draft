@@ -75,3 +75,21 @@ test('at 390 the turn bar is on the board for the whole turn, not only in the fl
   expect(b.y).toBe(0);
   expect(b.width).toBe(page.viewportSize()!.width);
 });
+
+test('at 390 a two-digit turn number on the opponent turn stays clear of the points chip', async ({ page, request }) => {
+  await toYourTurn(request);
+  await page.goto('/?battle');
+  await expect(page.getByTestId('turn-banner')).toBeHidden({ timeout: 3000 });
+  // Put the longest label in the bar (display only), then measure the text itself, not the bar.
+  await page.getByTestId('turn-bar').evaluate((el) => {
+    el.setAttribute('data-side', 'opponent');
+    el.innerHTML = "<b>Opponent's turn</b> <span>Turn 12</span>";
+  });
+  const textRight = await page.getByTestId('turn-bar').evaluate((el) => {
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    return r.getBoundingClientRect().right;
+  });
+  const chip = await box(page, 'opp-points');
+  expect(textRight).toBeLessThanOrEqual(chip.x);
+});
