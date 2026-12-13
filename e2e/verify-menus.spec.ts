@@ -8,7 +8,8 @@ import { encodeDeck } from '../src/share/deckCode';
 // (whole pack above the fold, sticky deck-build header, no horizontal scroll, one main button per screen).
 // Card images are answered with a local placeholder (the CDN is blocked in the sandbox).
 
-const OUT = process.env.PD_SHOTS ? 'docs/chief/look/m5/built' : 'test-results/menu-shots'; // a plain run must not rewrite tracked files
+// Committed PNGs are rewritten only with PD_SHOTS=1; otherwise shots go to scratch test-results/.
+const OUT = process.env.PD_SHOTS === '1' ? 'docs/chief/look/m5/built' : 'test-results/menu-shots';
 const IMAGE_HOST = '**://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/**';
 const PLACEHOLDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350">
 <rect width="250" height="350" rx="14" fill="#f4f1e6"/>
@@ -77,7 +78,17 @@ for (const vp of [
       // The whole pack is on screen at once: no scrolling to see the fifth card.
       const fifth = await offers.nth(4).boundingBox();
       expect(fifth!.y + fifth!.height, 'fifth offer fully above the fold').toBeLessThanOrEqual(vp.height);
+      await page.mouse.move(0, 0);
       await shot(page, 'draft');
+      // A two-line name must not push the rarity out of its tile.
+      const cap = page.locator('.card-cap-name').first();
+      await cap.evaluate((el) => { el.textContent = "Team Rocket's Mr. Mime of the Extremely Long Name"; });
+      const tag = page.locator('.card-cap-tag').first();
+      const tagBox = await tag.boundingBox();
+      const tileBox = await tag.locator('xpath=ancestor::*[contains(@class,"tile-lg")][1]').boundingBox();
+      expect(tagBox, 'rarity visible under a long name').not.toBeNull();
+      expect(tagBox!.height).toBeGreaterThan(0);
+      expect(tagBox!.y + tagBox!.height).toBeLessThanOrEqual(tileBox!.y + tileBox!.height + 1);
       await draftTwenty(page);
 
       await expect(page.getByRole('heading', { name: 'Shop' })).toBeVisible();
@@ -95,7 +106,7 @@ for (const vp of [
       await page.evaluate(() => window.scrollTo(0, 0));
       await buildFromDraft(page);
 
-      await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0 (active)');
+      await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0');
       await shot(page, 'run');
       await page.getByRole('button', { name: 'Next battle' }).click();
       await expect(page.getByTestId('battle-board')).toBeVisible();
@@ -105,6 +116,7 @@ for (const vp of [
       await expect(page.getByTestId('end-result')).toHaveText('Loss');
       await page.getByRole('button', { name: 'Back' }).click();
       await expect(page.getByTestId('run-battles').locator('li')).toHaveCount(1);
+      await page.mouse.move(0, 0);
       await shot(page, 'run-after-battle');
 
       await page.getByRole('button', { name: 'Replay' }).click();

@@ -38,7 +38,7 @@ test('a saved v1 review state gains an empty run and keeps deck and history', as
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue run' }).click();
 
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pocket-draft-v0.4')!));
   expect(saved.version).toBe(2);
   expect(saved.state.history).toHaveLength(1);

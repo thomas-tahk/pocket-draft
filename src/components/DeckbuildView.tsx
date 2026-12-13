@@ -199,7 +199,7 @@ export function DeckbuildView({
 
   return (
     <div className="screen">
-      <main className="screen-main wide">
+      <main className="screen-main">
         <header className="screen-header">
           <h1 className="screen-title">Deckbuilding</h1>
           <div className="screen-header-actions">

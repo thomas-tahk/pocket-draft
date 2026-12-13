@@ -90,7 +90,7 @@ for (const vp of [
       await buildFromDraft(page);
 
       // run (fresh), then review: the same deck screen with no run behind it
-      await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0 (active)');
+      await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0');
       await shot(page, 'run');
       const saved = (await state(page))!;
       const noRun = JSON.parse(saved);
@@ -103,7 +103,7 @@ for (const vp of [
       await page.evaluate(([k, v]) => localStorage.setItem(k, v), [KEY, saved]);
       await page.goto('/');
       await page.getByRole('button', { name: 'Continue run' }).click();
-      await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0 (active)');
+      await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0');
 
       // battle, its end screen, and the run with a battle in the list
       await page.getByRole('button', { name: 'Next battle' }).click();
