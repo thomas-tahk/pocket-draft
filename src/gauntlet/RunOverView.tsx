@@ -10,6 +10,7 @@ import { LIVES, ROUTE_SHAPE, type GauntletRun } from './run';
 
 const stopName = (stop: number) => (ROUTE_SHAPE[stop] === 'leader' ? 'Leader' : ROUTE_SHAPE[stop] === 'champion' ? 'Champion' : `Fight ${stop + 1}`);
 const TITLE = { won: 'Champion beaten', lost: 'Out of lives', quit: 'Run ended' } as const;
+const MARK = { win: '✓', loss: 'lost', tie: 'tie' } as const;
 const WORD = { win: 'Won', loss: 'Lost', tie: 'Tie' } as const;
 
 // Cards in the deck that the starter did not have: what the run swapped in.
@@ -51,7 +52,7 @@ export function RunOverView({ run, decks, cards, pool, wrap, onHome, onNewRun }:
   const stats = [
     { n: beaten.size, label: 'Fights won' },
     status === 'won' ? { n: run.lives, label: 'Lives left' } : { n: LIVES - run.lives, label: 'Lives used' },
-    { n: swapped(run, decks), label: 'Cards swapped' },
+    { n: swapped(run, decks), label: 'Swapped' },
   ];
   const tries = new Map<number, number>();
   return wrap('gauntlet-over', (
@@ -90,7 +91,7 @@ export function RunOverView({ run, decks, cards, pool, wrap, onHome, onNewRun }:
                   <li key={r.battle.seed}>
                     <button className={`g-chip ${r.result}`} onClick={() => setReplaying(r.battle!)}
                       aria-label={`Replay ${stopName(r.stop)}${again ? `, try ${k}` : ''}, ${WORD[r.result]}, ${nameOf(r.opponentId)}`}>
-                      {stopName(r.stop)}{again ? ` · try ${k}` : ''} · {WORD[r.result]}
+                      {stopName(r.stop)} {MARK[r.result]}{again ? ` ${k}` : ''}
                     </button>
                   </li>
                 );

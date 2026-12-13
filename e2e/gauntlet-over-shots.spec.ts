@@ -22,7 +22,8 @@ async function endRunAs(page: Page, status: 'won' | 'lost') {
     const first = run.results[0];
     const ids = ['t1-scalehand', 't1-daytripper', 'leader-quarry', 't2-forge', 't2-reef', 'champion-tide'];
     const wins = (end === 'won' ? ids : ids.slice(0, 3)).map((opponentId, stop) => ({ stop, opponentId, result: 'win' as const, battle: { ...first.battle!, seed: 900 + stop, result: 'win' as const } }));
-    const losses = end === 'won' ? [] : [0, 1].map((i) => ({ ...first, stop: 3, opponentId: 't2-forge', battle: { ...first.battle!, seed: 950 + i } }));
+    const lostAt = end === 'won' ? [1] : [3, 3, 3]; // a won run lost one life; a lost run lost all three
+    const losses = lostAt.map((stop, i) => ({ ...first, stop, opponentId: ids[stop], battle: { ...first.battle!, seed: 950 + i } }));
     gauntletStore.getState().setRun({ ...run, results: [...wins, ...losses], status: end, phase: 'over', stop: end === 'won' ? 6 : 3, lives: end === 'won' ? 2 : 0, inProgress: undefined });
   }, status);
 }

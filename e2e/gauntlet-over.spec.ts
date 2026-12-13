@@ -50,6 +50,9 @@ test('three Concede losses end the run: the screen lists the fights, replays fig
   await page.getByTestId('replay-exit').click();
   await expect(page.getByRole('heading', { name: 'Out of lives' })).toBeVisible();
 
+  const badges = await page.getByRole('list', { name: 'Final deck' }).locator('b').allTextContents();
+  expect(badges.reduce((sum, b) => sum + Number(b.replace('×', '')), 0)).toBe(20);
+
   await page.getByRole('button', { name: 'Copy list' }).click();
   await expect(page.getByRole('button', { name: 'Copied!' })).toBeVisible();
   const copied = await page.evaluate(() => (window as unknown as { __copied: string[] }).__copied);

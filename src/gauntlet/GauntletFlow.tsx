@@ -9,6 +9,7 @@ import { RunOverView } from './RunOverView';
 import { RouteView } from './RouteView';
 import { gauntletSink, gauntletStore, useGauntletRun } from './session';
 import { StarterView } from './StarterView';
+import { gauntletCards } from './cardPool';
 import { indexCards } from './parts';
 
 // What the battle screen is given, made once per battle so its props stay the same across renders
@@ -32,7 +33,7 @@ function interrupted(run: GauntletRun | null): Launch | null {
 export function GauntletFlow({ pool, wrap, onHome }: { pool: CardPool; wrap: (name: string, el: ReactNode) => ReactNode; onHome: () => void }) {
   const run = useGauntletRun();
   const data = useMemo(() => ({ decks: loadDeckFile(), allCards: pool.fullCards, draftable: pool.draftableCards }), [pool]);
-  const cards = useMemo(() => indexCards(pool.fullCards), [pool]);
+  const cards = useMemo(() => indexCards(gauntletCards(pool.fullCards, pool.allCards, data.decks)), [pool, data]);
   const [launch, setLaunch] = useState<Launch | null>(() => interrupted(run));
 
   // Placeholder until the reward screens (#152): a win or a loss skips its pick (the consolation pick
