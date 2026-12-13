@@ -170,3 +170,49 @@
 .look .home-draft { border-width: 2px; padding: var(--space-3); }
 .look .home-draft h2 { font-size: 22px; }
 .look .home-draft .home-actions button { min-height: var(--tap-min); font-size: var(--fs-sm); }
+
+/* ---------- reward, swap and Energy steps ---------- */
+.look .g-offers, .look .g-types, .look .g-deck { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.look .g-offer, .look .g-type {
+  --t-fg: var(--ink);
+  --t-label: var(--red);
+  --t-line: var(--ink);
+  --t-hover: var(--hover-panel);
+  background: var(--panel);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
+.look .g-offer:hover, .look .g-type:hover { background: var(--panel-2); }
+.look .g-offer { display: grid; justify-items: center; gap: 6px; padding: 12px; min-height: var(--tap-min); }
+.look .g-offer-tag { font-size: var(--fs-sm); font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: 0.08em; background: var(--ink); color: var(--gold); padding: 3px 10px; border-radius: 999px; }
+.look .g-offer-name { font-size: 17px; font-weight: var(--fw-heavy); text-align: center; }
+.look .g-pair { display: flex; justify-content: center; gap: var(--space-3); }
+.look .g-pair-card { display: grid; justify-items: center; gap: 2px; width: 96px; }
+.look .g-pair-card .g-face { width: 96px; }
+.look .g-empty { font-weight: var(--fw-bold); }
+
+.look .g-count { margin: 0 0 var(--space-3); font-size: var(--fs-lg); font-weight: var(--fw-heavy); }
+.look .g-deck { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.look .g-slot { position: relative; display: block; width: 100%; min-height: var(--tap-min); padding: 3px; border: 3px solid var(--ink); border-radius: 10px; background: var(--panel); box-sizing: border-box; }
+.look .g-slot .g-face { width: 100%; }
+.look .g-slot.is-out { background: var(--red); border-color: var(--red); }
+.look .g-slot.is-out .g-face { opacity: 0.45; }
+.look .g-out { position: absolute; inset: 0; display: grid; place-items: center; font-size: 18px; font-weight: var(--fw-heavy); text-transform: uppercase; color: #fff; text-shadow: 0 0 4px #000, 0 0 2px #000; pointer-events: none; }
+.look .g-problem { margin: var(--space-3) 0 0; font-weight: var(--fw-heavy); color: var(--red); }
+
+.look .g-types { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.look .g-type { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; min-height: 84px; font-size: var(--fs-md); font-weight: var(--fw-heavy); }
+
+@media (min-width: 900px) {
+  .look .g-offers { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .look .g-pair-card, .look .g-pair-card .g-face { width: 130px; }
+  .look .g-deck { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .look .g-types { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+.look .g-energy { min-height: 100dvh; display: flex; flex-direction: column; }
+.look .g-energy .g-cta { margin-top: auto; }

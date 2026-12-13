@@ -40,6 +40,39 @@ for (const vp of [
       await page.screenshot({ path: `${OUT}/${theme}/gauntlet-${name}-${vp.name}.png` });
     }
 
+    // The saved run, moved to the step after a win at `stop` (an Energy choice when `phase` is 'energy').
+    async function atStep(page: Page, stop: number, phase: 'reward' | 'energy') {
+      await page.evaluate(([stop, phase]) => {
+        const all = JSON.parse(localStorage.getItem('pocket-draft-gauntlet')!);
+        const run = all.state.run;
+        run.results = [{ stop, opponentId: run.options[0], result: 'win' }];
+        Object.assign(run, { stop: stop + 1, phase });
+        localStorage.setItem('pocket-draft-gauntlet', JSON.stringify(all));
+      }, [stop, phase] as const);
+      await page.reload();
+      await page.getByRole('button', { name: 'Continue Gauntlet' }).click();
+    }
+
+    test('reward, swap, energy', async ({ page }) => {
+      test.skip(vp.name === 'phone375');
+      await page.route(IMAGE_HOST, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PLACEHOLDER }));
+      await page.goto('/');
+      await page.getByRole('button', { name: 'Start Gauntlet' }).click();
+      await page.getByRole('button', { name: /Grass Starter/ }).click();
+      await page.getByRole('button', { name: /^Start run/ }).click();
+      await atStep(page, 0, 'reward');
+      await expect(page.getByRole('heading', { name: 'Pick a reward' })).toBeVisible();
+      await shot(page, 'reward');
+      await page.locator('.g-offer').first().click();
+      const need = Number(/Tap (\d+) cards/.exec((await page.locator('.g-head p').textContent())!)![1]);
+      for (const i of [2, 5, 8, 11].slice(0, need)) await page.locator('.g-slot').nth(i).click();
+      await expect(page.getByRole('button', { name: 'Confirm swap' })).toBeEnabled();
+      await shot(page, 'swap');
+      await atStep(page, 2, 'energy');
+      await expect(page.getByRole('heading', { name: 'Add a second Energy type?' })).toBeVisible();
+      await shot(page, 'energy');
+    });
+
     test('home, starter, route', async ({ page }) => {
       await page.route(IMAGE_HOST, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PLACEHOLDER }));
       await page.goto('/');

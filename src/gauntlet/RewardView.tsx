@@ -1,0 +1,155 @@
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { CardPreview, type HoverState } from '../components/CardPreview';
+import type { HoverPayload } from '../components/CardTile';
+import { EnergyIcon } from '../battle/energy';
+import type { EnergyType } from '../types/card';
+import { rewardOffers, rewardSeed, type GauntletData, type Offer } from './offers';
+import { Face, Lives, type CardIndex } from './parts';
+import { applySwap, chooseEnergy, skipReward, type GauntletRun } from './run';
+
+const PICKABLE: EnergyType[] = ['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Dragon'];
+
+type Hover = (p: HoverPayload | null) => void;
+type Common = { run: GauntletRun; data: GauntletData; cards: CardIndex; onRun: (run: GauntletRun) => void };
+
+// The cards of an offer, one face per different card with its copy count.
+function OfferFaces({ offer, cards, onHover }: { offer: Offer; cards: CardIndex; onHover: Hover }) {
+  const counts = new Map<string, number>();
+  for (const id of offer.cards) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return (
+    <span className="g-pair">
+      {[...counts].flatMap(([id, n]) => {
+        const card = cards.get(id);
+        return card ? [<span key={id} className="g-pair-card"><Face card={card} onHover={onHover} /><span className="g-n">×{n}</span></span>] : [];
+      })}
+    </span>
+  );
+}
+
+const nameOf = (offer: Offer, cards: CardIndex) => [...new Set(offer.cards)].map((id) => cards.get(id)?.name ?? id).join(' and ');
+const opponentLabel = (data: GauntletData, id: string) => data.decks.opponents.find((o) => o.id === id)?.name ?? 'their deck';
+
+// Moves focus to the screen's heading when it appears (the swap and Energy steps share one wrapper).
+function useFocusHeading(): RefObject<HTMLHeadingElement> {
+  const ref = useRef<HTMLHeadingElement>(null);
+  useEffect(() => ref.current?.focus(), []);
+  return ref;
+}
+
+type OffersProps = { run: GauntletRun; offers: Offer[]; opponent: string; cards: CardIndex; onTake: (o: Offer) => void; onSkip: () => void };
+
+function Offers({ run, offers, opponent, cards, onTake, onSkip }: OffersProps) {
+  const [hover, setHover] = useState<HoverState>(null);
+  const title = useFocusHeading();
+  const lost = run.results[run.results.length - 1]?.result === 'loss';
+  return (
+    <main className="g-screen g-reward">
+      <header className="screen-header screen-header-static">
+        <h2 className="screen-title">{lost ? 'Consolation pick' : 'Reward'}</h2>
+        <Lives left={run.lives} />
+      </header>
+      <div className="g-head">
+        <h1 ref={title} tabIndex={-1}>{lost ? 'Take a pair anyway' : 'Pick a reward'}</h1>
+        <p>{lost ? 'You lost a life. Take one pair before you try again.' : 'Take one pair. Next you choose which cards leave your deck.'}</p>
+      </div>
+      {offers.length === 0 && <p role="status" className="g-empty">No rewards are on offer. Skip to carry on.</p>}
+      <ul className="g-offers">
+        {offers.map((o, i) => (
+          <li key={i}>
+            <button className="g-offer" aria-label={`Take ${nameOf(o, cards)}`} onClick={() => onTake(o)}>
+              <span className="g-offer-tag">{o.source === 'beaten' ? `from ${opponent}` : 'fits your Energy'}</span>
+              <OfferFaces offer={o} cards={cards} onHover={setHover} />
+              <span className="g-offer-name">{nameOf(o, cards)}</span>
+              <span className="g-tick">{o.cards.length} cards in</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="g-cta"><button onClick={onSkip}>Skip reward</button></div>
+      <CardPreview hover={hover} />
+    </main>
+  );
+}
+
+// Your 20 as tiles; the tapped ones leave. Confirm needs exactly as many as the offer brings in.
+function Swap({ run, offer, cards, data, onBack, onRun }: Common & { offer: Offer; onBack: () => void }) {
+  const [hover, setHover] = useState<HoverState>(null);
+  const [out, setOut] = useState<number[]>([]);
+  const title = useFocusHeading();
+  const deck = useMemo(() => Object.entries(run.deck).flatMap(([id, n]) => Array<string>(n).fill(id)).sort((a, b) => (cards.get(a)?.name ?? a).localeCompare(cards.get(b)?.name ?? b)), [run.deck, cards]);
+  const need = offer.cards.length;
+  const result = out.length === need ? applySwap(run, offer, out.map((i) => deck[i]), data) : null;
+  const toggle = (i: number) => setOut((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : cur.length < need ? [...cur, i] : cur));
+  return (
+    <main className="g-screen g-swap">
+      <header className="screen-header screen-header-static">
+        <h2 className="screen-title">Swap</h2>
+        <Lives left={run.lives} />
+      </header>
+      <div className="g-head">
+        <h1 ref={title} tabIndex={-1}>Choose cards to leave</h1>
+        <p>Taking <strong>{nameOf(offer, cards)}</strong>. Tap {need} cards to remove.</p>
+      </div>
+      <p className="g-count" role="status">{out.length} of {need} chosen</p>
+      <ul className="g-deck" aria-label="Your deck">
+        {deck.map((id, i) => {
+          const card = cards.get(id);
+          if (!card) return null;
+          const gone = out.includes(i);
+          return (
+            <li key={i}>
+              <button className={`g-slot${gone ? ' is-out' : ''}`} aria-pressed={gone} aria-label={`${gone ? 'Keep' : 'Remove'} ${card.name}`} onClick={() => toggle(i)}>
+                <Face card={card} onHover={setHover} />
+                {gone && <span className="g-out">Out</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {result && !result.ok && <p role="alert" className="g-problem">{result.reason}.</p>}
+      <div className="g-cta">
+        <button onClick={onBack}>Back</button>
+        <button className="btn-primary" disabled={!result?.ok} onClick={() => result?.ok && onRun(result.run)}>Confirm swap</button>
+      </div>
+      <CardPreview hover={hover} />
+    </main>
+  );
+}
+
+function Energy({ run, data, onRun }: Omit<Common, 'cards'>) {
+  const title = useFocusHeading();
+  const kept = run.energy.join(' / ');
+  return (
+    <main className="g-screen g-energy">
+      <header className="screen-header screen-header-static">
+        <h2 className="screen-title">Leader beaten</h2>
+        <Lives left={run.lives} />
+      </header>
+      <div className="g-head">
+        <h1 ref={title} tabIndex={-1}>Add a second Energy type?</h1>
+        <p>Your Energy Zone makes {kept}. Add one more type, or keep it as it is.</p>
+      </div>
+      <ul className="g-types">
+        {PICKABLE.filter((t) => !run.energy.includes(t)).map((t) => (
+          <li key={t}>
+            <button className="g-type" aria-label={`Add ${t}`} onClick={() => onRun(chooseEnergy(run, t, data))}>
+              <EnergyIcon type={t} size={30} testId="g-type-icon" />
+              <span>{t}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="g-cta"><button className="btn-primary" onClick={() => onRun(chooseEnergy(run, null, data))}>Keep {kept} only</button></div>
+    </main>
+  );
+}
+
+// The step after a fight: the Leader's Energy choice, or the reward (offers, then the swap).
+export function RewardStep({ run, data, cards, onRun }: Common) {
+  const [taken, setTaken] = useState<Offer | null>(null);
+  const offers = useMemo(() => (run.phase === 'reward' ? rewardOffers(run, rewardSeed(run), data) : []), [run, data]);
+  if (run.phase === 'energy') return <Energy run={run} data={data} onRun={onRun} />;
+  if (taken) return <Swap run={run} data={data} cards={cards} offer={taken} onBack={() => setTaken(null)} onRun={onRun} />;
+  const opponent = opponentLabel(data, run.results[run.results.length - 1]?.opponentId ?? '');
+  return <Offers run={run} offers={offers} opponent={opponent} cards={cards} onTake={setTaken} onSkip={() => onRun(skipReward(run, data))} />;
+}

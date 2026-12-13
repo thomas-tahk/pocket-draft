@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { BattleScreen } from '../battle/BattleScreen';
 import type { CardPool } from '../data';
 import type { PinnedBot } from '../game/store';
 import type { InProgressBattle } from '../stores/run';
+import { gauntletCards } from './cardPool';
 import { loadDeckFile } from './decksFile';
-import { chooseEnergy, chooseOpponent, beginBattle, newGauntlet, skipReward, ROUTE_SHAPE, type GauntletRun } from './run';
+import { chooseOpponent, beginBattle, newGauntlet, ROUTE_SHAPE, type GauntletRun } from './run';
+import { RewardStep } from './RewardView';
 import { RouteView } from './RouteView';
 import { gauntletSink, gauntletStore, useGauntletRun } from './session';
 import { StarterView } from './StarterView';
@@ -41,17 +43,9 @@ function RunOver({ run, onHome }: { run: GauntletRun; onHome: () => void }) {
 // `wrap` is the app's screen wrapper: each screen gets its own name, so focus moves to its heading and the battle board keeps its own look.
 export function GauntletFlow({ pool, wrap, onHome }: { pool: CardPool; wrap: (name: string, el: ReactNode) => ReactNode; onHome: () => void }) {
   const run = useGauntletRun();
-  const data = useMemo(() => ({ decks: loadDeckFile(), allCards: pool.fullCards, draftable: pool.draftableCards }), [pool]);
-  const cards = useMemo(() => indexCards(pool.fullCards), [pool]);
+  const data = useMemo(() => { const decks = loadDeckFile(); return { decks, allCards: gauntletCards(pool.fullCards, pool.allCards, decks), draftable: pool.draftableCards }; }, [pool]);
+  const cards = useMemo(() => indexCards(data.allCards), [data]);
   const [launch, setLaunch] = useState<Launch | null>(() => interrupted(run));
-
-  // Placeholder until the reward screens (#152): a win or a loss skips its pick (the consolation pick
-  // included) and the Leader's Energy choice keeps one type, so the route comes straight back.
-  useEffect(() => {
-    if (launch || !run) return;
-    if (run.phase === 'reward') setRun(skipReward(run, data));
-    else if (run.phase === 'energy') setRun(chooseEnergy(run, null, data));
-  }, [launch, run, data]);
 
   if (launch) {
     return wrap('battle', <BattleScreen deck={launch.deck} energy={launch.energy} bot={launch.bot} seed={launch.seed} resume={launch.resume} sink={gauntletSink} onExit={() => setLaunch(null)} />);
@@ -60,7 +54,7 @@ export function GauntletFlow({ pool, wrap, onHome }: { pool: CardPool; wrap: (na
     if (run && run.phase === 'over') return wrap('gauntlet-over', <RunOver run={run} onHome={onHome} />);
     return wrap('gauntlet-starter', <StarterView starters={data.decks.starters} cards={cards} onHome={onHome} onStart={(id) => setRun(newGauntlet(freshSeed(), id, data))} />);
   }
-  if (run.phase !== 'choose' && run.phase !== 'fight') return null; // a reward or Energy step the effect above is skipping
+  if (run.phase === 'reward' || run.phase === 'energy') return wrap('gauntlet-reward', <RewardStep run={run} data={data} cards={cards} onRun={setRun} />);
 
   const battle = (opponentId: string) => {
     const begun = beginBattle(run.phase === 'choose' ? chooseOpponent(run, opponentId) : run, data.decks);

@@ -1,6 +1,8 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { playBattleToEnd, setUp, state } from './helpers/play';
 import { deriveSeed } from '../src/gauntlet/rng';
+import { drawOptions } from '../src/gauntlet/run';
+import { loadDeckFile } from '../src/gauntlet/decksFile';
 
 // #151: the Gauntlet screens, as a player hits them. Home -> pick a starter -> scout both opponents ->
 // fight 1 (won against a pinned easy opponent) -> fight 2 (lost, replayed with one life fewer) ->
@@ -40,6 +42,20 @@ async function pinEasyOpponent(page: Page): Promise<string[]> {
 
 const opponentButtons = (page: Page) => page.getByRole('group', { name: 'Opponents' }).getByRole('button');
 const shownList = (page: Page) => page.locator('.g-list:visible');
+
+// A run seed that gives fight 1 an opponent whose deck yields a win-swap offer for the Grass starter (the
+// offer is skipped when every card of theirs would break the 2-copy cap). The seed is chosen by the test, not the app.
+const WIN_SWAP_SEED = 1;
+async function fixRunSeed(page: Page, seed: number) {
+  await page.evaluate(([k, sd, options]) => {
+    const all = JSON.parse(localStorage.getItem(k as string)!);
+    Object.assign(all.state.run, { seed: sd, options });
+    localStorage.setItem(k as string, JSON.stringify(all));
+  }, [KEY, seed, drawOptions({ ...(await saved(page)), seed }, loadDeckFile())] as const);
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue Gauntlet' }).click();
+  await expect(page.getByRole('heading', { name: 'Fight 1 of 6' })).toBeVisible();
+}
 
 async function startGauntlet(page: Page) {
   await page.goto('/');
@@ -107,7 +123,9 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   await expect(page.getByRole('button', { name: /Rematch/ })).toHaveCount(0);
   await page.getByRole('button', { name: 'Back' }).click();
 
-  // The reward is stubbed (#152): the win goes straight on to fight 2 with all 3 lives.
+  // The win's reward: skipped here (the swap has its own test), so the deck stays and fight 2 follows with all 3 lives.
+  await expect(page.getByRole('heading', { name: 'Pick a reward' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip reward' }).click();
   await expect(page.getByRole('heading', { name: 'Fight 2 of 6' })).toBeVisible();
   await expect(page.getByRole('img', { name: '3 of 3 lives left' })).toBeVisible();
   await expect(opponentButtons(page)).toHaveCount(2);
@@ -125,6 +143,9 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('end-result')).toHaveText('Loss');
   await page.getByRole('button', { name: 'Back' }).click();
+  // A loss shows the consolation pick before the replay.
+  await expect(page.getByRole('heading', { name: 'Take a pair anyway' })).toBeVisible();
+  await page.getByRole('button', { name: 'Skip reward' }).click();
   await expect(page.getByRole('heading', { name: 'Fight 2 of 6' })).toBeVisible();
   await expect(page.getByRole('img', { name: '2 of 3 lives left' })).toBeVisible();
   await expect(opponentButtons(page)).toHaveCount(0);
@@ -159,11 +180,90 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   expect(record.bot).toEqual(replayPin.botDeck);
   expect(record.botEnergy).toEqual(replayPin.botEnergy);
   await page.getByRole('button', { name: 'Back' }).click();
+  await page.getByRole('button', { name: 'Skip reward' }).click();
   await expect(page.getByRole('img', { name: '1 of 3 lives left' })).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test('leaving a battle keeps it: the route offers Resume battle and nothing times out', async ({ page }) => {
+test('a win: pick the win-swap offer, swap out 2 starter cards, and the new cards are in the next battle\'s legal 20', async ({ page }) => {
+  test.setTimeout(240_000);
+  const request = pageApi(page);
+  await startGauntlet(page);
+  await pickStarter(page);
+  await fixRunSeed(page, Number(process.env.GSEED ?? WIN_SWAP_SEED));
+  const before: Record<string, number> = (await saved(page)).deck;
+  const names = await scoutBoth(page);
+  await opponentButtons(page).nth(0).click();
+  await page.getByRole('button', { name: `Battle ${names[0]}` }).click();
+  await expect(page.getByTestId('battle-board')).toBeVisible();
+  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
+  await pinEasyOpponent(page);
+  await playBattleToEnd({ page, api: request, shot: async () => {} });
+  await expect(page.getByTestId('end-result')).toHaveText('Win');
+  await page.getByRole('button', { name: 'Back' }).click();
+
+  // Reward: 3 offers, every face holdable to zoom, one marked as from the beaten opponent.
+  await expect(page.getByRole('heading', { name: 'Pick a reward' })).toBeVisible();
+  const offers = page.locator('.g-offer');
+  await expect(offers).toHaveCount(3);
+  for (let i = 0; i < 3; i++) expect(await offers.nth(i).locator('[data-zoom]').count()).toBeGreaterThan(0);
+  const winSwap = page.locator('.g-offer', { hasText: `from ${names[0]}` });
+  await expect(winSwap).toHaveCount(1);
+  const shown = await winSwap.locator('[data-zoom]').evaluateAll((els) => els.map((e) => e.getAttribute('data-zoom')!));
+  const copies = await winSwap.locator('.g-n').allTextContents();
+  const incomingIds = shown.flatMap((id, i) => Array<string>(Number(copies[i].replace('×', ''))).fill(id));
+  // A hold on a face (touch down, 450 ms, then the click the browser sends on release) must not also pick the offer.
+  const face = winSwap.locator('[data-zoom]').first();
+  await face.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
+  await page.waitForTimeout(450);
+  await face.dispatchEvent('click');
+  await expect(page.getByRole('heading', { name: 'Pick a reward' })).toBeVisible();
+  await winSwap.click();
+
+  // Swap: Confirm waits for the count, then the chosen starter cards leave.
+  await expect(page.getByRole('heading', { name: 'Choose cards to leave' })).toBeFocused();
+  const need = incomingIds.length;
+  const slots = page.locator('.g-slot');
+  await expect(slots).toHaveCount(20);
+  const confirm = page.getByRole('button', { name: 'Confirm swap' });
+  await expect(confirm).toBeDisabled();
+  const startIds = await slots.evaluateAll((els) => els.map((e) => e.querySelector('[data-zoom]')!.getAttribute('data-zoom')!));
+  const leaving: string[] = [];
+  for (let i = 0; i < 20 && leaving.length < need; i++) {
+    if (incomingIds.includes(startIds[i])) continue;
+    await slots.nth(i).click();
+    leaving.push(startIds[i]);
+    if (leaving.length < need) await expect(confirm).toBeDisabled();
+  }
+  await expect(page.getByText(`${need} of ${need} chosen`)).toBeVisible();
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  await expect(page.getByRole('heading', { name: 'Fight 2 of 6' })).toBeVisible();
+
+  const after: Record<string, number> = (await saved(page)).deck;
+  const expected = { ...before };
+  for (const id of leaving) expected[id] -= 1;
+  for (const id of incomingIds) expected[id] = (expected[id] ?? 0) + 1;
+  for (const id of Object.keys(expected)) if (!expected[id]) delete expected[id];
+  expect(after).toEqual(expected);
+
+  // The next battle is played with exactly that deck: 20 cards, none more than twice by name.
+  await opponentButtons(page).nth(0).click();
+  await page.getByRole('button', { name: /^Battle / }).click();
+  await expect(page.getByTestId('battle-board')).toBeVisible();
+  await expect.poll(async () => { const me = (await state(request)).players[0]; return me.handCount + me.deckCount; }).toBe(20);
+  const deck: string[] = (await saved(page)).inProgress.yourDeck;
+  expect(deck).toHaveLength(20);
+  expect((await state(request)).players[0].hand.every((c: { id: string }) => deck.includes(c.id))).toBe(true);
+  expect([...deck].sort()).toEqual(Object.entries(after).flatMap(([id, n]) => Array<string>(n).fill(id)).sort());
+  for (const id of new Set(incomingIds)) expect(deck).toContain(id);
+  const byId: Record<string, string> = await page.evaluate(async () => Object.fromEntries((await (await fetch('/data/cards.json')).json()).map((c: { id: string; name: string }) => [c.id, c.name])));
+  const perName = new Map<string, number>();
+  for (const id of deck) perName.set(byId[id], (perName.get(byId[id]) ?? 0) + 1);
+  expect(Math.max(...perName.values())).toBeLessThanOrEqual(2);
+});
+
+test('leaving a battle keeps it:the route offers Resume battle and nothing times out', async ({ page }) => {
   await startGauntlet(page);
   await pickStarter(page);
   await page.getByRole('button', { name: /^Battle / }).click();
