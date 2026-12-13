@@ -127,6 +127,8 @@
   gap: var(--space-3);
   margin: var(--space-4) calc(-1 * var(--bleed)) 0;
   padding: var(--space-3) var(--bleed);
+  min-height: 76px;
+  box-sizing: border-box;
   background: var(--bar-bg);
   border-top: var(--bar-edge);
 }
@@ -170,3 +172,94 @@
 .look .home-draft { border-width: 2px; padding: var(--space-3); }
 .look .home-draft h2 { font-size: 22px; }
 .look .home-draft .home-actions button { min-height: var(--tap-min); font-size: var(--fs-sm); }
+
+
+/* ---------- reward, swap and Energy steps (playmat-v2 reward.html, swap.html) ---------- */
+/* The screen fills the viewport and its bottom bar sits at the foot with no gap below: the
+   screen's own bottom padding is dropped and the content above gets the space instead. */
+.look .g-flow { min-height: 100dvh; display: flex; flex-direction: column; padding-bottom: 0; }
+.look .g-flow > .g-cta { margin-top: auto; }
+.look .g-offers, .look .g-types, .look .g-deck { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-3); }
+.look .g-offer, .look .g-type {
+  --t-fg: var(--ink);
+  --t-label: var(--red);
+  --t-line: var(--ink);
+  --t-hover: var(--hover-panel);
+  background: var(--panel);
+  color: var(--ink);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  text-transform: none;
+  letter-spacing: 0;
+  box-sizing: border-box;
+}
+.look .g-type { width: 100%; }
+.look .g-type:hover { background: var(--panel-2); }
+.look .g-offer { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 10px; }
+.look .g-offer .g-pair { justify-content: flex-start; gap: var(--space-2); }
+.look .g-offer-text { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.look .g-offer .btn-primary { grid-column: 1 / -1; }
+.look .g-offer .g-offer-name, .look .g-offer .g-offer-sub { text-align: left; }
+.look .g-offer-name { font-size: 18px; }
+.look .g-offer .g-pair-card, .look .g-offer .g-pair-card .g-face { width: 52px; }
+.look .g-offer { padding: 8px 10px; }
+.look .g-offer-tag { font-size: 11px; padding: 2px 8px; }
+.look .g-offer-name { font-size: 16px; line-height: 1.15; }
+.look .g-offer-sub { font-size: 13px; }
+.look .g-offer .g-n { font-size: 13px; }
+.look .g-offer .btn-primary { margin-top: 2px; }
+.look .g-reward .g-offers { gap: var(--space-2); margin-bottom: var(--space-3); }
+.look .g-offer .btn-primary { width: 100%; min-height: var(--tap-min); margin-top: var(--space-2); }
+.look .g-offer-tag { font-size: var(--fs-sm); font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: 0.08em; background: var(--ink); color: var(--gold); padding: 3px 10px; border-radius: 999px; }
+.look .g-offer-name { font-size: 20px; font-weight: var(--fw-heavy); text-align: center; text-transform: uppercase; letter-spacing: var(--track-heading); }
+.look .g-offer-sub { font-size: var(--fs-md); font-weight: var(--fw-bold); text-align: center; }
+.look .g-pair { display: flex; justify-content: center; gap: var(--space-3); }
+.look .g-pair-card { display: grid; justify-items: center; gap: 2px; width: 96px; }
+.look .g-pair-card .g-face { width: 96px; }
+.look .g-empty { font-weight: var(--fw-bold); }
+
+/* swap: the incoming cards, the band with the count, then your 20 */
+.look .g-coming { display: flex; align-items: center; gap: var(--space-3); }
+.look .g-coming .g-pair { flex: none; gap: var(--space-2); }
+.look .g-coming .g-pair-card, .look .g-coming .g-pair-card .g-face { width: 56px; }
+.look .g-coming .g-n { font-size: var(--fs-sm); }
+.look .g-coming h1 { font-size: 22px; }
+.look .g-coming p { margin: var(--space-1) 0 0; font-size: var(--fs-md); }
+.look .g-band { display: flex; justify-content: space-between; align-items: baseline; margin: 0 calc(-1 * var(--bleed)) var(--space-3); padding: 10px var(--bleed); background: var(--ink); color: var(--panel); font-size: var(--fs-lg); font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-heading); border-bottom: 3px solid var(--gold); }
+.look .g-band b { color: var(--gold); font-size: 22px; }
+.look .g-deck { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
+.look .g-slot { position: relative; display: block; width: 100%; min-height: var(--tap-min); padding: 3px; border: 3px solid var(--ink); border-radius: 10px; background: var(--panel); box-sizing: border-box; }
+.look .g-slot .g-face { width: 100%; }
+.look .g-slot.is-out { background: var(--ink); border-color: var(--gold); }
+.look .g-slot.is-out .g-face { opacity: 0.4; }
+.look .g-out { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 3px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--gold); color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-heavy); text-transform: uppercase; pointer-events: none; }
+.look .g-problem { margin: 0 0 var(--space-3); font-weight: var(--fw-heavy); color: var(--on-page); }
+.look .g-cta-stack { flex-direction: column; gap: var(--space-2); }
+.look .g-cta-stack .btn-primary { flex: none; }
+.look .g-cta-row { display: flex; gap: var(--space-3); }
+.look .g-cta-row button { flex: 1; min-height: var(--tap-min); }
+
+/* energy */
+.look .g-have-type { display: inline-flex; vertical-align: middle; align-items: center; gap: 4px; margin: 0 2px 0 6px; font-weight: var(--fw-heavy); }
+.look .g-types { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.look .g-type { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; min-height: 96px; font-size: var(--fs-md); font-weight: var(--fw-heavy); }
+
+@media (min-width: 900px) {
+  .look .g-offers { grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
+  .look .g-offer { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; }
+  .look .g-offer-text { display: contents; }
+  .look .g-offer-tag { order: 0; }
+  .look .g-offer .g-pair { order: 1; justify-content: center; gap: var(--space-3); }
+  .look .g-offer .g-offer-name { order: 2; text-align: center; font-size: 20px; }
+  .look .g-offer .g-offer-sub { order: 3; text-align: center; }
+  .look .g-offer .btn-primary { order: 4; margin-top: auto; }
+  .look .g-offer .g-pair-card, .look .g-offer .g-pair-card .g-face { width: 130px; }
+  .look .g-pair-card, .look .g-pair-card .g-face { width: 130px; }
+  .look .g-coming .g-pair-card, .look .g-coming .g-pair-card .g-face { width: 72px; }
+  .look .g-deck { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+  .look .g-types { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .look .g-cta-stack { flex-direction: row; justify-content: flex-end; align-items: center; }
+  .look .g-cta-stack .btn-primary { order: 2; padding: 0 44px; }
+  .look .g-cta-row { order: 1; }
+  .look .g-cta-row button { flex: none; padding: 0 24px; }
+}
