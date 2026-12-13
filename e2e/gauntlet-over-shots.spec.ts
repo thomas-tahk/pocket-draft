@@ -21,10 +21,13 @@ async function endRunAs(page: Page, status: 'won' | 'lost') {
     const run = gauntletStore.getState().run!;
     const first = run.results[0];
     const ids = ['t1-scalehand', 't1-daytripper', 'leader-quarry', 't2-forge', 't2-reef', 'champion-tide'];
-    const wins = (end === 'won' ? ids : ids.slice(0, 3)).map((opponentId, stop) => ({ stop, opponentId, result: 'win' as const, battle: { ...first.battle!, seed: 900 + stop, result: 'win' as const } }));
+    const entry = (stop: number, result: 'win' | 'loss', seed: number) => ({ stop, opponentId: ids[stop], result, battle: { ...first.battle!, seed, result } });
+    const wonStops = end === 'won' ? ids.map((_, stop) => stop) : [0, 1, 2];
     const lostAt = end === 'won' ? [1] : [3, 3, 3]; // a won run lost one life; a lost run lost all three
-    const losses = lostAt.map((stop, i) => ({ ...first, stop, opponentId: ids[stop], battle: { ...first.battle!, seed: 950 + i } }));
-    gauntletStore.getState().setRun({ ...run, results: [...wins, ...losses], status: end, phase: 'over', stop: end === 'won' ? 6 : 3, lives: end === 'won' ? 2 : 0, inProgress: undefined });
+    const losses = lostAt.map((stop, i) => entry(stop, 'loss', 950 + i));
+    const wins = wonStops.map((stop) => entry(stop, 'win', 900 + stop));
+    const results = [...wins.filter((w) => w.stop < lostAt[0]), ...losses, ...wins.filter((w) => w.stop >= lostAt[0])];
+    gauntletStore.getState().setRun({ ...run, results, status: end, phase: 'over', stop: end === 'won' ? 6 : 3, lives: end === 'won' ? 2 : 0, inProgress: undefined });
   }, status);
 }
 
@@ -58,7 +61,10 @@ for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop',
           await page.getByTestId('confirm-ok').click();
           await expect(page.getByTestId('end-result')).toHaveText('Loss');
           await page.getByRole('button', { name: 'Back' }).click();
-          if (i < 2) await page.getByRole('button', { name: /^Battle again / }).click();
+          if (i < 2) {
+            await page.getByRole('button', { name: 'Skip reward' }).click(); // a loss offers a consolation pair first
+            await page.getByRole('button', { name: /^Battle again / }).click();
+          }
         }
         await expect(page.getByRole('heading', { name: 'Out of lives' })).toBeVisible();
         await shot(page, 'runover');
