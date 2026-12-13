@@ -5,7 +5,7 @@ import { EnergyIcon } from '../battle/energy';
 import { ZONE_TYPES } from '../game/energy';
 import { rewardOffers, rewardSeed, type GauntletData, type Offer } from './offers';
 import { zoneTag } from './offerTag';
-import { Face, Lives, type CardIndex } from './parts';
+import { Face, Lives, PreviewButton, type CardIndex } from './parts';
 import { applySwap, chooseEnergy, skipReward, type GauntletRun } from './run';
 
 type Hover = (p: HoverPayload | null) => void;
@@ -19,7 +19,7 @@ function OfferFaces({ offer, cards, onHover }: { offer: Offer; cards: CardIndex;
     <span className="g-pair">
       {[...counts].flatMap(([id, n]) => {
         const card = cards.get(id);
-        return card ? [<span key={id} className="g-pair-card"><Face card={card} onHover={onHover} /><span className="g-n">×{n}</span></span>] : [];
+        return card ? [<span key={id} className="g-pair-card"><Face card={card} onHover={onHover} focusable /><span className="g-n">×{n}</span></span>] : [];
       })}
     </span>
   );
@@ -104,10 +104,10 @@ function Swap({ run, offer, cards, data, onBack, onRun }: Common & { offer: Offe
           const gone = out.includes(i);
           return (
             <li key={i}>
-              <button className={`g-slot${gone ? ' is-out' : ''}`} aria-pressed={gone} aria-label={`${gone ? 'Keep' : 'Remove'} ${card.name}`} onClick={() => toggle(i)}>
+              <PreviewButton card={card} onHover={setHover} className={`g-slot${gone ? ' is-out' : ''}`} aria-pressed={gone} aria-label={`${gone ? 'Keep' : 'Remove'} ${card.name}`} onClick={() => toggle(i)}>
                 <Face card={card} onHover={setHover} />
                 {gone && <span className="g-out">Out</span>}
-              </button>
+              </PreviewButton>
             </li>
           );
         })}

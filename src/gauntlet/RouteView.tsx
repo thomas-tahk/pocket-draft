@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { CardPreview, type HoverState } from '../components/CardPreview';
 import type { HoverPayload } from '../components/CardTile';
 import type { DeckFile, OpponentDeck, OpponentTier } from './decks';
-import { DeckList, Face, Lives, showpiece, type CardIndex } from './parts';
+import { DeckList, Face, Lives, PreviewButton, showpiece, type CardIndex } from './parts';
 import { ROUTE_SHAPE, type GauntletRun } from './run';
 
 const TIER_LABEL: Record<OpponentTier, string> = { t1: 'Trainer', t2: 'Trainer', leader: 'Leader', champion: 'Champion' };
@@ -49,7 +49,7 @@ function OpponentCard({ o, on, cards, onHover, onPick }: { o: OpponentDeck; on: 
     </>
   );
   if (!onPick) return <div className="g-opp is-picked">{body}</div>;
-  return <button className={`g-opp${on ? ' is-picked' : ''}`} aria-pressed={on} aria-controls={`g-list-${o.id}`} onClick={onPick}>{body}</button>;
+  return <PreviewButton card={star} onHover={onHover} className={`g-opp${on ? ' is-picked' : ''}`} aria-pressed={on} aria-controls={`g-list-${o.id}`} onClick={onPick}>{body}</PreviewButton>;
 }
 
 // What the last finished fight at this stop says to the player, if it was not a win.

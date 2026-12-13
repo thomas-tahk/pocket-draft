@@ -1,6 +1,6 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, type ButtonHTMLAttributes } from 'react';
 import type { Card } from '../types/card';
-import { CardTile } from '../components/CardTile';
+import { CardTile, useFocusPreview } from '../components/CardTile';
 import type { HoverPayload } from '../components/CardTile';
 import { LIVES } from './run';
 
@@ -24,14 +24,26 @@ export const indexCards = (cards: Card[]): CardIndex => new Map(cards.map((c) =>
 const subtitle = (c: Card) => (c.cardType === 'Trainer' ? (c.trainerKind ?? 'Trainer') : `${c.cardType} · ${c.stage}`);
 
 // A card face the player can hold to zoom (data-zoom, plus CardTile's own long-press and hover preview).
-export function Face({ card, onHover }: { card: Card; onHover: (p: HoverPayload | null) => void }) {
+// `focusable`: a face on its own is a keyboard stop that shows the preview; a face inside a button is not
+// (the button is the stop, see PreviewButton).
+export function Face({ card, onHover, focusable }: { card: Card; onHover: (p: HoverPayload | null) => void; focusable?: boolean }) {
   // A hold that opened the zoom ends in a click that would also pick the button this face sits in.
   const downAt = useRef(0);
   return (
     <span className="g-face" data-zoom={card.id} onPointerDownCapture={(e) => { if (e.pointerType !== 'mouse') downAt.current = Date.now(); }} onClick={(e) => { if (downAt.current && Date.now() - downAt.current >= HOLD_MS) e.stopPropagation(); downAt.current = 0; }}>
-      <CardTile card={card} size="sm" onHover={onHover} />
+      <CardTile card={card} size="sm" onHover={onHover} focusable={focusable} />
     </span>
   );
+}
+
+// A button around card faces: keyboard focus on it previews `card`, as hovering a face does.
+export function PreviewButton({ card, onHover, ...rest }: { card?: Card; onHover: (p: HoverPayload | null) => void } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  return card ? <FocusedButton card={card} onHover={onHover} {...rest} /> : <button {...rest} />;
+}
+
+function FocusedButton({ card, onHover, ...rest }: { card: Card; onHover: (p: HoverPayload | null) => void } & ButtonHTMLAttributes<HTMLButtonElement>) {
+  const f = useFocusPreview(card, onHover);
+  return <button {...rest} onFocus={f.onFocus} onBlur={f.onBlur} onKeyDown={f.onKeyDown} />;
 }
 
 // The Pokémon that best stands for a deck on its card: ex first, then the most HP.
@@ -73,7 +85,7 @@ export function DeckList({ id, title, ids, cards, onHover }: ListProps) {
       <ul className="g-rows">
         {rows.map(({ card, n }) => (
           <li key={card.id}>
-            <Face card={card} onHover={onHover} />
+            <Face card={card} onHover={onHover} focusable />
             <span>{card.name}<small>{subtitle(card)}</small></span>
             <span className="g-n" aria-label={`${n} copies`}>×{n}</span>
           </li>

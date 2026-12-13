@@ -102,7 +102,7 @@ export function RunOverView({ run, decks, cards, pool, wrap, onHome, onNewRun }:
         <h2 className="g-over-lbl">{status === 'won' ? 'Your winning deck' : 'Your deck at the end'}</h2>
         <ul className="g-over-deck" aria-label="Final deck">
           {faces.map(({ card, n }) => (
-            <li key={card.id}><Face card={card} onHover={setHover} /><b aria-label={`${n} copies`}>×{n}</b></li>
+            <li key={card.id}><Face card={card} onHover={setHover} focusable /><b aria-label={`${n} copies`}>×{n}</b></li>
           ))}
         </ul>
         <div className="g-over-share"><DeckShare deck={run.deck} pool={pool} energy={run.energy} /></div>
