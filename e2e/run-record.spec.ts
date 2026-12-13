@@ -22,10 +22,11 @@ async function concedeGame(page: Page) {
 test('conceding twice records 0-1 then ends the run as lost, with a log per battle', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Auto-draft (test)' }).click();
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0');
 
   await concedeGame(page);
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
   let run = await savedRun(page);
   expect(run.battles).toHaveLength(1);
   expect(run.battles[0].result).toBe('loss');
@@ -35,7 +36,7 @@ test('conceding twice records 0-1 then ends the run as lost, with a log per batt
   expect(run.battles[0].botDeck).toHaveLength(20);
 
   await concedeGame(page);
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–2 (lost)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–2');
   run = await savedRun(page);
   expect(run.status).toBe('lost');
   expect(run.battles).toHaveLength(RUN_LOSSES_TO_LOSE);
@@ -46,7 +47,8 @@ test('a new run does not inherit the previous run\'s finished game', async ({ pa
   await page.goto('/');
   await page.getByRole('button', { name: 'Auto-draft (test)' }).click();
   await concedeGame(page);
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
 
   await page.getByRole('button', { name: 'Home', exact: true }).click();
   await page.getByRole('button', { name: 'Auto-draft (test)' }).click();
@@ -60,7 +62,8 @@ test('a new run does not inherit the previous run\'s finished game', async ({ pa
   await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('end-result')).toHaveText('Loss');
   await page.getByRole('button', { name: 'Back' }).click();
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
 });
 
 const battle = (result: 'win' | 'loss' | 'tie', seed: number): RunBattle => ({

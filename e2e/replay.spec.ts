@@ -170,7 +170,8 @@ test('run screen: Replay opens the battle, stepping works, Exit returns to the r
   while (!(await page.getByTestId('replay-forward').isDisabled())) await page.getByTestId('replay-forward').click();
   await expect(page.getByTestId('replay-narration')).toHaveText('You conceded — Opponent wins');
   await page.getByTestId('replay-exit').click();
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
 });
 
 // #150 retry 2: at narrow landscape widths the log column is only ~270px; every replay button must stay inside the panel.

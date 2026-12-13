@@ -11,7 +11,7 @@ const entry = (id: string) => ({
 async function loseARun(page: Page) {
   await page.goto('/');
   await draftRealDeck(page);
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0');
   for (let i = 0; i < 2; i++) {
     await page.getByRole('button', { name: 'Next battle' }).click();
     await expect(page.getByTestId('battle-board')).toBeVisible();

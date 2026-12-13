@@ -20,9 +20,9 @@ export function RunSummary({ pool, run, onDraftAgain, onHome, onReplay }: Props)
         <h1 data-testid="run-status" className="screen-title">{STATUS_LABEL[run.status]}</h1>
       </header>
       <section className="run-summary" data-status={run.status}>
-      <p data-testid="run-record" className="run-record">{runLine(run)}<span hidden> ({run.status})</span></p>
+      <p data-testid="run-record" className="run-record">{runLine(run)}</p>
       <p className="run-tally">{wins} {wins === 1 ? 'win' : 'wins'}, {losses} {losses === 1 ? 'loss' : 'losses'}</p>
-      <h3 className="run-sub">Battles</h3>
+      <h2 className="run-sub">Battles</h2>
       {run.battles.length === 0 ? (
         <p className="run-empty">No battles were played.</p>
       ) : (
