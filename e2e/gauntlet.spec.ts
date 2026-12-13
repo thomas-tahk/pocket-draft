@@ -223,10 +223,17 @@ test('a win: pick the win-swap offer, swap out 2 starter cards, and the new card
   await winSwap.getByRole('button').click();
 
   // Swap: Confirm waits for the count, then the chosen starter cards leave.
-  await expect(page.getByRole('heading', { name: 'Choose cards to leave' })).toBeFocused();
   const need = incomingIds.length;
+  await expect(page.getByRole('heading', { name: `Pick ${need} cards to cut` })).toBeFocused();
   const slots = page.locator('.g-slot');
   await expect(slots).toHaveCount(20);
+  // A hold on a deck face (touch down, 450 ms, then the click on release) must not mark it as leaving.
+  const slotFace = slots.first().locator('[data-zoom]');
+  await slotFace.dispatchEvent('pointerdown', { pointerType: 'touch', bubbles: true });
+  await page.waitForTimeout(450);
+  await slotFace.dispatchEvent('click');
+  await expect(page.getByText(`0 of ${need}`)).toBeVisible();
+  await expect(slots.first()).toHaveAttribute('aria-pressed', 'false');
   const confirm = page.getByRole('button', { name: 'Confirm swap' });
   await expect(confirm).toBeDisabled();
   const startIds = await slots.evaluateAll((els) => els.map((e) => e.querySelector('[data-zoom]')!.getAttribute('data-zoom')!));

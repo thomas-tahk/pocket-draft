@@ -20,5 +20,6 @@ test('zoneTag: a line with one off-type half gets nothing, Trainers are tagged T
 
 test('zoneTag: Colorless Pokémon fit any Energy', () => {
   const colorless = ALL_CARDS.find((c) => c.cardType === 'Colorless');
-  if (colorless) assert.equal(zoneTag(offer(colorless.id, colorless.id), byId, ['Grass']), 'fits your Energy');
+  assert.ok(colorless, 'the fixture has a Colorless Pokémon');
+  assert.equal(zoneTag(offer(colorless.id, colorless.id), byId, ['Grass']), 'fits your Energy');
 });

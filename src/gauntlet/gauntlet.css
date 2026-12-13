@@ -127,6 +127,8 @@
   gap: var(--space-3);
   margin: var(--space-4) calc(-1 * var(--bleed)) 0;
   padding: var(--space-3) var(--bleed);
+  min-height: 76px;
+  box-sizing: border-box;
   background: var(--bar-bg);
   border-top: var(--bar-edge);
 }
@@ -193,7 +195,20 @@
 }
 .look .g-type { width: 100%; }
 .look .g-type:hover { background: var(--panel-2); }
-.look .g-offer { display: grid; justify-items: center; gap: 6px; padding: 12px; }
+.look .g-offer { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 4px 12px; padding: 10px; }
+.look .g-offer .g-pair { justify-content: flex-start; gap: var(--space-2); }
+.look .g-offer-text { display: grid; justify-items: start; gap: 4px; min-width: 0; }
+.look .g-offer .btn-primary { grid-column: 1 / -1; }
+.look .g-offer .g-offer-name, .look .g-offer .g-offer-sub { text-align: left; }
+.look .g-offer-name { font-size: 18px; }
+.look .g-offer .g-pair-card, .look .g-offer .g-pair-card .g-face { width: 52px; }
+.look .g-offer { padding: 8px 10px; }
+.look .g-offer-tag { font-size: 11px; padding: 2px 8px; }
+.look .g-offer-name { font-size: 16px; line-height: 1.15; }
+.look .g-offer-sub { font-size: 13px; }
+.look .g-offer .g-n { font-size: 13px; }
+.look .g-offer .btn-primary { margin-top: 2px; }
+.look .g-reward .g-offers { gap: var(--space-2); margin-bottom: var(--space-3); }
 .look .g-offer .btn-primary { width: 100%; min-height: var(--tap-min); margin-top: var(--space-2); }
 .look .g-offer-tag { font-size: var(--fs-sm); font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: 0.08em; background: var(--ink); color: var(--gold); padding: 3px 10px; border-radius: 999px; }
 .look .g-offer-name { font-size: 20px; font-weight: var(--fw-heavy); text-align: center; text-transform: uppercase; letter-spacing: var(--track-heading); }
@@ -230,7 +245,15 @@
 .look .g-type { display: grid; justify-items: center; gap: 6px; padding: 14px 6px; min-height: 96px; font-size: var(--fs-md); font-weight: var(--fw-heavy); }
 
 @media (min-width: 900px) {
-  .look .g-offers { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .look .g-offers { grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: stretch; }
+  .look .g-offer { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px; }
+  .look .g-offer-text { display: contents; }
+  .look .g-offer-tag { order: 0; }
+  .look .g-offer .g-pair { order: 1; justify-content: center; gap: var(--space-3); }
+  .look .g-offer .g-offer-name { order: 2; text-align: center; font-size: 20px; }
+  .look .g-offer .g-offer-sub { order: 3; text-align: center; }
+  .look .g-offer .btn-primary { order: 4; margin-top: auto; }
+  .look .g-offer .g-pair-card, .look .g-offer .g-pair-card .g-face { width: 130px; }
   .look .g-pair-card, .look .g-pair-card .g-face { width: 130px; }
   .look .g-coming .g-pair-card, .look .g-coming .g-pair-card .g-face { width: 72px; }
   .look .g-deck { grid-template-columns: repeat(10, minmax(0, 1fr)); }

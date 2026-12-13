@@ -57,10 +57,12 @@ function Offers({ run, offers, opponent, cards, onTake, onSkip }: OffersProps) {
           const tag = o.source === 'beaten' ? `from ${opponent}` : zoneTag(o, cards, run.energy);
           return (
             <li key={i} className="g-offer">
-              {tag && <span className="g-offer-tag">{tag}</span>}
               <OfferFaces offer={o} cards={cards} onHover={setHover} />
-              <span className="g-offer-name">{nameOf(o, cards)}</span>
-              <span className="g-offer-sub">{o.cards.length} cards join, {o.cards.length} leave your deck.</span>
+              <div className="g-offer-text">
+                {tag && <span className="g-offer-tag">{tag}</span>}
+                <span className="g-offer-name">{nameOf(o, cards)}</span>
+                <span className="g-offer-sub">{o.cards.length} cards join, {o.cards.length} leave your deck.</span>
+              </div>
               <button className="btn-primary" aria-label={`Take ${nameOf(o, cards)}`} onClick={() => onTake(o)}>Take these {o.cards.length}</button>
             </li>
           );
@@ -90,7 +92,7 @@ function Swap({ run, offer, cards, data, onBack, onRun }: Common & { offer: Offe
       <div className="g-head g-coming">
         <OfferFaces offer={offer} cards={cards} onHover={setHover} />
         <div>
-          <h1 ref={title} tabIndex={-1}>Choose cards to leave</h1>
+          <h1 ref={title} tabIndex={-1}>Pick {need} cards to cut</h1>
           <p>Coming in: <strong>{nameOf(offer, cards)}</strong>. Tap {need} cards to remove.</p>
         </div>
       </div>

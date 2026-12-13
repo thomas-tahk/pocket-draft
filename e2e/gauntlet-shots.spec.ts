@@ -47,6 +47,7 @@ for (const vp of [
         const run = all.state.run;
         run.results = [{ stop, opponentId: run.options[0], result }];
         Object.assign(run, { stop: result === 'win' ? stop + 1 : stop, phase });
+        if (result === 'loss') run.lives = 2;
         localStorage.setItem('pocket-draft-gauntlet', JSON.stringify(all));
       }, [stop, phase, result] as const);
       await page.reload();
@@ -76,6 +77,7 @@ for (const vp of [
       expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'energy: the bar sits at the foot with no extra scroll').toBe(true);
       await atStep(page, 1, 'reward', 'loss');
       await expect(page.getByRole('heading', { name: 'Take a pair anyway' })).toBeVisible();
+      await expect(page.getByRole('img', { name: '2 of 3 lives left' })).toBeVisible();
       await shot(page, 'reward-consolation');
     });
 
