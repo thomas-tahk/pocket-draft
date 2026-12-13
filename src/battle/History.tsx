@@ -48,8 +48,12 @@ function Panel({ actions, onClose }: { actions: ActionView[]; onClose: () => voi
   );
 }
 
+// On a desktop the log has the room beside the board, so it starts open there (Playmat v2 board);
+// on a phone it is a sheet over the board, so it starts closed.
+const dockedByDefault = () => window.matchMedia('(min-width: 900px) and (min-aspect-ratio: 1 / 1)').matches;
+
 export function History({ actions }: { actions: ActionView[] }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(dockedByDefault);
   return (
     <>
       <button className="hx-icon" data-testid="history-button" aria-label="History" aria-expanded={open} onClick={() => setOpen(!open)}>

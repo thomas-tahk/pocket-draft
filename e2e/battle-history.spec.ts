@@ -36,11 +36,13 @@ async function playAFewMoves(api: APIRequestContext): Promise<View> {
 async function openHistory(page: Page, view: View) {
   await page.goto('/?battle');
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  // No text log on the board until the icon is tapped.
-  await expect(page.getByTestId('history-panel')).toHaveCount(0);
-  for (const line of view.actions.flatMap((a) => a.result)) await expect(page.getByText(line, { exact: true })).toHaveCount(0);
-
-  await page.getByTestId('history-button').click();
+  // On a phone there is no text log on the board until the icon is tapped; on a desktop it is docked open (Playmat v2).
+  const docked = page.viewportSize()!.width >= 900;
+  if (!docked) {
+    await expect(page.getByTestId('history-panel')).toHaveCount(0);
+    for (const line of view.actions.flatMap((a) => a.result)) await expect(page.getByText(line, { exact: true })).toHaveCount(0);
+    await page.getByTestId('history-button').click();
+  }
   const panel = page.getByTestId('history-panel');
   await expect(panel).toBeVisible();
   return panel;

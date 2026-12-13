@@ -66,7 +66,7 @@ export function BattleScreen({ deck, energy, bot, sink = draftSink, onExit, prac
     return <ResumeFailed onRetry={() => void resumeGame(resume)} onStartOver={() => { setInProgress(undefined); void startGame(deck ?? resume.yourDeck, { energy: energy ?? resume.energy, bot: bot ?? (resume.botDeck ? { deck: resume.botDeck, energy: resume.botEnergy } : undefined) }); }} />;
   }
   if (!view) {
-    return <div className="bt-root"><div style={{ color: '#fff' }}>{error ? `Couldn't reach the game server: ${error}` : 'Loading game…'}</div></div>;
+    return <div className="bt-root"><div style={{ color: 'var(--on-page)' }}>{error ? `Couldn't reach the game server: ${error}` : 'Loading game…'}</div></div>;
   }
 
   // Leaving a run's battle keeps it for 90 s on the run screen; a practice game just ends.

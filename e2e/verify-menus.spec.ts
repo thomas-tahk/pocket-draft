@@ -8,7 +8,7 @@ import { encodeDeck } from '../src/share/deckCode';
 // (whole pack above the fold, sticky deck-build header, no horizontal scroll, one main button per screen).
 // Card images are answered with a local placeholder (the CDN is blocked in the sandbox).
 
-const OUT = 'docs/chief/look/m5/built';
+const OUT = process.env.SAVE_SHOTS ? 'docs/chief/look/m5/built' : 'test-results/menu-shots'; // a plain run must not rewrite tracked files
 const IMAGE_HOST = '**://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/**';
 const PLACEHOLDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350">
 <rect width="250" height="350" rx="14" fill="#f4f1e6"/>

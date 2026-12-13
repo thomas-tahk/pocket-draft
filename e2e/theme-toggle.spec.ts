@@ -106,3 +106,17 @@ test('the holo sheen is off under reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(sheen).toBe('none');
 });
+
+// Owner (2026-10-28 answers): foil/holo sheen "on cards and highlights". Highlights = the gold primary buttons.
+test('the holo sheen sits on the main gold button, and is off under reduced motion', async ({ page }) => {
+  const sheen = () =>
+    page.evaluate(() => {
+      const s = getComputedStyle(document.querySelector('.home-primary:not(:disabled)')!, '::after');
+      return { display: s.display, animation: s.animationName };
+    });
+  await page.emulateMedia({ reducedMotion: 'no-preference' }); // the suite runs reduced by default
+  await home(page);
+  expect(await sheen()).toEqual({ display: 'block', animation: 'card-sheen' });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect.poll(async () => (await sheen()).display).toBe('none');
+});

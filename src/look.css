@@ -309,8 +309,24 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   0% { background-position: 0 0; }
   35%, 100% { background-position: 100% 0; }
 }
+/* Highlights get the same sweep: the gold primary buttons (menu and board) and the won-run panel. */
+.look :is(.btn-primary, .run-btn-primary, .home-primary):not(:disabled),
+.look .run-summary[data-status='won'] { position: relative; overflow: hidden; }
+.look :is(.btn-primary, .run-btn-primary, .home-primary):not(:disabled)::after,
+.look .run-summary[data-status='won']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
+  opacity: 0.35;
+  animation: card-sheen 6s linear infinite;
+}
 @media (prefers-reduced-motion: reduce) {
-  .look :is(.tile-lg, .tile-sm)::after { animation: none; display: none; }
+  .look :is(.tile-lg, .tile-sm)::after,
+  .look :is(.btn-primary, .run-btn-primary, .home-primary)::after,
+  .look .run-summary[data-status='won']::after { animation: none; display: none; }
 }
 .look button.abandon-link {
   min-height: var(--tap-min);
