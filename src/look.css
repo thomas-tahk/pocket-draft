@@ -126,7 +126,9 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
 /* Quit run: outlined red, a destructive cue that is not a fill. */
 .look .run-btn-quit:not(:disabled) { border-color: var(--red); color: var(--red); }
-.look .run-btn-quit:hover:not(:disabled) { background: var(--red); color: var(--white); }
+@media (hover: hover) {
+  .look .run-btn-quit:hover:not(:disabled) { background: var(--red); color: var(--white); }
+}
 
 /* A tertiary action: underlined text, still a 44px target. */
 .look .btn-quiet {

@@ -116,6 +116,7 @@ for (const vp of [
       await expect(page.getByTestId('end-result')).toHaveText('Loss');
       await page.getByRole('button', { name: 'Back' }).click();
       await expect(page.getByTestId('run-battles').locator('li')).toHaveCount(1);
+      await page.mouse.move(0, 0);
       await shot(page, 'run-after-battle');
 
       await page.getByRole('button', { name: 'Replay' }).click();
