@@ -15,11 +15,11 @@ type Props = {
 export function RunSummary({ pool, run, onDraftAgain, onHome, onReplay }: Props) {
   const { wins, losses } = runScore(run);
   return (
-    <main className="page">
+    <main className="page" aria-label="Run summary">
       <header className="screen-header">
         <h1 data-testid="run-status" className="screen-title">{STATUS_LABEL[run.status]}</h1>
       </header>
-      <section className="run-summary" aria-label="Run summary" data-status={run.status}>
+      <section className="run-summary" data-status={run.status}>
       <p data-testid="run-record" className="run-record">{runLine(run)}<span hidden> ({run.status})</span></p>
       <p className="run-tally">{wins} {wins === 1 ? 'win' : 'wins'}, {losses} {losses === 1 ? 'loss' : 'losses'}</p>
       <h3 className="run-sub">Battles</h3>
