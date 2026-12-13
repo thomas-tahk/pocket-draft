@@ -68,7 +68,7 @@ for (const vp of [
 
       await page.goto('/');
       await expect(page.getByRole('button', { name: 'Start draft' })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Coming soon' })).toBeDisabled();
+      await expect(page.getByRole('button', { name: 'Start Gauntlet' })).toBeEnabled();
       await shot(page, 'home');
 
       await page.getByRole('button', { name: 'Start draft' }).click();

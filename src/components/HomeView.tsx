@@ -15,6 +15,9 @@ type Props = {
   onPractice: () => void;
   onPastRuns: () => void;
   onAutoDraft: () => void;
+  hasGauntletRun: boolean;
+  onGauntlet: () => void;
+  onGauntletAbandon: () => void;
 };
 
 const HERO = [
@@ -23,30 +26,37 @@ const HERO = [
 ];
 const DRAFT_ART = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket/A1/A1_129_EN_SM.webp';
 
-function Heart() {
+const GAUNTLET_ART = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket/A1/A1_036_EN_SM.webp';
+
+// The Gauntlet: the same panel shape as Draft (art, title, one line, one gold button), so neither mode outweighs the other.
+function GauntletPanel(p: Props) {
+  const [confirming, setConfirming] = useState(false);
   return (
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3-2 7-10 13z" /></svg>
+    <section className="home-gauntlet" aria-labelledby="home-gauntlet-title">
+      <img className="home-draft-art" src={GAUNTLET_ART} alt="" width={64} height={90} />
+      <div>
+        <h2 id="home-gauntlet-title">Gauntlet</h2>
+        <p className="home-note">Beat 6 trainers with a plain 20-card deck and 3 lives. Scout 2 opponents at every stop, then swap in cards as you win.</p>
+      </div>
+      <div className="home-actions">
+        <button className="btn-primary home-primary" onClick={p.onGauntlet}>{p.hasGauntletRun ? 'Continue Gauntlet' : 'Start Gauntlet'}</button>
+        {p.hasGauntletRun && !confirming && (
+          <button id="home-abandon-gauntlet" className="home-link btn-quiet" onClick={() => setConfirming(true)}>Abandon this Gauntlet run</button>
+        )}
+        {p.hasGauntletRun && confirming && <AbandonGauntletConfirm onAbandon={p.onGauntletAbandon} onKeep={() => setConfirming(false)} />}
+      </div>
+    </section>
   );
 }
 
-// The Gauntlet is the headline mode but is not wired up yet (#151): a disabled stub.
-function GauntletPanel() {
+function AbandonGauntletConfirm({ onAbandon, onKeep }: { onAbandon: () => void; onKeep: () => void }) {
+  const ref = useDialog('home-abandon-gauntlet');
   return (
-    <section className="panel home-gauntlet" aria-labelledby="home-gauntlet-title">
-      <h2 id="home-gauntlet-title">Gauntlet</h2>
-      <p>Beat 6 trainers in a row with a plain 20-card deck. After each win, swap in cards from the 2 opponents you scouted.</p>
-      <ul className="home-facts">
-        <li>
-          <span className="home-hearts" role="img" aria-label="3 of 3 lives left"><Heart /><Heart /><Heart /></span>
-          <span><b>3 lives.</b> A loss costs one and you replay that fight.</span>
-        </li>
-        <li>
-          <span className="home-mini" aria-hidden="true"><i /><b /><i /><b /><i className="l" /><b /><i /><b /><i /><b /><i className="l" /></span>
-          <span><b>6 stops.</b> 2 trainers, a Leader, 2 trainers, the Champion.</span>
-        </li>
-      </ul>
-      <button className="btn-primary home-primary" disabled>Coming soon</button>
-    </section>
+    <div ref={ref} role="alertdialog" aria-label="Abandon Gauntlet run" aria-describedby="abandon-gauntlet-msg" className="home-endrun" onKeyDown={onEscape(onKeep)}>
+      <p id="abandon-gauntlet-msg" className="home-note">This ends your current Gauntlet run.</p>
+      <button onClick={onAbandon}>Abandon run</button>
+      <button data-autofocus onClick={onKeep}>Keep run</button>
+    </div>
   );
 }
 
@@ -107,7 +117,7 @@ export function HomeView(p: Props) {
       <h1 className="home-brand">Pocket Draft</h1>
       <Hero />
       <DraftPanel {...p} />
-      <GauntletPanel />
+      <GauntletPanel {...p} />
       <HomeFooter onAutoDraft={p.onAutoDraft} />
     </main>
   );

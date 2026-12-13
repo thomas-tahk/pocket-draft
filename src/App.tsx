@@ -14,6 +14,9 @@ import { expandDeck } from './game/deck';
 import { autoDeck } from './game/api';
 import { derivePhase, useDraftStore } from './stores/draftStore';
 import { draftSink } from './stores/draftSink';
+import { GauntletFlow } from './gauntlet/GauntletFlow';
+import { gauntletStore, useGauntletRun } from './gauntlet/session';
+import { quitGauntlet } from './gauntlet/run';
 import { RESULT_LABEL, STATUS_LABEL, leaveMsLeft, runLine, runScore, type InProgressBattle } from './stores/run';
 import { useCloseStamp, useLeaveExpiry } from './battle/useLeaveExpiry';
 import { decodeDeck, type Decklist } from './share/deckCode';
@@ -106,6 +109,12 @@ export function App() {
   const [replaying, setReplaying] = useState<number | null>(readReplayIndex);
   const [practicing, setPracticing] = useState(false);
   const [sharedDeck, setSharedDeck] = useState<Decklist | null>(readSharedDeck);
+  // A Gauntlet battle still being played when the page loaded goes straight back to it.
+  const gauntletRun = useGauntletRun();
+  const [gauntletOpen, setGauntletOpen] = useState(() => {
+    const saved = gauntletStore.getState().run;
+    return saved?.status === 'active' && !!saved.inProgress && !saved.inProgress.leftAt;
+  });
 
   const battles = draftSink.useBattles();
 
@@ -238,6 +247,8 @@ export function App() {
   if (error) return screen('error', <ErrorPanel detail={error} />);
   if (!pool) return screen('loading', <StatePanel role="status" title="Loading"><p>Loading card data…</p></StatePanel>);
 
+  if (gauntletOpen) return <GauntletFlow pool={pool} wrap={screen} onHome={() => { setHomeOpen(true); setGauntletOpen(false); }} />;
+
   if (sharedDeck) {
     return screen('shared', (
       <SharedDeckView
@@ -284,6 +295,12 @@ export function App() {
           setPlaying(true);
         }}
         onPastRuns={() => setHistoryOpen(true)}
+        hasGauntletRun={gauntletRun?.status === 'active'}
+        onGauntlet={() => {
+          if (gauntletRun && gauntletRun.status !== 'active') gauntletStore.getState().setRun(null);
+          setGauntletOpen(true);
+        }}
+        onGauntletAbandon={() => gauntletRun && gauntletStore.getState().setRun(quitGauntlet(gauntletRun))}
         onAutoDraft={() => {
           setHomeOpen(false);
           autoDeck()

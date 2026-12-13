@@ -207,14 +207,9 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 @media (min-width: 900px) { .look .home-brand { text-align: left; } }
 .look .home-hero img { border: 2px solid var(--card-edge); border-radius: var(--card-radius); box-shadow: var(--shadow-lg); transform: rotate(-3deg); }
 .look .home-hero img + img { transform: rotate(4deg); }
-.look .home-gauntlet h2 { margin: 2px 0 6px; font-size: 20px; }
-.look .home-gauntlet p { font-weight: var(--fw-regular); }
-.look .home-facts li { border-top: 2px solid var(--ink); font-size: 14px; line-height: 1.3; }
-.look .home-hearts svg { fill: var(--gold); stroke: var(--ink); stroke-width: 1.5; }
-.look .home-mini i, .look .home-mini b { background: var(--ink); }
-.look .home-draft { border: 2px solid var(--t-line); border-radius: 14px; padding: var(--space-3) 14px; }
-.look .home-draft h2 { margin: 0; font-size: 34px; color: var(--t-label); }
-.look .home-draft p { margin: var(--space-1) 0 0; font-size: 14px; }
+.look :is(.home-draft, .home-gauntlet) { border: 2px solid var(--t-line); border-radius: 14px; padding: var(--space-3) 14px; }
+.look :is(.home-draft, .home-gauntlet) h2 { margin: 0; font-size: 34px; color: var(--t-label); }
+.look :is(.home-draft, .home-gauntlet) p { margin: var(--space-1) 0 0; font-size: 14px; }
 .look .home-draft-art { border-radius: var(--card-radius); }
 .look .home-actions button { min-height: 52px; font-size: var(--fs-md); }
 .look .home .home-link {

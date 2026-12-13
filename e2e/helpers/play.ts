@@ -69,7 +69,7 @@ async function dragCard(p: Play, cardId: string, target: string) {
   });
 }
 
-async function setUp(p: Play) {
+export async function setUp(p: Play) {
   await expect(p.page.getByTestId('setup-intro')).toBeVisible({ timeout: 10_000 });
   await p.shot('battle-1-coin-flip');
   await expect(p.page.getByTestId('setup-intro')).toHaveCount(0, { timeout: 6000 });
