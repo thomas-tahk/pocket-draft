@@ -27,7 +27,14 @@ let focusPreviewEl: HTMLElement | null = null;
 const keyboardOwnsPreview = () => keyboardMode && !!focusPreviewEl?.contains(document.activeElement);
 if (typeof document !== 'undefined') {
   document.addEventListener('keydown', () => (keyboardMode = true), true);
-  document.addEventListener('pointerdown', () => (keyboardMode = false), true);
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      keyboardMode = false;
+      focusPreviewEl = null;
+    },
+    true,
+  );
 }
 
 type Props = {

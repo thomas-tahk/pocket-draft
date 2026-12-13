@@ -16,6 +16,26 @@ async function toShop(page: Page) {
   await expect(page.getByRole('heading', { name: 'Shop' })).toBeVisible();
 }
 
+test('after "+ Add" disables, a mouse click on "- Remove" and a key press leave hover previews working', async ({ page }) => {
+  await toShop(page);
+  const add = page.locator('button[aria-label^="+ Add"]');
+  const preview = page.getByTestId('card-preview');
+
+  await page.keyboard.press('Shift');
+  await add.nth(0).focus();
+  while (await add.nth(0).isEnabled()) await page.keyboard.press('Enter');
+  await expect(add.nth(0)).toBeDisabled();
+  await page.locator('button[aria-label^="− Remove"]').first().click();
+  await page.keyboard.press('Shift');
+
+  await page.waitForTimeout(1200);
+  const tile = page.locator('.tile-lg').nth(3);
+  await tile.scrollIntoViewIfNeeded();
+  const b = (await tile.boundingBox())!;
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });
+  await expect(preview, 'hover preview after click then key').toBeVisible();
+});
+
 test('after "+ Add" disables under the keyboard, mouse hover previews show and clear normally', async ({ page }) => {
   await toShop(page);
   const add = page.locator('button[aria-label^="+ Add"]');
