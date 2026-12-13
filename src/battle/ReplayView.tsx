@@ -43,7 +43,7 @@ export function ReplayView({ battle, onExit }: { battle: RunBattle; onExit: () =
   const toggle = () => { if (step >= last) setStep(0); setPlaying(!playing); };
   return (
     <div className="bt-root rp-root" onContextMenu={(e) => e.preventDefault()}>
-      <Board view={view} instant onEndTurn={() => {}} />
+      <Board view={view} instant readOnly logKey="replay" onEndTurn={() => {}} />
       <section className="rp-panel" aria-label="Replay">
         <span className="rp-count" data-testid="replay-step" aria-live="polite">Step {step} / {last}</span>
         <p className="rp-caption" data-testid="replay-narration">{caption}</p>

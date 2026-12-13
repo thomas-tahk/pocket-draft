@@ -1,13 +1,13 @@
 /* Replay is read-only: nothing on the board takes a tap; only the replay panel does.
-   The panel is off the board: under it on a phone (the board shrinks to leave room), left of it on a desktop. */
+   The board keeps its full size. Phone: the panel sits over the bottom of the screen (the hand and piles strip).
+   Landscape: it sits in the right-hand column, under the History log. */
 .rp-root .bt-zone { pointer-events: none; }
 .rp-root .bt-endturn { display: none; }
-.rp-root { --rp-h: 132px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.rp-root .bt-board { width: min(100vw, calc((100dvh - var(--rp-h)) * 390 / 844)); }
 .rp-panel {
   --t-focus: var(--ink);
-  box-sizing: border-box; width: min(100vw, 480px); height: var(--rp-h); padding: var(--space-2) var(--space-3);
-  display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; gap: var(--space-1) var(--space-3); align-content: center;
+  position: fixed; z-index: 40; bottom: 0; left: 50%; transform: translateX(-50%);
+  box-sizing: border-box; width: min(100vw, calc(100dvh * 390 / 844)); padding: var(--space-2) var(--space-3) var(--space-3);
+  display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-content: center;
   background: var(--panel); color: var(--ink); box-shadow: 0 -3px 0 var(--ink);
 }
 .rp-count { grid-column: 1; align-self: center; font-weight: var(--fw-heavy); letter-spacing: var(--track-button); text-transform: uppercase; font-size: var(--fs-sm); color: var(--red); }
@@ -21,14 +21,13 @@
 .rp-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .rp-msg { padding: 24px; display: flex; gap: 12px; align-items: center; color: var(--on-page); }
 
-@media (min-width: 900px) and (min-aspect-ratio: 1 / 1) {
-  .rp-root { flex-direction: row; }
-  .rp-root .bt-board { width: min(100vw, calc(100dvh * 390 / 844)); }
+@media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {
+  /* the board always leaves the right-hand column free, whether or not the log is open */
+  .rp-root .bt-board, .rp-root .bt-board[data-log] { width: calc(100vw - var(--log-w)); }
   .rp-panel {
-    position: fixed; top: 50%; transform: translateY(-50%); height: auto; box-shadow: var(--shadow-lg); border-radius: var(--radius-lg);
-    right: calc(50vw + min(100vw, 100dvh * 390 / 844) / 2 + 16px);
-    width: min(360px, calc(50vw - min(100vw, 100dvh * 390 / 844) / 2 - 32px));
-    grid-template-columns: 1fr; grid-template-rows: auto auto auto; align-content: center; gap: var(--space-3); padding: var(--space-4);
+    left: auto; right: 16px; bottom: 16px; transform: none; width: calc(var(--log-w) - 32px);
+    border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);
+    grid-template-columns: 1fr; gap: var(--space-3); padding: var(--space-4);
   }
   .rp-count { font-size: var(--fs-md); }
   .rp-caption { grid-column: 1; align-self: start; min-height: 3.75em; font-size: var(--fs-lg); }

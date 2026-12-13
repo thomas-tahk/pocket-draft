@@ -3,10 +3,10 @@ import { mkdirSync } from 'node:fs';
 import type { GameView, Move } from '../src/game/types';
 
 // #150: the battle board, its end screen and the replay in the Playmat v2 look, light and dark, at 390x844 and 1280x800.
-// Screenshots go to test-results/board-shots/ and, with SAVE_SHOTS=1, to docs/chief/look/m5/built/<theme>/board-<name>-<phone|desktop>.png
+// Screenshots go to test-results/board-shots/ and, with PD_SHOTS=1, to docs/chief/look/m5/built/<theme>/board-<name>-<phone|desktop>.png
 // (a plain run must not rewrite tracked files). Card images are answered with a local placeholder (the CDN is blocked in the sandbox).
 
-const OUT = process.env.SAVE_SHOTS ? 'docs/chief/look/m5/built' : 'test-results/board-shots';
+const OUT = process.env.PD_SHOTS ? 'docs/chief/look/m5/built' : 'test-results/board-shots';
 const IMAGE_HOST = '**://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/**';
 const PLACEHOLDER = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 350">
 <rect width="250" height="350" rx="14" fill="#f4f1e6"/>
@@ -82,6 +82,10 @@ for (const vp of [
       await expect(page.getByTestId('turn-banner')).toBeHidden({ timeout: 3000 });
       expect(mid.phase).toBe('main');
       await shot(page, 'mid');
+      if (vp.name === 'desktop') {
+        await page.getByTestId('history-close').click(); // the log closed: the board takes the whole window
+        await shot(page, 'mid-logclosed');
+      }
 
       const final = await play(request, () => false);
       expect(final.phase).toBe('over');

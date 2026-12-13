@@ -17,7 +17,7 @@ import './battle.css';
 type Props = { deck?: string[]; energy?: string[]; bot?: PinnedBot; sink?: RunSink; onExit?: () => void; practice?: boolean; resume?: InProgressBattle };
 
 export function BattleScreen({ deck, energy, bot, sink = draftSink, onExit, practice, resume }: Props) {
-  const { view, status, error, log, init, startGame, resumeGame, idle, dispatch, runBot, botStuck, restart } = useGameStore();
+  const { view, status, error, log, seed, init, startGame, resumeGame, idle, dispatch, runBot, botStuck, restart } = useGameStore();
   const setInProgress = sink.saveInProgress;
   const [confirm, setConfirm] = useState<Confirm | null>(null);
 
@@ -90,7 +90,7 @@ export function BattleScreen({ deck, energy, bot, sink = draftSink, onExit, prac
   return (
     // A long press zooms a card; never the browser's image menu (iOS callout in battle.css).
     <div className="bt-root" {...flashAttrs(step)} onContextMenu={(e) => e.preventDefault()}>
-      <Board view={view} instant={skipping} onEndTurn={onEndTurn} onReady={onReady} choice={choiceFor(view, 0, (m) => void dispatch(m))}>
+      <Board view={view} instant={skipping} logKey={String(seed)} onEndTurn={onEndTurn} onReady={onReady} choice={choiceFor(view, 0, (m) => void dispatch(m))}>
         {view.phase !== 'over' && <GameMenu onConcede={onConcede} onLeave={onExit && (() => void onLeave())} />}
         {canSkip && <SkipButton onSkip={skip} />}
         {intro.show && <SetupIntro view={view} onDone={intro.finish} />}

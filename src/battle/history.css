@@ -3,7 +3,7 @@
 
 .hx-icon {
   all: unset;
-  position: absolute; top: calc(var(--u) * 6); left: calc(var(--u) * 56);
+  position: absolute; top: calc(var(--u) * 38); left: calc(var(--u) * 56);
   width: calc(var(--u) * 44); height: calc(var(--u) * 44);
   box-sizing: border-box; cursor: pointer;
   display: grid; place-items: center;
@@ -49,11 +49,11 @@
 .hx-line { color: var(--ink-muted); margin-top: 2px; font-size: var(--fs-sm); font-weight: var(--fw-regular); }
 .hx-empty { color: var(--ink-muted); padding: 10px 0; }
 
-/* Desktop: docked to the right of the board, full height. */
-@media (min-width: 900px) and (min-aspect-ratio: 1 / 1) {
+/* Landscape: docked in a column to the right of the board, full height. The board gives it the room (--log-w). */
+@media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {
   .hx-panel {
-    left: calc(50vw + min(100vw, 100dvh * 390 / 844) / 2 + 16px); right: auto;
-    top: 16px; bottom: 16px; width: min(400px, calc(50vw - min(100vw, 100dvh * 390 / 844) / 2 - 32px));
+    left: calc(100vw - var(--log-w) + 16px); right: 16px; top: 16px; bottom: 16px;
     height: auto; box-shadow: var(--shadow-lg); border-radius: var(--radius-lg);
   }
+  .hx-panel[data-replay] { bottom: 244px; } /* the replay controls sit under it */
 }
