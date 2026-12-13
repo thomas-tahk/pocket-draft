@@ -1,5 +1,6 @@
 import type { GameView } from '../game/types';
 import type { InProgressBattle, RunBattle } from '../stores/run';
+import { useGameStore } from '../game/store';
 import { applySteps, inQueue } from './replayViews';
 
 // Leaving a battle (#117). The saved log is the only truth: a resume or a timeout
@@ -22,10 +23,18 @@ export async function resumeView(saved: InProgressBattle): Promise<GameView> {
 // `unclaimed` is asked when the job starts, not when it is queued: a resume queued ahead of it may
 // have claimed the battle by then, and rebuilding it as a concede would replace the live server
 // game with a conceded copy. Then nothing is touched and null comes back.
+// A live game of another battle (a Gauntlet fight started meanwhile) is never replaced: the loss is
+// then recorded from the saved log alone, like a rebuild the engine could not do.
+const otherGameIsLive = (saved: InProgressBattle) => {
+  const { seed, view } = useGameStore.getState();
+  return seed !== null && seed !== saved.seed && !!view && view.phase !== 'over';
+};
+
 export async function timedOutBattle(saved: InProgressBattle, now: Date, unclaimed: () => boolean = () => true): Promise<RunBattle | null> {
   try {
+    if (otherGameIsLive(saved)) throw new Error('another game is live');
     const log = [...saved.log, { type: 'Concede' as const, player: 0 }];
-    const views = await inQueue(() => (unclaimed() ? applySteps(startOf(saved), log, never) : Promise.resolve(null)));
+    const views = await inQueue(() => (unclaimed() && !otherGameIsLive(saved) ? applySteps(startOf(saved), log, never) : Promise.resolve(null)));
     if (!views) return null;
     const { record } = views[views.length - 1];
     return { result: 'loss', seed: record.seed, yourDeck: record.you, botDeck: record.bot, energy: saved.energy, botEnergy: saved.botEnergy, actions: record.actions, endedAt: now.toISOString() };

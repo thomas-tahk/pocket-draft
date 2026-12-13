@@ -15,7 +15,11 @@ const setRun = (run: GauntletRun | null) => gauntletStore.getState().setRun(run)
 // What a battle needs from a gauntlet run. The pinned opponent stays in the saved battle (a save is a
 // merge over it), a result goes through recordResult, and a Gauntlet battle never times out.
 export const gauntletSink: RunSink = {
-  recordBattle: (battle) => { const run = getRun(); if (run) setRun(recordResult(run, battle.result, battle)); },
+  recordBattle: (battle) => {
+    const run = getRun();
+    // Only the battle this run has in progress counts: a stray Draft result must not cost a life.
+    if (run && run.inProgress?.seed === battle.seed) setRun(recordResult(run, battle.result, battle));
+  },
   saveInProgress: (battle: InProgressBattle | undefined) => {
     const run = getRun();
     if (!run) return;
