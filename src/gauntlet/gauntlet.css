@@ -262,6 +262,7 @@
   .look .g-cta-stack .btn-primary { order: 2; padding: 0 44px; }
   .look .g-cta-row { order: 1; }
   .look .g-cta-row button { flex: none; padding: 0 24px; }
+}
 
 /* ---------- run over (#155): playmat-v2 lost.html / won.html ---------- */
 .look .g-over { min-height: 100dvh; box-sizing: border-box; padding-top: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }

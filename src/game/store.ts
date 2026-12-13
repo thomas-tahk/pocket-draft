@@ -70,7 +70,7 @@ export const useGameStore = create<State & Actions>((set, get) => ({
       // Inside the job: a bot step queued for the old game can no longer append to this log.
       set({ seed, log: [] });
       try {
-        const view = await newGame({ deck, seed, energy, bot: bot?.deck, botEnergy: bot?.energy });
+        const view = await newGame({ deck, seed, energy, bot: bot ?? undefined });
         set({ view, status: 'ready', botStuck: false });
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
@@ -80,7 +80,7 @@ export const useGameStore = create<State & Actions>((set, get) => ({
   },
 
   resumeGame: async (saved) => {
-    set({ status: 'loading', error: null, deck: saved.yourDeck, energy: saved.energy ?? null, bot: saved.botDeck ? { deck: saved.botDeck, energy: saved.botEnergy } : null, view: null });
+    set({ status: 'loading', error: null, deck: saved.yourDeck, energy: saved.energy ?? null, bot: saved.bot ?? null, view: null });
     return serially(async () => {
       set({ seed: saved.seed, log: saved.log });
       try {
@@ -97,7 +97,7 @@ export const useGameStore = create<State & Actions>((set, get) => ({
     return serially(async () => {
       try {
         const { deck, energy, bot } = get();
-        const view = await newGame({ deck: deck ?? undefined, seed, energy: energy ?? undefined, bot: bot?.deck, botEnergy: bot?.energy });
+        const view = await newGame({ deck: deck ?? undefined, seed, energy: energy ?? undefined, bot: bot ?? undefined });
         set({ view, status: 'ready', botStuck: false, seed, log: [] });
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);

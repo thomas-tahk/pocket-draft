@@ -3,7 +3,7 @@ import { HISTORY_CAP } from '../stores/draftStore';
 import { onEscape, useDialog } from './useDialog';
 import { ThemeToggle } from './ThemeToggle';
 import { Lives } from '../gauntlet/parts';
-import { LIVES, ROUTE_SHAPE } from '../gauntlet/run';
+import { LIVES, ROUTE_SHAPE, isBigStop } from '../gauntlet/run';
 
 type Props = {
   cardCount: number;
@@ -40,7 +40,7 @@ function GauntletPanel(p: Props) {
         <li><Lives left={LIVES} /><span><b>3 lives.</b> A loss costs one and you replay that fight.</span></li>
         <li>
           <span className="home-pips" role="img" aria-label={`${ROUTE_SHAPE.length} stops`}>
-            {ROUTE_SHAPE.map((tier, i) => <i key={i} className={tier === 'leader' || tier === 'champion' ? 'big' : ''} />)}
+            {ROUTE_SHAPE.map((_, i) => <i key={i} className={isBigStop(i) ? 'big' : ''} />)}
           </span>
           <span><b>6 stops.</b> 2 trainers, a Leader, 2 trainers, the Champion.</span>
         </li>

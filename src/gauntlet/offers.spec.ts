@@ -7,6 +7,7 @@ import {
 import { rewardOffers, rewardSeed, type Offer } from './offers';
 import { tierOf } from '../draft/tiers';
 
+const opp = (r: GauntletRun) => (r.phase === 'fight' ? r.opponentId : null);
 const D = FIXTURE_DATA;
 const byId = new Map(ALL_CARDS.map((c) => [c.id, c]));
 const nameOf = (id: string) => byId.get(id)!.name;
@@ -205,7 +206,7 @@ test('a consolation swap goes back to the same opponent, with the new deck', () 
   assert.ok(out.ok);
   if (!out.ok) return;
   assert.equal(out.run.phase, 'fight');
-  assert.equal(out.run.opponentId, r.opponentId);
+  assert.equal(opp(out.run), r.results[r.results.length - 1].opponentId);
   assert.equal(out.run.lives, 2);
 });
 
@@ -324,4 +325,22 @@ test('no win-swap offer when neither a Pokémon you can power nor a Trainer fits
     assert.equal(offers.length, 3);
     assert.equal(offers.filter((o) => o.source === 'beaten').length, 0);
   }
+});
+
+// A line offer's Basics come from cards the engine can play, not just the first printing by id.
+test('a 2+2 line never brings a Basic the engine cannot play', () => {
+  const unsupported = { ...byId.get('fire-kit')!, id: 'a-fire-kit' }; // sorts before the working printing
+  const allCards = [...ALL_CARDS, unsupported];
+  const working = new Set(ALL_CARDS.map((c) => c.id));
+  const lineBasics = (data: typeof D) => {
+    const ids = new Set<string>();
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const o of rewardOffers(atReward(seed, 3), seed, data).filter((x) => x.cards.length === 4)) o.cards.forEach((id) => ids.add(id));
+    }
+    return ids;
+  };
+  assert.ok(lineBasics({ ...D, allCards }).has('a-fire-kit'), 'without the working set the first printing is taken');
+  const safe = lineBasics({ ...D, allCards, working });
+  assert.ok(safe.has('fire-kit'));
+  assert.ok(!safe.has('a-fire-kit'));
 });

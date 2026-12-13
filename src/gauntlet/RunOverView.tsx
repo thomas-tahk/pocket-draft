@@ -5,10 +5,9 @@ import { DeckShare } from '../components/DeckShare';
 import type { CardPool } from '../data';
 import type { RunBattle } from '../stores/run';
 import type { DeckFile } from './decks';
-import { Face, Lives, type CardIndex } from './parts';
-import { LIVES, ROUTE_SHAPE, type GauntletRun } from './run';
+import { Face, Lives, RouteLine, type CardIndex, type StopState } from './parts';
+import { LIVES, ROUTE_SHAPE, stopName, type GauntletRun, type OverRun } from './run';
 
-const stopName = (stop: number) => (ROUTE_SHAPE[stop] === 'leader' ? 'Leader' : ROUTE_SHAPE[stop] === 'champion' ? 'Champion' : `Fight ${stop + 1}`);
 const TITLE = { won: 'Champion beaten', lost: 'Out of lives', quit: 'Run ended' } as const;
 const MARK = { win: '✓', loss: 'lost', tie: 'tie' } as const;
 const WORD = { win: 'Won', loss: 'Lost', tie: 'Tie' } as const;
@@ -21,7 +20,7 @@ function swapped(run: GauntletRun, decks: DeckFile): number {
 }
 
 type Props = {
-  run: GauntletRun;
+  run: OverRun;
   decks: DeckFile;
   cards: CardIndex;
   pool: CardPool;
@@ -41,7 +40,7 @@ export function RunOverView({ run, decks, cards, pool, wrap, onHome, onNewRun }:
     .sort((a, b) => Number(a.card.cardType === 'Trainer') - Number(b.card.cardType === 'Trainer') || (a.card.id < b.card.id ? -1 : 1)), [run.deck, cards]);
   if (replaying) return wrap('replay', <ReplayView battle={replaying} onExit={() => setReplaying(null)} />);
 
-  const status = run.status as 'won' | 'lost' | 'quit';
+  const status = run.outcome;
   const nameOf = (id: string) => decks.opponents.find((o) => o.id === id)?.name ?? 'Unknown opponent';
   const beaten = new Set(run.results.filter((r) => r.result === 'win').map((r) => r.stop));
   const last = run.results[run.results.length - 1];
@@ -54,24 +53,11 @@ export function RunOverView({ run, decks, cards, pool, wrap, onHome, onNewRun }:
     status === 'won' ? { n: run.lives, label: 'Lives left' } : { n: LIVES - run.lives, label: 'Lives used' },
     { n: swapped(run, decks), label: 'Swapped' },
   ];
+  const states = ROUTE_SHAPE.map((_, stop): StopState => (beaten.has(stop) ? 'beaten' : run.results.some((r) => r.stop === stop) ? 'lost' : 'locked'));
   const tries = new Map<number, number>();
   return wrap('gauntlet-over', (
     <main className="g-screen g-over" data-status={status}>
-      <ol className="g-line" aria-label={`Route, ${beaten.size} of ${ROUTE_SHAPE.length} stops beaten`}>
-        {ROUTE_SHAPE.map((tier, stop) => {
-          const lost = !beaten.has(stop) && run.results.some((r) => r.stop === stop);
-          const state = beaten.has(stop) ? 'beaten' : lost ? 'lost' : 'locked';
-          const label = `${stopName(stop)}, ${state === 'beaten' ? 'beaten' : state === 'lost' ? 'lost' : 'not reached'}`;
-          return (
-            <li key={stop} className={`g-stop ${state}`}>
-              <span className={`g-node${tier === 'leader' || tier === 'champion' ? ' big' : ''}`} role="img" aria-label={label}>
-                {state === 'beaten' ? '✓' : state === 'lost' ? '✕' : tier === 'champion' ? '♛' : stop + 1}
-              </span>
-              {stopName(stop)}
-            </li>
-          );
-        })}
-      </ol>
+      <RouteLine label={`Route, ${beaten.size} of ${ROUTE_SHAPE.length} stops beaten`} said={{ locked: 'not reached' }} states={states} />
       <section className="g-over-panel panel" aria-labelledby="g-over-h">
         <h1 id="g-over-h" data-testid="gauntlet-over-title">{TITLE[status]}</h1>
         <Lives left={run.lives} />
@@ -102,7 +88,7 @@ export function RunOverView({ run, decks, cards, pool, wrap, onHome, onNewRun }:
         <h2 className="g-over-lbl">{status === 'won' ? 'Your winning deck' : 'Your deck at the end'}</h2>
         <ul className="g-over-deck" aria-label="Final deck">
           {faces.map(({ card, n }) => (
-            <li key={card.id}><Face card={card} onHover={setHover} /><b aria-label={`${n} copies`}>×{n}</b></li>
+            <li key={card.id}><Face card={card} onHover={setHover} focusable /><b aria-label={`${n} copies`}>×{n}</b></li>
           ))}
         </ul>
         <div className="g-over-share"><DeckShare deck={run.deck} pool={pool} energy={run.energy} /></div>

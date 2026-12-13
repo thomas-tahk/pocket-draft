@@ -1,7 +1,7 @@
 import type { EnergyType } from '../types/card';
 import { ZONE_TYPES } from '../game/energy';
 import { COPY_CAP_BY_NAME } from '../draft/expansions';
-import type { InProgressBattle, RunBattle, RunStatus } from '../stores/run';
+import type { InProgressBattle, RunBattle } from '../stores/run';
 import type { DeckFile, OpponentTier } from './decks';
 import type { GauntletData, Offer } from './offers';
 import { deriveSeed, seededRng, shuffled } from './rng';
@@ -20,11 +20,9 @@ export type StopResult = { stop: number; opponentId: string; result: RunBattle['
 // Leader, add a second type or keep one; over: won, lost or quit.
 export type Phase = 'choose' | 'fight' | 'reward' | 'energy' | 'over';
 
-// The battle being played, saved so a reload resumes it. Unlike a draft run the
-// opponent's deck is pinned here, not rebuilt from the seed. It never times out.
-export type PinnedBattle = InProgressBattle & { opponentId: string; botDeck: string[]; botEnergy: string[] };
+export type Outcome = 'won' | 'lost' | 'quit';
 
-export type GauntletRun = {
+type Common = {
   seed: number;
   starterId: string;
   deck: Record<string, number>; // cardId -> count, always 20 cards
@@ -32,13 +30,31 @@ export type GauntletRun = {
   weakTo: string[]; // types weak against the starter's Pokémon of its own Energy type
   stop: number; // index into ROUTE_SHAPE of the fight due (or 6 once won)
   options: string[]; // opponent ids on offer at this stop
-  opponentId: string | null; // the one chosen for this stop
   lives: number;
   results: StopResult[];
-  status: RunStatus;
-  phase: Phase;
-  inProgress?: PinnedBattle;
 };
+
+// The phase decides what else a run holds. In a fight: the opponent chosen for this stop, and the battle
+// being played, saved so a reload resumes it (unlike a draft run its opponent's deck is pinned in
+// `bot`, not rebuilt from the seed; it never times out). Over: how it ended.
+export type GauntletRun =
+  | (Common & { phase: 'choose' | 'reward' | 'energy' })
+  | (Common & { phase: 'fight'; opponentId: string; inProgress?: InProgressBattle })
+  | (Common & { phase: 'over'; outcome: Outcome });
+
+export type LiveRun = Exclude<GauntletRun, { phase: 'over' }>;
+export type OverRun = Extract<GauntletRun, { phase: 'over' }>;
+export const isLive = (run: GauntletRun | null): run is LiveRun => !!run && run.phase !== 'over';
+export const inProgressOf = (run: GauntletRun | null): InProgressBattle | undefined => (run?.phase === 'fight' ? run.inProgress : undefined);
+
+const common = (run: Common): Common => ({
+  seed: run.seed, starterId: run.starterId, deck: run.deck, energy: run.energy, weakTo: run.weakTo,
+  stop: run.stop, options: run.options, lives: run.lives, results: run.results,
+});
+
+// How a stop is named, and whether it is one of the two big ones (the Leader, the Champion).
+export const isBigStop = (stop: number) => ROUTE_SHAPE[stop] === 'leader' || ROUTE_SHAPE[stop] === 'champion';
+export const stopName = (stop: number) => (ROUTE_SHAPE[stop] === 'leader' ? 'Leader' : ROUTE_SHAPE[stop] === 'champion' ? 'Champion' : `Fight ${stop + 1}`);
 
 export type SwapResult = { ok: true; run: GauntletRun } | { ok: false; reason: string };
 
@@ -53,7 +69,7 @@ export const beatenIds = (run: Pick<GauntletRun, 'results'>): string[] =>
 // The two opponents for a stop: from its tier pool, never one already beaten, and
 // in fights 1-2 never a type the starter is weak to. A pool too thin for the weakness
 // rule relaxes that rule only. Fewer than 2 left shows 1; none left is an error.
-export function drawOptions(run: GauntletRun, decks: DeckFile): string[] {
+export function drawOptions(run: Common, decks: DeckFile): string[] {
   const tier = tierOfStop(run.stop);
   const beaten = new Set(beatenIds(run));
   const fresh = decks.opponents.filter((o) => o.tier === tier && !beaten.has(o.id));
@@ -64,8 +80,8 @@ export function drawOptions(run: GauntletRun, decks: DeckFile): string[] {
   return shuffled(ids, seededRng(deriveSeed(run.seed, 500 + run.stop))).slice(0, OPTIONS_PER_STOP);
 }
 
-function openStop(run: GauntletRun, decks: DeckFile): GauntletRun {
-  return { ...run, options: drawOptions(run, decks), opponentId: null, phase: 'choose' };
+function openStop(run: Common, decks: DeckFile): GauntletRun {
+  return { ...common(run), options: drawOptions(run, decks), phase: 'choose' };
 }
 
 export function newGauntlet(seed: number, starterId: string, data: GauntletData): GauntletRun {
@@ -76,24 +92,23 @@ export function newGauntlet(seed: number, starterId: string, data: GauntletData)
     const card = data.allCards.find((c) => c.id === id);
     if (card?.weakness && starter.energy.includes(card.cardType)) weakTo.add(card.weakness);
   }
-  const run: GauntletRun = {
+  const run: Common = {
     seed, starterId, deck: toCounts(starter.cards), energy: [...starter.energy], weakTo: [...weakTo],
-    stop: 0, options: [], opponentId: null, lives: LIVES, results: [], status: 'active', phase: 'choose',
+    stop: 0, options: [], lives: LIVES, results: [],
   };
   return openStop(run, data.decks);
 }
 
-const isOver = (run: GauntletRun) => run.status !== 'active';
-const ended = (run: GauntletRun, status: RunStatus): GauntletRun => ({ ...run, status, phase: 'over', inProgress: undefined });
+const ended = (run: Common, outcome: Outcome): GauntletRun => ({ ...common(run), phase: 'over', outcome });
 
 export function quitGauntlet(run: GauntletRun): GauntletRun {
-  return isOver(run) ? run : ended(run, 'quit');
+  return run.phase === 'over' ? run : ended(run, 'quit');
 }
 
 // Pick which of the stop's opponents to fight. Anything else is refused (unchanged).
 export function chooseOpponent(run: GauntletRun, opponentId: string): GauntletRun {
   if (run.phase !== 'choose' || !run.options.includes(opponentId)) return run;
-  return { ...run, opponentId, phase: 'fight' };
+  return { ...run, phase: 'fight', opponentId };
 }
 
 // What a finished battle does to the run. Only a due fight counts; a battle
@@ -101,11 +116,11 @@ export function chooseOpponent(run: GauntletRun, opponentId: string): GauntletRu
 // loss costs a life and goes to the consolation reward, then the same opponent
 // again; a tie replays with no cost.
 export function recordResult(run: GauntletRun, result: RunBattle['result'], battle?: RunBattle): GauntletRun {
-  if (isOver(run) || run.phase !== 'fight' || !run.opponentId) return run;
+  if (run.phase !== 'fight') return run;
   if (battle && run.results.some((r) => r.battle?.seed === battle.seed)) return run;
   const entry: StopResult = { stop: run.stop, opponentId: run.opponentId, result, ...(battle ? { battle } : {}) };
-  const next = { ...run, results: [...run.results, entry], inProgress: undefined };
-  if (result === 'tie') return next;
+  const next = { ...common(run), results: [...run.results, entry] };
+  if (result === 'tie') return { ...next, phase: 'fight', opponentId: run.opponentId };
   if (result === 'loss') return next.lives <= 1 ? ended({ ...next, lives: 0 }, 'lost') : { ...next, lives: next.lives - 1, phase: 'reward' };
   if (run.stop === ROUTE_SHAPE.length - 1) return ended({ ...next, stop: run.stop + 1 }, 'won');
   return { ...next, stop: run.stop + 1, phase: 'reward' };
@@ -116,7 +131,7 @@ export function recordResult(run: GauntletRun, result: RunBattle['result'], batt
 // win moves on to choosing the next opponent.
 function afterReward(run: GauntletRun, decks: DeckFile): GauntletRun {
   const last = run.results[run.results.length - 1];
-  if (last.result === 'loss') return { ...run, phase: 'fight' };
+  if (last.result === 'loss') return { ...common(run), phase: 'fight', opponentId: last.opponentId };
   if (tierOfStop(last.stop) === 'leader' && run.energy.length < MAX_ENERGY_TYPES) return { ...run, phase: 'energy' };
   return openStop(run, decks);
 }
@@ -178,16 +193,16 @@ export function battleSeed(run: GauntletRun): number {
 // Starts the due battle, pinning the opponent's deck from the decks file. A
 // battle already in progress comes back as is, so a reload resumes the same one.
 export function beginBattle(run: GauntletRun, decks: DeckFile): GauntletRun {
-  if (run.inProgress || run.phase !== 'fight' || isOver(run) || !run.opponentId) return run;
+  if (run.phase !== 'fight' || run.inProgress) return run;
   const opponent = decks.opponents.find((o) => o.id === run.opponentId);
   if (!opponent) throw new Error(`Unknown opponent: ${run.opponentId}`);
-  const inProgress: PinnedBattle = {
+  const inProgress: InProgressBattle = {
     seed: battleSeed(run), yourDeck: toIds(run.deck), energy: [...run.energy], log: [], leftAt: null,
-    opponentId: opponent.id, botDeck: [...opponent.cards], botEnergy: [...opponent.energy],
+    bot: { deck: [...opponent.cards], energy: [...opponent.energy] },
   };
   return { ...run, inProgress };
 }
 
 export function updateBattle(run: GauntletRun, patch: Partial<InProgressBattle>): GauntletRun {
-  return run.inProgress ? { ...run, inProgress: { ...run.inProgress, ...patch } } : run;
+  return run.phase === 'fight' && run.inProgress ? { ...run, inProgress: { ...run.inProgress, ...patch } } : run;
 }

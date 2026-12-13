@@ -6,7 +6,8 @@ import type { DeckFile } from './decks';
 import type { GauntletRun } from './run';
 import { deriveSeed, seededRng, type Rng } from './rng';
 
-export type GauntletData = { decks: DeckFile; allCards: Card[]; draftable: Card[] };
+// `working`: ids of the cards the engine can play. When given, a line offer's prerequisite Basics come only from them.
+export type GauntletData = { decks: DeckFile; allCards: Card[]; draftable: Card[]; working?: ReadonlySet<string> };
 
 // Cards to add: two copies of one card, or a 2+2 line (two Basics, two of their evolution).
 // `beaten` came from the deck you just beat, `zone` leans to your Energy Zone.
@@ -46,21 +47,21 @@ function pickWeighted<T>(items: T[], weights: number[], rng: Rng): T | null {
 // two copies of the card; or, for an evolution, two copies when you already hold two
 // of its lower stage, else a 2+2 line (two Basics and two of the evolution) when you
 // hold neither. Never a lone 1-1 line.
-function pairFor(card: Card, have: Map<string, number>, all: Card[]): string[] | null {
+function pairFor(card: Card, have: Map<string, number>, playable: Card[]): string[] | null {
   if ((have.get(card.name) ?? 0) + 2 > COPY_CAP_BY_NAME) return null;
   const lowerName = card.evolvesFrom;
   const lowerCopies = lowerName ? (have.get(lowerName) ?? 0) : COPY_CAP_BY_NAME;
   if (lowerCopies >= COPY_CAP_BY_NAME) return [card.id, card.id];
   if (lowerCopies > 0) return null;
-  const lower = all.filter((c) => c.name === lowerName && !c.evolvesFrom).sort((a, b) => a.id.localeCompare(b.id))[0];
+  const lower = playable.filter((c) => c.name === lowerName && !c.evolvesFrom).sort((a, b) => a.id.localeCompare(b.id))[0];
   return lower ? [lower.id, lower.id, card.id, card.id] : null;
 }
 
 type Candidate = { card: Card; cards: string[] };
 
-function candidatesOf(pool: Card[], have: Map<string, number>, all: Card[], taken: Set<string>): Candidate[] {
+function candidatesOf(pool: Card[], have: Map<string, number>, playable: Card[], taken: Set<string>): Candidate[] {
   return pool.flatMap((card) => {
-    const cards = taken.has(card.name) ? null : pairFor(card, have, all);
+    const cards = taken.has(card.name) ? null : pairFor(card, have, playable);
     return cards ? [{ card, cards }] : [];
   });
 }
@@ -69,7 +70,7 @@ function takeNames(offer: Offer, byId: Map<string, Card>, taken: Set<string>) {
   for (const id of offer.cards) taken.add(byId.get(id)!.name);
 }
 
-type Ctx = { run: GauntletRun; data: GauntletData; byId: Map<string, Card>; have: Map<string, number>; taken: Set<string> };
+type Ctx = { run: GauntletRun; data: GauntletData; byId: Map<string, Card>; have: Map<string, number>; taken: Set<string>; playable: Card[] };
 
 function context(run: GauntletRun, data: GauntletData): Ctx {
   const byId = new Map(data.allCards.map((c) => [c.id, c]));
@@ -78,7 +79,8 @@ function context(run: GauntletRun, data: GauntletData): Ctx {
     const card = byId.get(id);
     if (card) have.set(card.name, (have.get(card.name) ?? 0) + n);
   }
-  return { run, data, byId, have, taken: new Set() };
+  const playable = data.working ? data.allCards.filter((c) => data.working!.has(c.id)) : data.allCards;
+  return { run, data, byId, have, taken: new Set(), playable };
 }
 
 // From the deck just faced: a Pokemon you can power (your Energy types or
@@ -89,7 +91,7 @@ function winSwapOffer(ctx: Ctx, rng: Rng): Offer | null {
   const theirs = [...new Set(opponent?.cards ?? [])].flatMap((id) => ctx.byId.get(id) ?? []);
   const canPower = theirs.filter((c) => c.cardType === 'Colorless' || ctx.run.energy.includes(c.cardType));
   const trainers = theirs.filter((c) => c.cardType === 'Trainer');
-  const found = [canPower, trainers].map((p) => candidatesOf(p, ctx.have, ctx.data.allCards, ctx.taken)).find((c) => c.length > 0) ?? [];
+  const found = [canPower, trainers].map((p) => candidatesOf(p, ctx.have, ctx.playable, ctx.taken)).find((c) => c.length > 0) ?? [];
   const pick = pickWeighted(found, found.map(() => 1), rng);
   return pick ? { source: 'beaten', cards: pick.cards } : null;
 }
@@ -100,7 +102,7 @@ function zoneOffer(ctx: Ctx, rng: Rng): Offer | null {
   const tally: TypeTally = Object.fromEntries(run.energy.map((t) => [t as EnergyType, TYPE_LEAN_CAP]));
   const synergy = buildSynergy(Object.keys(run.deck).flatMap((id) => ctx.byId.get(id) ?? []));
   const strength = strengthFor(run.results[run.results.length - 1]?.stop ?? 0);
-  const pool = candidatesOf(data.draftable, ctx.have, data.allCards, ctx.taken);
+  const pool = candidatesOf(data.draftable, ctx.have, ctx.playable, ctx.taken);
   const pick = pickWeighted(pool, pool.map((c) => weightOf(c.card, tally, synergy) * strength[tierOf(c.card)]), rng);
   return pick ? { source: 'zone', cards: pick.cards } : null;
 }

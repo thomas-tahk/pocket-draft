@@ -27,7 +27,7 @@ async function endRunAs(page: Page, status: 'won' | 'lost') {
     const losses = lostAt.map((stop, i) => entry(stop, 'loss', 950 + i));
     const wins = wonStops.map((stop) => entry(stop, 'win', 900 + stop));
     const results = [...wins.filter((w) => w.stop < lostAt[0]), ...losses, ...wins.filter((w) => w.stop >= lostAt[0])];
-    gauntletStore.getState().setRun({ ...run, results, status: end, phase: 'over', stop: end === 'won' ? 6 : 3, lives: end === 'won' ? 2 : 0, inProgress: undefined });
+    gauntletStore.getState().setRun({ ...run, results, outcome: end, phase: 'over', stop: end === 'won' ? 6 : 3, lives: end === 'won' ? 2 : 0, inProgress: undefined });
   }, status);
 }
 

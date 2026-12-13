@@ -11,7 +11,7 @@ import { loadDeckFile } from '../src/gauntlet/decksFile';
 const KEY = 'pocket-draft-gauntlet';
 const EASY_ENERGY = ['Water'];
 
-type Pin = { botDeck: string[]; botEnergy: string[]; seed: number };
+type Pin = { bot: { deck: string[]; energy: string[] }; seed: number };
 const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).state.run, KEY);
 const apiState = (page: Page) => page.evaluate(async () => (await fetch('/api/state')).json());
 // The helpers read the game through `api.get`. Here that goes through the page's own fetch, so the same
@@ -31,7 +31,7 @@ async function pinEasyOpponent(page: Page): Promise<string[]> {
   });
   await page.evaluate(([k, botDeck, botEnergy]) => {
     const all = JSON.parse(localStorage.getItem(k as string)!);
-    Object.assign(all.state.run.inProgress, { botDeck, botEnergy, log: [] });
+    Object.assign(all.state.run.inProgress, { bot: { deck: botDeck, energy: botEnergy }, log: [] });
     localStorage.setItem(k as string, JSON.stringify(all));
   }, [KEY, deck, EASY_ENERGY] as const);
   await page.reload();
@@ -108,13 +108,13 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   await opponentButtons(page).nth(0).click();
   await page.getByRole('button', { name: `Battle ${names[0]}` }).click();
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
+  await expect.poll(async () => (await saved(page)).inProgress?.bot?.deck?.length).toBe(20);
   const pinned: Pin = (await saved(page)).inProgress;
   const runSeed: number = (await saved(page)).seed;
   // The battle starts from the seed the run chose for it, not a random one.
   expect(pinned.seed).toBe(deriveSeed(runSeed, 1000));
-  expect((await saved(page)).inProgress.opponentId).toBeTruthy();
-  await expect.poll(async () => (await apiState(page)).players[1].energyTypes).toEqual(pinned.botEnergy);
+  expect((await saved(page)).opponentId).toBeTruthy();
+  await expect.poll(async () => (await apiState(page)).players[1].energyTypes).toEqual(pinned.bot.energy);
 
   await pinEasyOpponent(page);
   const view = await playBattleToEnd({ page, api: request, shot: async () => {} });
@@ -135,8 +135,9 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   await opponentButtons(page).nth(1).click();
   await page.getByRole('button', { name: `Battle ${second}` }).click();
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
-  const firstTry: { seed: number; opponentId: string } = (await saved(page)).inProgress;
+  await expect.poll(async () => (await saved(page)).inProgress?.bot?.deck?.length).toBe(20);
+  const firstRun = await saved(page);
+  const firstTry = { seed: firstRun.inProgress.seed as number, opponentId: firstRun.opponentId as string };
   expect(firstTry.seed).toBe(deriveSeed(runSeed, 1001));
 
   // Fight 2: concede. One life fewer, the same opponent, a new game.
@@ -157,11 +158,11 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   // The replay: a real move (the opening setup), then a reload. The same battle comes back, with the pinned opponent.
   await page.getByRole('button', { name: `Battle again ${second}` }).click();
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
+  await expect.poll(async () => (await saved(page)).inProgress?.bot?.deck?.length).toBe(20);
   const replayPin: Pin = (await saved(page)).inProgress;
   expect(replayPin.seed).toBe(deriveSeed(runSeed, 1002));
   expect(replayPin.seed).not.toBe(firstTry.seed);
-  expect((await saved(page)).inProgress.opponentId).toBe(firstTry.opponentId);
+  expect((await saved(page)).opponentId).toBe(firstTry.opponentId);
   await setUp({ page, api: request, shot: async () => {} });
   const before = await state(request);
   expect(before.actions.length).toBeGreaterThan(0);
@@ -170,7 +171,7 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   await expect.poll(async () => (await state(request)).actions.length).toBe(before.actions.length);
   const after = await state(request);
   expect(after.players[0].hand.map((c) => c.id)).toEqual(before.players[0].hand.map((c) => c.id));
-  expect(after.players[1].energyTypes).toEqual(replayPin.botEnergy);
+  expect(after.players[1].energyTypes).toEqual(replayPin.bot.energy);
   expect((await saved(page)).inProgress.seed).toBe(replayPin.seed);
   expect((await saved(page)).inProgress.log.length).toBeGreaterThan(0);
 
@@ -179,8 +180,8 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   await page.getByTestId('confirm-ok').click();
   await expect(page.getByTestId('end-result')).toHaveText('Loss');
   const { record } = await state(request);
-  expect(record.bot).toEqual(replayPin.botDeck);
-  expect(record.botEnergy).toEqual(replayPin.botEnergy);
+  expect(record.bot).toEqual(replayPin.bot.deck);
+  expect(record.botEnergy).toEqual(replayPin.bot.energy);
   await page.getByRole('button', { name: 'Back' }).click();
   await page.getByRole('button', { name: 'Skip reward' }).click();
   await expect(page.getByRole('img', { name: '1 of 3 lives left' })).toBeVisible();
@@ -198,7 +199,7 @@ test('a win: pick the win-swap offer, swap out 2 starter cards, and the new card
   await opponentButtons(page).nth(0).click();
   await page.getByRole('button', { name: `Battle ${names[0]}` }).click();
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
+  await expect.poll(async () => (await saved(page)).inProgress?.bot?.deck?.length).toBe(20);
   await pinEasyOpponent(page);
   await playBattleToEnd({ page, api: request, shot: async () => {} });
   await expect(page.getByTestId('end-result')).toHaveText('Win');
@@ -309,8 +310,9 @@ test('a battle that cannot be resumed can be started over: same opponent, saved 
   await pickStarter(page);
   await page.getByRole('button', { name: /^Battle / }).click();
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
-  const first: { seed: number; opponentId: string } = (await saved(page)).inProgress;
+  await expect.poll(async () => (await saved(page)).inProgress?.bot?.deck?.length).toBe(20);
+  const firstRun = await saved(page);
+  const first = { seed: firstRun.inProgress.seed as number, opponentId: firstRun.opponentId as string };
 
   // A log the engine cannot replay: the resume fails.
   await page.evaluate((k) => {
@@ -324,11 +326,12 @@ test('a battle that cannot be resumed can be started over: same opponent, saved 
   await expect(page.getByTestId('battle-board')).toBeVisible();
 
   // The new battle is the same fight (same opponent, the run's seed) and is saved again.
-  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
-  const again = (await saved(page)).inProgress;
-  expect(again.opponentId).toBe(first.opponentId);
+  await expect.poll(async () => (await saved(page)).inProgress?.bot?.deck?.length).toBe(20);
+  const againRun = await saved(page);
+  const again: Pin = againRun.inProgress;
+  expect(againRun.opponentId).toBe(first.opponentId);
   expect(again.seed).toBe(first.seed);
   await page.reload();
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  await expect.poll(async () => (await apiState(page)).players[1].energyTypes).toEqual(again.botEnergy);
+  await expect.poll(async () => (await apiState(page)).players[1].energyTypes).toEqual(again.bot.energy);
 });

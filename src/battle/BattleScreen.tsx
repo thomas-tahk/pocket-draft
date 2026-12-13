@@ -63,7 +63,7 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
   const intro = useSetupIntro(view);
 
   if (!view && resume && error) {
-    return <ResumeFailed onRetry={() => void resumeGame(resume)} onStartOver={() => { setInProgress(undefined); void startGame(deck ?? resume.yourDeck, { seed, energy: energy ?? resume.energy, bot: bot ?? (resume.botDeck ? { deck: resume.botDeck, energy: resume.botEnergy } : undefined) }); }} />;
+    return <ResumeFailed onRetry={() => void resumeGame(resume)} onStartOver={() => { setInProgress(undefined); void startGame(deck ?? resume.yourDeck, { seed, energy: energy ?? resume.energy, bot: bot ?? resume.bot }); }} />;
   }
   if (!view) {
     return <div className="bt-root"><div style={{ color: 'var(--on-page)' }}>{error ? `Couldn't reach the game server: ${error}` : 'Loading game…'}</div></div>;
@@ -103,7 +103,7 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
 
 // What a saved battle needs to start the same game again: seed, decks and the pinned opponent.
 function savedStart(g: { seed: number | null; bot: PinnedBot | null }, deck: string[], energy?: string[]) {
-  return { seed: g.seed as number, yourDeck: deck, energy, ...(g.bot ? { botDeck: g.bot.deck, botEnergy: g.bot.energy } : {}) };
+  return { seed: g.seed as number, yourDeck: deck, energy, ...(g.bot ? { bot: g.bot } : {}) };
 }
 
 function ResumeFailed({ onRetry, onStartOver }: { onRetry: () => void; onStartOver: () => void }) {

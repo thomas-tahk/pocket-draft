@@ -25,7 +25,7 @@ async function pinnedBattle(page: Page) {
     const saved = JSON.parse(localStorage.getItem(key as string)!);
     const { run } = saved.state;
     const yourDeck = Object.entries(run.deck as Record<string, number>).flatMap(([id, n]) => Array<string>(n).fill(id));
-    run.inProgress = { seed: 4242, yourDeck, botDeck: bot, botEnergy: energy, log: [], leftAt: null, closedAt: null };
+    run.inProgress = { seed: 4242, yourDeck, bot: { deck: bot, energy }, log: [], leftAt: null, closedAt: null };
     localStorage.setItem(key as string, JSON.stringify(saved));
   }, [KEY, botDeck, BOT_ENERGY] as const);
   await page.reload();

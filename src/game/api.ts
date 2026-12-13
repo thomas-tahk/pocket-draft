@@ -1,3 +1,4 @@
+import type { PinnedBot } from './store';
 import type { GameView, Move, MoveResp, BotResp } from './types';
 
 // Thin wrappers over the Go server's /api endpoints. Relative URLs resolve via
@@ -19,15 +20,15 @@ export async function asJson<T>(res: Response): Promise<T> {
   return (await res.json()) as T;
 }
 
-export function newGame(opts: { deck?: string[]; seed?: number; energy?: string[]; bot?: string[]; botEnergy?: string[] } = {}): Promise<GameView> {
-  const { deck, seed, energy, bot, botEnergy } = opts;
+export function newGame(opts: { deck?: string[]; seed?: number; energy?: string[]; bot?: PinnedBot } = {}): Promise<GameView> {
+  const { deck, seed, energy, bot } = opts;
   const body = deck
     ? JSON.stringify({
         you: deck,
         seed,
         energy: energy?.length ? energy : undefined,
-        bot: bot?.length ? bot : undefined,
-        botEnergy: botEnergy?.length ? botEnergy : undefined,
+        bot: bot?.deck.length ? bot.deck : undefined,
+        botEnergy: bot?.energy?.length ? bot.energy : undefined,
       })
     : seed !== undefined
       ? JSON.stringify({ seed })

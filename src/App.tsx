@@ -13,10 +13,9 @@ import { ReplayView } from './battle/ReplayView';
 import { expandDeck } from './game/deck';
 import { autoDeck } from './game/api';
 import { derivePhase, useDraftStore } from './stores/draftStore';
-import { draftSink } from './stores/draftSink';
 import { GauntletFlow } from './gauntlet/GauntletFlow';
 import { gauntletStore, useGauntletRun } from './gauntlet/session';
-import { quitGauntlet } from './gauntlet/run';
+import { inProgressOf, isLive, quitGauntlet } from './gauntlet/run';
 import { RESULT_LABEL, STATUS_LABEL, leaveMsLeft, runLine, runScore, type InProgressBattle } from './stores/run';
 import { useCloseStamp, useLeaveExpiry } from './battle/useLeaveExpiry';
 import { decodeDeck, type Decklist } from './share/deckCode';
@@ -45,7 +44,7 @@ function readReplayIndex(): number | null {
 // A battle still being played when the page loaded (a reload) goes straight back to it,
 // unless it was closed for 90 s or more: that one is a loss, recorded on load.
 function readInterrupted(): InProgressBattle | null {
-  const saved = draftSink.readInProgress();
+  const saved = useDraftStore.getState().run?.inProgress;
   if (!saved || saved.leftAt) return null;
   return (leaveMsLeft(saved, Date.now()) ?? 1) > 0 ? saved : null;
 }
@@ -112,11 +111,9 @@ export function App() {
   // A Gauntlet battle still being played when the page loaded goes straight back to it.
   const gauntletRun = useGauntletRun();
   const [gauntletOpen, setGauntletOpen] = useState(() => {
-    const saved = gauntletStore.getState().run;
-    return saved?.status === 'active' && !!saved.inProgress && !saved.inProgress.leftAt;
+    const saved = inProgressOf(gauntletStore.getState().run);
+    return !!saved && !saved.leftAt;
   });
-
-  const battles = draftSink.useBattles();
 
   const closeReplay = () => {
     window.history.replaceState({}, '', window.location.pathname);
@@ -158,8 +155,8 @@ export function App() {
     setPlaying(false);
     setResuming(null);
   }, []);
-  useLeaveExpiry(draftSink, onExpired);
-  useCloseStamp(draftSink);
+  useLeaveExpiry(onExpired);
+  useCloseStamp();
 
   // A battle result and a run ending are announced; the screen they appear on has no navigation of its own.
   const battleCount = run?.battles.length ?? 0;
@@ -176,7 +173,7 @@ export function App() {
   }, [battleCount, runStatus]);
 
   // A ?replay index with no battle behind it goes to the run screen, param dropped.
-  const replayMissing = replaying !== null && !battles[replaying];
+  const replayMissing = replaying !== null && !run?.battles[replaying];
   useEffect(() => {
     if (!replayMissing) return;
     closeReplay();
@@ -241,7 +238,7 @@ export function App() {
     ));
   }
 
-  const replayed = replaying !== null ? battles[replaying] : undefined;
+  const replayed = replaying !== null ? run?.battles[replaying] : undefined;
   if (replayed) return screen('replay', <ReplayView battle={replayed} onExit={closeReplay} />);
 
   if (error) return screen('error', <ErrorPanel detail={error} />);
@@ -295,9 +292,9 @@ export function App() {
           setPlaying(true);
         }}
         onPastRuns={() => setHistoryOpen(true)}
-        hasGauntletRun={gauntletRun?.status === 'active'}
+        hasGauntletRun={isLive(gauntletRun)}
         onGauntlet={() => {
-          if (gauntletRun && gauntletRun.status !== 'active') gauntletStore.getState().setRun(null);
+          if (gauntletRun && !isLive(gauntletRun)) gauntletStore.getState().setRun(null);
           setGauntletOpen(true);
         }}
         onGauntletAbandon={() => gauntletRun && gauntletStore.getState().setRun(quitGauntlet(gauntletRun))}
