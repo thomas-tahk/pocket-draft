@@ -1,4 +1,5 @@
 import type { EnergyType } from '../types/card';
+import { ZONE_TYPES } from '../game/energy';
 import { COPY_CAP_BY_NAME } from '../draft/expansions';
 import type { InProgressBattle, RunBattle, RunStatus } from '../stores/run';
 import type { DeckFile, OpponentTier } from './decks';
@@ -129,7 +130,7 @@ export function skipReward(run: GauntletRun, data: GauntletData): GauntletRun {
 export function chooseEnergy(run: GauntletRun, type: EnergyType | null, data: GauntletData): GauntletRun {
   if (run.phase !== 'energy') return run;
   if (type === null) return openStop(run, data.decks);
-  if (type === 'Colorless' || run.energy.includes(type)) return run;
+  if (!(ZONE_TYPES as readonly string[]).includes(type) || run.energy.includes(type)) return run;
   return openStop({ ...run, energy: [...run.energy, type] }, data.decks);
 }
 

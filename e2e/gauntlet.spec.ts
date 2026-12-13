@@ -125,8 +125,10 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
 
   // The win's reward: skipped here (the swap has its own test), so the deck stays and fight 2 follows with all 3 lives.
   await expect(page.getByRole('heading', { name: 'Pick a reward' })).toBeVisible();
+  const deckBefore = (await saved(page)).deck;
   await page.getByRole('button', { name: 'Skip reward' }).click();
   await expect(page.getByRole('heading', { name: 'Fight 2 of 6' })).toBeVisible();
+  expect((await saved(page)).deck).toEqual(deckBefore); // skipping leaves the deck as it was
   await expect(page.getByRole('img', { name: '3 of 3 lives left' })).toBeVisible();
   await expect(opponentButtons(page)).toHaveCount(2);
   const second = await opponentButtons(page).nth(1).locator('.g-opp-name').textContent();
@@ -190,7 +192,7 @@ test('a win: pick the win-swap offer, swap out 2 starter cards, and the new card
   const request = pageApi(page);
   await startGauntlet(page);
   await pickStarter(page);
-  await fixRunSeed(page, Number(process.env.GSEED ?? WIN_SWAP_SEED));
+  await fixRunSeed(page, WIN_SWAP_SEED);
   const before: Record<string, number> = (await saved(page)).deck;
   const names = await scoutBoth(page);
   await opponentButtons(page).nth(0).click();
@@ -218,7 +220,7 @@ test('a win: pick the win-swap offer, swap out 2 starter cards, and the new card
   await page.waitForTimeout(450);
   await face.dispatchEvent('click');
   await expect(page.getByRole('heading', { name: 'Pick a reward' })).toBeVisible();
-  await winSwap.click();
+  await winSwap.getByRole('button').click();
 
   // Swap: Confirm waits for the count, then the chosen starter cards leave.
   await expect(page.getByRole('heading', { name: 'Choose cards to leave' })).toBeFocused();
@@ -235,7 +237,7 @@ test('a win: pick the win-swap offer, swap out 2 starter cards, and the new card
     leaving.push(startIds[i]);
     if (leaving.length < need) await expect(confirm).toBeDisabled();
   }
-  await expect(page.getByText(`${need} of ${need} chosen`)).toBeVisible();
+  await expect(page.getByText(`${need} of ${need}`)).toBeVisible();
   await expect(confirm).toBeEnabled();
   await confirm.click();
   await expect(page.getByRole('heading', { name: 'Fight 2 of 6' })).toBeVisible();
@@ -246,6 +248,12 @@ test('a win: pick the win-swap offer, swap out 2 starter cards, and the new card
   for (const id of incomingIds) expected[id] = (expected[id] ?? 0) + 1;
   for (const id of Object.keys(expected)) if (!expected[id]) delete expected[id];
   expect(after).toEqual(expected);
+
+  // The swapped deck is saved: it is still there after a reload.
+  await page.reload();
+  await page.getByRole('button', { name: 'Continue Gauntlet' }).click();
+  await expect(page.getByRole('heading', { name: 'Fight 2 of 6' })).toBeVisible();
+  expect((await saved(page)).deck).toEqual(expected);
 
   // The next battle is played with exactly that deck: 20 cards, none more than twice by name.
   await opponentButtons(page).nth(0).click();
@@ -263,7 +271,7 @@ test('a win: pick the win-swap offer, swap out 2 starter cards, and the new card
   expect(Math.max(...perName.values())).toBeLessThanOrEqual(2);
 });
 
-test('leaving a battle keeps it:the route offers Resume battle and nothing times out', async ({ page }) => {
+test('leaving a battle keeps it: the route offers Resume battle and nothing times out', async ({ page }) => {
   await startGauntlet(page);
   await pickStarter(page);
   await page.getByRole('button', { name: /^Battle / }).click();

@@ -41,14 +41,14 @@ for (const vp of [
     }
 
     // The saved run, moved to the step after a win at `stop` (an Energy choice when `phase` is 'energy').
-    async function atStep(page: Page, stop: number, phase: 'reward' | 'energy') {
-      await page.evaluate(([stop, phase]) => {
+    async function atStep(page: Page, stop: number, phase: 'reward' | 'energy', result: 'win' | 'loss' = 'win') {
+      await page.evaluate(([stop, phase, result]) => {
         const all = JSON.parse(localStorage.getItem('pocket-draft-gauntlet')!);
         const run = all.state.run;
-        run.results = [{ stop, opponentId: run.options[0], result: 'win' }];
-        Object.assign(run, { stop: stop + 1, phase });
+        run.results = [{ stop, opponentId: run.options[0], result }];
+        Object.assign(run, { stop: result === 'win' ? stop + 1 : stop, phase });
         localStorage.setItem('pocket-draft-gauntlet', JSON.stringify(all));
-      }, [stop, phase] as const);
+      }, [stop, phase, result] as const);
       await page.reload();
       await page.getByRole('button', { name: 'Continue Gauntlet' }).click();
     }
@@ -63,7 +63,9 @@ for (const vp of [
       await atStep(page, 0, 'reward');
       await expect(page.getByRole('heading', { name: 'Pick a reward' })).toBeVisible();
       await shot(page, 'reward');
-      await page.locator('.g-offer').first().click();
+      await page.locator('.g-offer').first().getByRole('button').click();
+      await expect(page.getByRole('button', { name: 'Confirm swap' })).toBeDisabled();
+      await shot(page, 'swap-empty');
       const need = Number(/Tap (\d+) cards/.exec((await page.locator('.g-head p').textContent())!)![1]);
       for (const i of [2, 5, 8, 11].slice(0, need)) await page.locator('.g-slot').nth(i).click();
       await expect(page.getByRole('button', { name: 'Confirm swap' })).toBeEnabled();
@@ -71,6 +73,10 @@ for (const vp of [
       await atStep(page, 2, 'energy');
       await expect(page.getByRole('heading', { name: 'Add a second Energy type?' })).toBeVisible();
       await shot(page, 'energy');
+      expect(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'energy: the bar sits at the foot with no extra scroll').toBe(true);
+      await atStep(page, 1, 'reward', 'loss');
+      await expect(page.getByRole('heading', { name: 'Take a pair anyway' })).toBeVisible();
+      await shot(page, 'reward-consolation');
     });
 
     test('home, starter, route', async ({ page }) => {

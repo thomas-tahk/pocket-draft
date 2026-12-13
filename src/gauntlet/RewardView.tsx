@@ -2,12 +2,11 @@ import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { CardPreview, type HoverState } from '../components/CardPreview';
 import type { HoverPayload } from '../components/CardTile';
 import { EnergyIcon } from '../battle/energy';
-import type { EnergyType } from '../types/card';
+import { ZONE_TYPES } from '../game/energy';
 import { rewardOffers, rewardSeed, type GauntletData, type Offer } from './offers';
+import { zoneTag } from './offerTag';
 import { Face, Lives, type CardIndex } from './parts';
 import { applySwap, chooseEnergy, skipReward, type GauntletRun } from './run';
-
-const PICKABLE: EnergyType[] = ['Grass', 'Fire', 'Water', 'Lightning', 'Psychic', 'Fighting', 'Darkness', 'Metal', 'Dragon'];
 
 type Hover = (p: HoverPayload | null) => void;
 type Common = { run: GauntletRun; data: GauntletData; cards: CardIndex; onRun: (run: GauntletRun) => void };
@@ -43,27 +42,29 @@ function Offers({ run, offers, opponent, cards, onTake, onSkip }: OffersProps) {
   const title = useFocusHeading();
   const lost = run.results[run.results.length - 1]?.result === 'loss';
   return (
-    <main className="g-screen g-reward">
+    <main className="g-screen g-flow g-reward">
       <header className="screen-header screen-header-static">
         <h2 className="screen-title">{lost ? 'Consolation pick' : 'Reward'}</h2>
         <Lives left={run.lives} />
       </header>
       <div className="g-head">
         <h1 ref={title} tabIndex={-1}>{lost ? 'Take a pair anyway' : 'Pick a reward'}</h1>
-        <p>{lost ? 'You lost a life. Take one pair before you try again.' : 'Take one pair. Next you choose which cards leave your deck.'}</p>
+        <p>{lost ? 'You lost a life. Take one pair before you try again.' : 'Choose 1 of 3, then pick which cards leave. Your deck stays at 20.'}</p>
       </div>
       {offers.length === 0 && <p role="status" className="g-empty">No rewards are on offer. Skip to carry on.</p>}
       <ul className="g-offers">
-        {offers.map((o, i) => (
-          <li key={i}>
-            <button className="g-offer" aria-label={`Take ${nameOf(o, cards)}`} onClick={() => onTake(o)}>
-              <span className="g-offer-tag">{o.source === 'beaten' ? `from ${opponent}` : 'fits your Energy'}</span>
+        {offers.map((o, i) => {
+          const tag = o.source === 'beaten' ? `from ${opponent}` : zoneTag(o, cards, run.energy);
+          return (
+            <li key={i} className="g-offer">
+              {tag && <span className="g-offer-tag">{tag}</span>}
               <OfferFaces offer={o} cards={cards} onHover={setHover} />
               <span className="g-offer-name">{nameOf(o, cards)}</span>
-              <span className="g-tick">{o.cards.length} cards in</span>
-            </button>
-          </li>
-        ))}
+              <span className="g-offer-sub">{o.cards.length} cards join, {o.cards.length} leave your deck.</span>
+              <button className="btn-primary" aria-label={`Take ${nameOf(o, cards)}`} onClick={() => onTake(o)}>Take these {o.cards.length}</button>
+            </li>
+          );
+        })}
       </ul>
       <div className="g-cta"><button onClick={onSkip}>Skip reward</button></div>
       <CardPreview hover={hover} />
@@ -81,16 +82,19 @@ function Swap({ run, offer, cards, data, onBack, onRun }: Common & { offer: Offe
   const result = out.length === need ? applySwap(run, offer, out.map((i) => deck[i]), data) : null;
   const toggle = (i: number) => setOut((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : cur.length < need ? [...cur, i] : cur));
   return (
-    <main className="g-screen g-swap">
+    <main className="g-screen g-flow g-swap">
       <header className="screen-header screen-header-static">
         <h2 className="screen-title">Swap</h2>
         <Lives left={run.lives} />
       </header>
-      <div className="g-head">
-        <h1 ref={title} tabIndex={-1}>Choose cards to leave</h1>
-        <p>Taking <strong>{nameOf(offer, cards)}</strong>. Tap {need} cards to remove.</p>
+      <div className="g-head g-coming">
+        <OfferFaces offer={offer} cards={cards} onHover={setHover} />
+        <div>
+          <h1 ref={title} tabIndex={-1}>Choose cards to leave</h1>
+          <p>Coming in: <strong>{nameOf(offer, cards)}</strong>. Tap {need} cards to remove.</p>
+        </div>
       </div>
-      <p className="g-count" role="status">{out.length} of {need} chosen</p>
+      <p className="g-band" role="status"><span>Cards leaving</span><b>{out.length} of {need}</b></p>
       <ul className="g-deck" aria-label="Your deck">
         {deck.map((id, i) => {
           const card = cards.get(id);
@@ -107,9 +111,12 @@ function Swap({ run, offer, cards, data, onBack, onRun }: Common & { offer: Offe
         })}
       </ul>
       {result && !result.ok && <p role="alert" className="g-problem">{result.reason}.</p>}
-      <div className="g-cta">
-        <button onClick={onBack}>Back</button>
+      <div className="g-cta g-cta-stack">
         <button className="btn-primary" disabled={!result?.ok} onClick={() => result?.ok && onRun(result.run)}>Confirm swap</button>
+        <div className="g-cta-row">
+          <button onClick={onBack}>Back</button>
+          <button onClick={() => onRun(skipReward(run, data))}>Skip reward</button>
+        </div>
       </div>
       <CardPreview hover={hover} />
     </main>
@@ -118,28 +125,31 @@ function Swap({ run, offer, cards, data, onBack, onRun }: Common & { offer: Offe
 
 function Energy({ run, data, onRun }: Omit<Common, 'cards'>) {
   const title = useFocusHeading();
-  const kept = run.energy.join(' / ');
   return (
-    <main className="g-screen g-energy">
+    <main className="g-screen g-flow g-energy">
       <header className="screen-header screen-header-static">
         <h2 className="screen-title">Leader beaten</h2>
         <Lives left={run.lives} />
       </header>
       <div className="g-head">
         <h1 ref={title} tabIndex={-1}>Add a second Energy type?</h1>
-        <p>Your Energy Zone makes {kept}. Add one more type, or keep it as it is.</p>
+        <p className="g-have">
+          Your Energy Zone makes
+          {run.energy.map((t) => <span key={t} className="g-have-type"><EnergyIcon type={t} size={28} testId="g-have-icon" />{t}</span>)}
+          {'. Add one more type, or keep it as it is.'}
+        </p>
       </div>
       <ul className="g-types">
-        {PICKABLE.filter((t) => !run.energy.includes(t)).map((t) => (
+        {ZONE_TYPES.filter((t) => !run.energy.includes(t)).map((t) => (
           <li key={t}>
             <button className="g-type" aria-label={`Add ${t}`} onClick={() => onRun(chooseEnergy(run, t, data))}>
-              <EnergyIcon type={t} size={30} testId="g-type-icon" />
+              <EnergyIcon type={t} size={48} testId="g-type-icon" />
               <span>{t}</span>
             </button>
           </li>
         ))}
       </ul>
-      <div className="g-cta"><button className="btn-primary" onClick={() => onRun(chooseEnergy(run, null, data))}>Keep {kept} only</button></div>
+      <div className="g-cta"><button onClick={() => onRun(chooseEnergy(run, null, data))}>Keep {run.energy.join(' / ')} only</button></div>
     </main>
   );
 }

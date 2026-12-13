@@ -287,6 +287,7 @@ test('energy choice refuses a duplicate, Colorless, or a third type', () => {
   const r = skipReward(atReward(1, 2), D);
   assert.equal(chooseEnergy(r, 'Grass', D), r);
   assert.equal(chooseEnergy(r, 'Colorless', D), r);
+  assert.equal(chooseEnergy(r, 'Dragon', D), r); // not a choosable Energy Zone type: the engine refuses it
   const two = chooseEnergy(r, 'Fire', D);
   assert.equal(chooseEnergy(two, 'Water', D), two);
 });
