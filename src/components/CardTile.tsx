@@ -20,9 +20,21 @@ let lastTouchAt = -Infinity;
 // Whether the last input was the keyboard: focus that arrives from a key press (even one moved by the
 // app after a pick) shows the card preview; focus from a mouse or touch press does not.
 let keyboardMode = false;
+// The element whose focus put a keyboard preview up. While focus is still inside it, pointer events are ignored:
+// a resting mouse pointer gets a synthetic leave/enter when focus scrolls the page, and that must not replace or
+// hide the preview. When focus drops (a disabled button, the body) ownership ends by itself.
+let focusPreviewEl: HTMLElement | null = null;
+const keyboardOwnsPreview = () => keyboardMode && !!focusPreviewEl?.contains(document.activeElement);
 if (typeof document !== 'undefined') {
   document.addEventListener('keydown', () => (keyboardMode = true), true);
-  document.addEventListener('pointerdown', () => (keyboardMode = false), true);
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      keyboardMode = false;
+      focusPreviewEl = null;
+    },
+    true,
+  );
 }
 
 type Props = {
@@ -42,12 +54,14 @@ type Props = {
 // Escape hides it until focus moves to another card. Used by tiles and by FocusPreview cells.
 export function useFocusPreview(card: Card, onHover?: (p: HoverPayload | null) => void) {
   const shown = useRef(false);
+  const ownEl = useRef<HTMLElement | null>(null);
   const dismissed = useRef(false);
   const hoverRef = useRef(onHover);
   hoverRef.current = onHover;
   const hide = () => {
     if (shown.current) {
       shown.current = false;
+      if (focusPreviewEl === ownEl.current) focusPreviewEl = null;
       hoverRef.current?.(null);
     }
   };
@@ -58,6 +72,7 @@ export function useFocusPreview(card: Card, onHover?: (p: HoverPayload | null) =
     onFocus: (e: FocusEvent<HTMLElement>) => {
       if (!keyboardMode || dismissed.current || !hoverRef.current) return;
       const r = e.currentTarget.getBoundingClientRect();
+      ownEl.current = focusPreviewEl = e.currentTarget;
       shown.current = true;
       hoverRef.current({ card, position: { x: r.right - r.width / 3, y: r.top + r.height / 3 }, anchor: { top: r.top, bottom: r.bottom } });
     },
@@ -115,7 +130,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable 
 
   // Hover zoom is for a mouse; a tap on touch must not open it.
   const trackHover = (e: PointerEvent) => {
-    if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < TOUCH_QUIET_MS) return;
+    if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < TOUCH_QUIET_MS || keyboardOwnsPreview()) return;
     show({ card, position: { x: e.clientX, y: e.clientY } });
   };
 
@@ -164,7 +179,10 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable 
         onKeyDown: focus.onKeyDown,
         onPointerEnter: trackHover,
         onPointerMove: movePress,
-        onPointerLeave: (e: PointerEvent) => (e.pointerType === 'mouse' ? show(null) : endPress()),
+        onPointerLeave: (e: PointerEvent) => {
+          if (e.pointerType !== 'mouse') return endPress();
+          if (!keyboardOwnsPreview()) show(null);
+        },
         onPointerDown: startPress,
         onPointerUp: endPress,
         onPointerCancel: cancelPress,
