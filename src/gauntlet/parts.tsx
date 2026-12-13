@@ -2,7 +2,7 @@ import { useMemo, useRef, type ButtonHTMLAttributes } from 'react';
 import type { Card } from '../types/card';
 import { CardTile, useFocusPreview } from '../components/CardTile';
 import type { HoverPayload } from '../components/CardTile';
-import { LIVES } from './run';
+import { LIVES, ROUTE_SHAPE, isBigStop, stopName } from './run';
 
 const HOLD_MS = 350; // CardTile's long-press time
 const HEART = 'M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3-2 7-10 13z';
@@ -15,6 +15,25 @@ export function Lives({ left }: { left: number }) {
         <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className={i < left ? '' : 'lost'}><path d={HEART} /></svg>
       ))}
     </span>
+  );
+}
+
+export type StopState = 'beaten' | 'here' | 'locked' | 'lost';
+const STOP_MARK: Record<Exclude<StopState, 'locked'>, string> = { beaten: '✓', here: '★', lost: '✕' };
+
+// The route as a row of numbered stops. `said` is how each state is spoken to a screen reader.
+export function RouteLine({ label, states, said }: { label: string; states: StopState[]; said: Partial<Record<StopState, string>> }) {
+  return (
+    <ol className="g-line" aria-label={label}>
+      {states.map((state, i) => (
+        <li key={i} className={`g-stop ${state}`}>
+          <span className={`g-node${isBigStop(i) ? ' big' : ''}`} role="img" aria-label={`${stopName(i)}, ${said[state] ?? state}`}>
+            {state === 'locked' ? (ROUTE_SHAPE[i] === 'champion' ? '♛' : i + 1) : STOP_MARK[state]}
+          </span>
+          {stopName(i)}
+        </li>
+      ))}
+    </ol>
   );
 }
 

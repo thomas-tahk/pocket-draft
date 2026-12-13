@@ -24,7 +24,7 @@ test('a Draft leave-timeout during a Gauntlet battle leaves the Gauntlet game an
   await page.getByRole('button', { name: /^Start run with/ }).click();
   await page.getByRole('button', { name: /^Battle / }).click();
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  await expect.poll(async () => (await savedRun(page)).inProgress?.bot?.deck?.length ?? (await savedRun(page)).inProgress?.botDeck?.length).toBe(20);
+  await expect.poll(async () => (await savedRun(page)).inProgress?.bot?.deck?.length ?? (await savedRun(page)).inProgress?.bot?.deck?.length).toBe(20);
 
   await page.clock.fastForward(91_000);
   await page.waitForTimeout(2000);

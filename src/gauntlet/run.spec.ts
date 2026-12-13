@@ -7,6 +7,7 @@ import {
 import type { RunBattle } from '../stores/run';
 
 const D = FIXTURE_DATA;
+const opp = (r: GauntletRun) => (r.phase === 'fight' ? r.opponentId : null);
 const fresh = (seed = 1) => newGauntlet(seed, 'grass', D);
 const typeOf = (id: string) => FIXTURE_DECKS.opponents.find((o) => o.id === id)!.type;
 const tierOf = (id: string) => FIXTURE_DECKS.opponents.find((o) => o.id === id)!.tier;
@@ -124,7 +125,7 @@ test('only an offered opponent can be chosen', () => {
   assert.equal(chooseOpponent(r, 'champ-fire'), r);
   const chosen = chooseOpponent(r, r.options[1]);
   assert.equal(chosen.phase, 'fight');
-  assert.equal(chosen.opponentId, r.options[1]);
+  assert.equal(opp(chosen), r.options[1]);
   assert.equal(chooseOpponent(chosen, r.options[0]), chosen);
 });
 
@@ -134,7 +135,7 @@ test('new run: 3 lives, starter deck and energy, choosing the first opponent', (
   assert.equal(LIVES, 3);
   assert.equal(r.stop, 0);
   assert.equal(r.phase, 'choose');
-  assert.equal(r.status, 'active');
+  assert.notEqual(r.phase, 'over');
   assert.equal(Object.values(r.deck).reduce((a, b) => a + b, 0), 20);
   assert.deepEqual(r.energy, ['Grass']);
 });
@@ -152,7 +153,7 @@ test('win goes to the reward, then on to choosing the next opponent', () => {
   r = skipReward(r, D);
   assert.equal(r.phase, 'choose');
   assert.equal(r.options.length, 2);
-  assert.equal(r.opponentId, null);
+  assert.equal(opp(r), null);
 });
 
 test('loss costs a life, then a consolation reward, then the same opponent again', () => {
@@ -161,10 +162,10 @@ test('loss costs a life, then a consolation reward, then the same opponent again
   assert.equal(r.lives, 2);
   assert.equal(r.stop, 0);
   assert.equal(r.phase, 'reward');
-  assert.equal(r.status, 'active');
+  assert.notEqual(r.phase, 'over');
   r = skipReward(r, D);
   assert.equal(r.phase, 'fight');
-  assert.equal(r.opponentId, start.opponentId);
+  assert.equal(opp(r), opp(start));
   assert.equal(r.stop, 0);
 });
 
@@ -173,7 +174,7 @@ test('tie replays the same opponent at no cost, no reward', () => {
   const r = recordResult(start, 'tie');
   assert.equal(r.lives, 3);
   assert.equal(r.phase, 'fight');
-  assert.equal(r.opponentId, start.opponentId);
+  assert.equal(opp(r), opp(start));
   assert.equal(r.results[0].result, 'tie');
 });
 
@@ -182,14 +183,14 @@ test('0 lives = run lost, no consolation, nothing more is recorded', () => {
   for (let i = 0; i < 2; i++) r = skipReward(recordResult(r, 'loss'), D);
   r = recordResult(r, 'loss');
   assert.equal(r.lives, 0);
-  assert.equal(r.status, 'lost');
+  assert.equal(r.phase === 'over' && r.outcome, 'lost');
   assert.equal(r.phase, 'over');
   assert.equal(recordResult(r, 'win'), r);
 });
 
 test('beating the Champion wins the run', () => {
   const r = recordResult(atFight(reachStop(5)), 'win');
-  assert.equal(r.status, 'won');
+  assert.equal(r.phase === 'over' && r.outcome, 'won');
   assert.equal(r.phase, 'over');
 });
 
@@ -207,6 +208,6 @@ test('the same battle recorded twice counts once', () => {
 
 test('quit ends an active run', () => {
   const r = quitGauntlet(fresh());
-  assert.equal(r.status, 'quit');
+  assert.equal(r.phase === 'over' && r.outcome, 'quit');
   assert.equal(r.phase, 'over');
 });

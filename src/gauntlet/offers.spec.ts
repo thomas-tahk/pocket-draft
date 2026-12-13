@@ -7,6 +7,7 @@ import {
 import { rewardOffers, rewardSeed, type Offer } from './offers';
 import { tierOf } from '../draft/tiers';
 
+const opp = (r: GauntletRun) => (r.phase === 'fight' ? r.opponentId : null);
 const D = FIXTURE_DATA;
 const byId = new Map(ALL_CARDS.map((c) => [c.id, c]));
 const nameOf = (id: string) => byId.get(id)!.name;
@@ -205,7 +206,7 @@ test('a consolation swap goes back to the same opponent, with the new deck', () 
   assert.ok(out.ok);
   if (!out.ok) return;
   assert.equal(out.run.phase, 'fight');
-  assert.equal(out.run.opponentId, r.opponentId);
+  assert.equal(opp(out.run), r.results[r.results.length - 1].opponentId);
   assert.equal(out.run.lives, 2);
 });
 

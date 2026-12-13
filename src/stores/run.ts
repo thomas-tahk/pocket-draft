@@ -1,3 +1,4 @@
+import type { PinnedBot } from '../game/store';
 import type { Move } from '../game/types';
 
 // docs/rules.md §4: a run ends at 5 wins or 2 losses.
@@ -30,13 +31,12 @@ export type LogStep = Move | BotStep;
 
 // The battle being played right now, saved so a reload or a closed tab can resume it.
 // The bot's deck comes from the seed and is only revealed at game over, unless the battle pinned one
-// (botDeck, with botEnergy): then it is kept here so a resume rebuilds that opponent.
+// (bot): then it is kept here so a resume rebuilds that opponent.
 export type InProgressBattle = {
   seed: number;
   yourDeck: string[];
   energy?: string[];
-  botDeck?: string[];
-  botEnergy?: string[];
+  bot?: PinnedBot;
   log: LogStep[];
   leftAt: string | null; // ISO time the player left to the run screen; null while playing
   closedAt?: string | null; // ISO time the page was hidden or closed mid-battle, without Leave battle

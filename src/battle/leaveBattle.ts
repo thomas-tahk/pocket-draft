@@ -10,7 +10,7 @@ import { applySteps, inQueue } from './replayViews';
 const never = new AbortController().signal;
 
 // What starts the saved game: a pinned opponent comes along, otherwise the seed picks it.
-const startOf = (s: InProgressBattle) => ({ you: s.yourDeck, seed: s.seed, energy: s.energy, bot: s.botDeck, botEnergy: s.botEnergy });
+const startOf = (s: InProgressBattle) => ({ you: s.yourDeck, seed: s.seed, energy: s.energy, bot: s.bot });
 
 // The battle as the player left it: the view after the last logged step.
 export async function resumeView(saved: InProgressBattle): Promise<GameView> {
@@ -37,10 +37,10 @@ export async function timedOutBattle(saved: InProgressBattle, now: Date, unclaim
     const views = await inQueue(() => (unclaimed() && !otherGameIsLive(saved) ? applySteps(startOf(saved), log, never) : Promise.resolve(null)));
     if (!views) return null;
     const { record } = views[views.length - 1];
-    return { result: 'loss', seed: record.seed, yourDeck: record.you, botDeck: record.bot, energy: saved.energy, botEnergy: saved.botEnergy, actions: record.actions, endedAt: now.toISOString() };
+    return { result: 'loss', seed: record.seed, yourDeck: record.you, botDeck: record.bot, energy: saved.energy, botEnergy: saved.bot?.energy, actions: record.actions, endedAt: now.toISOString() };
   } catch {
     if (!unclaimed()) return null;
     // The engine could not rebuild it: the loss still counts; its replay will say it no longer matches.
-    return { result: 'loss', seed: saved.seed, yourDeck: saved.yourDeck, botDeck: saved.botDeck ?? [], energy: saved.energy, botEnergy: saved.botEnergy, actions: [], endedAt: now.toISOString() };
+    return { result: 'loss', seed: saved.seed, yourDeck: saved.yourDeck, botDeck: saved.bot?.deck ?? [], energy: saved.energy, botEnergy: saved.bot?.energy, actions: [], endedAt: now.toISOString() };
   }
 }

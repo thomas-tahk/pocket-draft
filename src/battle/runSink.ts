@@ -6,8 +6,5 @@ export type RunSink = {
   recordBattle: (battle: RunBattle) => void;
   saveInProgress: (battle: InProgressBattle | undefined) => void;
   readInProgress: () => InProgressBattle | undefined; // now, for effects and handlers
-  useInProgress: () => InProgressBattle | undefined; // subscribed, for rendering
-  useBattles: () => RunBattle[]; // finished battles, in order: what replay reads
   useRunOpen: () => boolean; // false once the run has ended: the end screen then offers no rematch
-  leaveTimesOut: boolean; // a left or closed battle is lost after LEAVE_GRACE_MS
 };
