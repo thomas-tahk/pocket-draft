@@ -33,7 +33,7 @@
   --t-hover: var(--hover-panel);
   background: var(--panel);
   color: var(--ink);
-  border: 3px solid var(--rule);
+  border: 3px solid var(--ink);
   border-radius: 14px;
   text-transform: none;
   letter-spacing: 0;
@@ -140,7 +140,7 @@
   .look .g-opt-name { font-size: 26px; }
   .look .g-route { display: grid; grid-template-columns: 400px minmax(0, 1fr); column-gap: 30px; align-content: start; }
   .look .g-route > :is(.screen-header, .g-line, .g-head, .g-cta) { grid-column: 1 / 3; }
-  .look .g-route .g-opps { grid-column: 1; grid-row: 4; }
+  .look .g-route .g-opps { grid-column: 1; grid-row: 4; align-self: start; align-items: start; }
   .look .g-route .g-list-slot { grid-column: 2; grid-row: 4; }
   .look .g-route .g-list { margin-top: var(--space-4); }
   .look .g-line { --n: 48px; }
@@ -149,3 +149,10 @@
   .look .g-cta { justify-content: flex-end; }
   .look .g-cta .btn-primary { flex: 0 0 auto; padding: 0 44px; }
 }
+
+/* ---------- Home: the Gauntlet panel's hearts and six stops ---------- */
+.look .home-gauntlet-meta { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); flex-wrap: wrap; }
+.look .home-gauntlet .g-lives svg { width: 24px; height: 24px; }
+.look .home-pips { display: flex; align-items: center; gap: 6px; }
+.look .home-pips i { width: 14px; height: 14px; border-radius: 50%; border: 2.5px solid var(--ink); background: var(--gold); }
+.look .home-pips i.big { border-radius: 4px; width: 18px; height: 18px; }

@@ -1,5 +1,6 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { playBattleToEnd, setUp, state } from './helpers/play';
+import { deriveSeed } from '../src/gauntlet/rng';
 
 // #151: the Gauntlet screens, as a player hits them. Home -> pick a starter -> scout both opponents ->
 // fight 1 (won against a pinned easy opponent) -> fight 2 (lost, replayed with one life fewer) ->
@@ -11,6 +12,9 @@ const EASY_ENERGY = ['Water'];
 type Pin = { botDeck: string[]; botEnergy: string[]; seed: number };
 const saved = (page: Page) => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).state.run, KEY);
 const apiState = (page: Page) => page.evaluate(async () => (await fetch('/api/state')).json());
+// The helpers read the game through `api.get`. Here that goes through the page's own fetch, so the same
+// check reads the Go server or, with VITE_WASM=1, the engine running in the page.
+const pageApi = (page: Page) => ({ get: async (path: string) => ({ json: () => page.evaluate(async (p) => (await fetch(p)).json(), path) }) }) as unknown as APIRequestContext;
 
 // The test hook: after Battle was pressed, swap the saved battle's opponent for a deck with one 30 HP
 // Basic and 19 Trainers, so a plain play loop wins quickly. The reload resumes the game with that pin.
@@ -54,7 +58,7 @@ async function pickStarter(page: Page) {
   const rows = shownList(page).locator('.g-rows li');
   expect(await rows.count()).toBeGreaterThan(5);
   expect(await shownList(page).locator('[data-zoom]').count()).toBe(await rows.count());
-  await page.getByRole('button', { name: /^Start with Grass Starter/ }).click();
+  await page.getByRole('button', { name: /^Start run with Grass Starter/ }).click();
   await expect(page.getByRole('heading', { name: 'Fight 1 of 6' })).toBeVisible();
 }
 
@@ -75,8 +79,9 @@ async function scoutBoth(page: Page) {
   return names;
 }
 
-test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer, reload mid-battle and resume', async ({ page, request }) => {
+test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer, reload mid-battle and resume', async ({ page }) => {
   test.setTimeout(240_000);
+  const request = pageApi(page);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await startGauntlet(page);
@@ -89,6 +94,9 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   await expect(page.getByTestId('battle-board')).toBeVisible();
   await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
   const pinned: Pin = (await saved(page)).inProgress;
+  const runSeed: number = (await saved(page)).seed;
+  // The battle starts from the seed the run chose for it, not a random one.
+  expect(pinned.seed).toBe(deriveSeed(runSeed, 1000));
   expect((await saved(page)).inProgress.opponentId).toBeTruthy();
   await expect.poll(async () => (await apiState(page)).players[1].energyTypes).toEqual(pinned.botEnergy);
 
@@ -107,6 +115,9 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   await opponentButtons(page).nth(1).click();
   await page.getByRole('button', { name: `Battle ${second}` }).click();
   await expect(page.getByTestId('battle-board')).toBeVisible();
+  await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
+  const firstTry: { seed: number; opponentId: string } = (await saved(page)).inProgress;
+  expect(firstTry.seed).toBe(deriveSeed(runSeed, 1001));
 
   // Fight 2: concede. One life fewer, the same opponent, a new game.
   await page.getByTestId('menu').click();
@@ -125,6 +136,9 @@ test('a Gauntlet run: win fight 1, lose fight 2 and replay it with a life fewer,
   await expect(page.getByTestId('battle-board')).toBeVisible();
   await expect.poll(async () => (await saved(page)).inProgress?.botDeck?.length).toBe(20);
   const replayPin: Pin = (await saved(page)).inProgress;
+  expect(replayPin.seed).toBe(deriveSeed(runSeed, 1002));
+  expect(replayPin.seed).not.toBe(firstTry.seed);
+  expect((await saved(page)).inProgress.opponentId).toBe(firstTry.opponentId);
   await setUp({ page, api: request, shot: async () => {} });
   const before = await state(request);
   expect(before.actions.length).toBeGreaterThan(0);

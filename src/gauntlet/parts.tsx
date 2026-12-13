@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import type { Card } from '../types/card';
 import { CardTile } from '../components/CardTile';
 import type { HoverPayload } from '../components/CardTile';
 import { LIVES } from './run';
 
+const HOLD_MS = 350; // CardTile's long-press time
 const HEART = 'M12 21C4 15 2 11 2 8a5 5 0 0 1 10-1 5 5 0 0 1 10 1c0 3-2 7-10 13z';
 
 // The lives left, as hearts: filled gold = kept, outline = lost.
@@ -24,8 +25,10 @@ const subtitle = (c: Card) => (c.cardType === 'Trainer' ? (c.trainerKind ?? 'Tra
 
 // A card face the player can hold to zoom (data-zoom, plus CardTile's own long-press and hover preview).
 export function Face({ card, onHover }: { card: Card; onHover: (p: HoverPayload | null) => void }) {
+  // A hold that opened the zoom ends in a click that would also pick the button this face sits in.
+  const downAt = useRef(0);
   return (
-    <span className="g-face" data-zoom={card.id}>
+    <span className="g-face" data-zoom={card.id} onPointerDownCapture={() => { downAt.current = Date.now(); }} onClick={(e) => { if (Date.now() - downAt.current >= HOLD_MS) e.stopPropagation(); }}>
       <CardTile card={card} size="sm" onHover={onHover} />
     </span>
   );

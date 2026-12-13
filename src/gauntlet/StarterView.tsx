@@ -36,7 +36,7 @@ export function StarterView({ starters, cards, onStart, onHome }: Props) {
       {chosen && <DeckList id="g-starter-list" title={`${chosen.name} list`} ids={chosen.cards} cards={cards} onHover={setHover} />}
       <div className="g-cta">
         <button onClick={onHome}>Home</button>
-        <button className="btn-primary" disabled={!chosen} onClick={() => chosen && onStart(chosen.id)}>{chosen ? `Start with ${chosen.name}` : 'Pick a starter'}</button>
+        <button className="btn-primary" disabled={!chosen} aria-label={chosen ? `Start run with ${chosen.name}` : undefined} onClick={() => chosen && onStart(chosen.id)}>{chosen ? 'Start run' : 'Pick a starter'}</button>
       </div>
       <CardPreview hover={hover} />
     </main>

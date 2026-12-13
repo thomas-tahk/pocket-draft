@@ -12,13 +12,13 @@ import { indexCards } from './parts';
 
 // What the battle screen is given, made once per battle so its props stay the same across renders
 // (a new object each render would restart the game).
-type Launch = { deck: string[]; energy: string[] | undefined; bot: PinnedBot; resume?: InProgressBattle };
+type Launch = { deck: string[]; energy: string[] | undefined; bot: PinnedBot; seed: number; resume?: InProgressBattle };
 
 const freshSeed = () => Math.floor(Math.random() * Number.MAX_SAFE_INTEGER);
 const setRun = (run: GauntletRun | null) => gauntletStore.getState().setRun(run);
 
 function launchOf(saved: InProgressBattle, resume: boolean): Launch {
-  return { deck: saved.yourDeck, energy: saved.energy, bot: { deck: saved.botDeck ?? [], energy: saved.botEnergy }, ...(resume ? { resume: saved } : {}) };
+  return { deck: saved.yourDeck, energy: saved.energy, bot: { deck: saved.botDeck ?? [], energy: saved.botEnergy }, seed: saved.seed, ...(resume ? { resume: saved } : {}) };
 }
 
 // A battle still being played when the page loaded (not left on purpose) goes straight back to it.
@@ -54,7 +54,7 @@ export function GauntletFlow({ pool, wrap, onHome }: { pool: CardPool; wrap: (na
   }, [launch, run, data]);
 
   if (launch) {
-    return wrap('battle', <BattleScreen deck={launch.deck} energy={launch.energy} bot={launch.bot} resume={launch.resume} sink={gauntletSink} onExit={() => setLaunch(null)} />);
+    return wrap('battle', <BattleScreen deck={launch.deck} energy={launch.energy} bot={launch.bot} seed={launch.seed} resume={launch.resume} sink={gauntletSink} onExit={() => setLaunch(null)} />);
   }
   if (!run || run.status !== 'active') {
     if (run && run.phase === 'over') return wrap('gauntlet-over', <RunOver run={run} onHome={onHome} />);

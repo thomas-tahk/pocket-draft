@@ -19,8 +19,10 @@ export const gauntletSink: RunSink = {
   saveInProgress: (battle: InProgressBattle | undefined) => {
     const run = getRun();
     if (!run) return;
-    if (battle) setRun(updateBattle(run, battle));
-    else setRun({ ...run, inProgress: undefined });
+    if (!battle) return setRun({ ...run, inProgress: undefined });
+    if (run.inProgress) return setRun(updateBattle(run, battle));
+    // "Start over" after a failed resume cleared the save: a battle saved during a fight is the same fight, pinned again.
+    if (run.phase === 'fight' && run.opponentId && battle.botDeck) setRun({ ...run, inProgress: { ...battle, opponentId: run.opponentId, botDeck: battle.botDeck, botEnergy: battle.botEnergy ?? [] } });
   },
   readInProgress: () => getRun()?.inProgress,
   useInProgress: () => useStore(gauntletStore, (s) => s.run?.inProgress),

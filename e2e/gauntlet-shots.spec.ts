@@ -21,6 +21,7 @@ test.skip(!process.env.PD_SHOTS, 'screenshots are written only when PD_SHOTS=1')
 for (const vp of [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },
+  { name: 'phone375', width: 375, height: 812 },
 ]) for (const theme of ['light', 'dark'] as const) {
   test.describe(`gauntlet screens at ${vp.width}x${vp.height}, ${theme}`, () => {
     test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1, colorScheme: theme });
@@ -32,6 +33,7 @@ for (const vp of [
           return !(r.bottom > 0 && r.top < innerHeight) || (i.complete && i.naturalWidth > 0);
         }),
       );
+      await page.mouse.move(0, 0); // no hover left on a button
       await page.waitForTimeout(250);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), `${name}: horizontal scroll`).toBe(true);
       mkdirSync(`${OUT}/${theme}`, { recursive: true });
@@ -42,13 +44,25 @@ for (const vp of [
       await page.route(IMAGE_HOST, (route) => route.fulfill({ status: 200, contentType: 'image/svg+xml', body: PLACEHOLDER }));
       await page.goto('/');
       await expect(page.getByRole('button', { name: 'Start Gauntlet' })).toBeVisible();
-      await shot(page, 'home');
+      const narrow = vp.name === 'phone375';
+      if (!narrow) await shot(page, 'home');
       await page.getByRole('button', { name: 'Start Gauntlet' }).click();
       await page.getByRole('button', { name: /Grass Starter/ }).click();
-      await shot(page, 'starter');
-      await page.getByRole('button', { name: /^Start with/ }).click();
+      if (!narrow) await shot(page, 'starter');
+      await page.getByRole('button', { name: /^Start run/ }).click();
       await expect(page.getByRole('heading', { name: 'Fight 1 of 6' })).toBeVisible();
       await shot(page, 'route');
+      if (narrow) return;
+      // One life gone, as after a loss.
+      await page.evaluate(() => {
+        const all = JSON.parse(localStorage.getItem('pocket-draft-gauntlet')!);
+        all.state.run.lives = 2;
+        localStorage.setItem('pocket-draft-gauntlet', JSON.stringify(all));
+      });
+      await page.reload();
+      await page.getByRole('button', { name: 'Continue Gauntlet' }).click();
+      await expect(page.getByRole('img', { name: '2 of 3 lives left' })).toBeVisible();
+      await shot(page, 'route-life-lost');
     });
   });
 }

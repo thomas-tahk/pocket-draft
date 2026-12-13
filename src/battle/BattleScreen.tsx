@@ -14,9 +14,9 @@ import './battle.css';
 // Pocket-style board, with End Turn, Concede and the end screen (1.27). Given a
 // drafted deck (1.31) it starts a game with it; Rematch reuses that deck.
 // `bot` pins the opponent; `sink` is the run the battle belongs to (Draft unless a run says otherwise).
-type Props = { deck?: string[]; energy?: string[]; bot?: PinnedBot; sink?: RunSink; onExit?: () => void; practice?: boolean; resume?: InProgressBattle };
+type Props = { deck?: string[]; energy?: string[]; bot?: PinnedBot; seed?: number; sink?: RunSink; onExit?: () => void; practice?: boolean; resume?: InProgressBattle };
 
-export function BattleScreen({ deck, energy, bot, sink = draftSink, onExit, practice, resume }: Props) {
+export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit, practice, resume }: Props) {
   const { view, status, error, log, init, startGame, resumeGame, idle, dispatch, runBot, botStuck, restart } = useGameStore();
   const setInProgress = sink.saveInProgress;
   const [confirm, setConfirm] = useState<Confirm | null>(null);
@@ -30,9 +30,9 @@ export function BattleScreen({ deck, energy, bot, sink = draftSink, onExit, prac
       const hidden = document.visibilityState === 'hidden';
       if (now && now.seed === resume.seed && (now.leftAt || (now.closedAt && !hidden))) setInProgress({ ...now, leftAt: null, closedAt: hidden ? now.closedAt ?? new Date().toISOString() : null });
       void resumeGame(resume);
-    } else if (deck) void startGame(deck, { energy, bot });
+    } else if (deck) void startGame(deck, { seed, energy, bot });
     else void init();
-  }, [deck, energy, bot, resume, sink, setInProgress, init, startGame, resumeGame]);
+  }, [deck, energy, bot, seed, resume, sink, setInProgress, init, startGame, resumeGame]);
 
   // A run's battle is saved as it is played, so a reload or a closed tab can pick it up again.
   useEffect(() => {

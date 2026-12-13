@@ -91,7 +91,7 @@ export function RouteView({ run, decks, cards, onBattle, onResume, onHome }: Pro
       ))}
       <div className="g-cta">
         <button onClick={onHome}>Home</button>
-        {current && <button className="btn-primary" onClick={() => (resuming ? onResume() : onBattle(current.id))}>{verb} {current.name}</button>}
+        {current && <button className="btn-primary" aria-label={`${verb} ${current.name}`} onClick={() => (resuming ? onResume() : onBattle(current.id))}>{verb}</button>}
       </div>
       <CardPreview hover={hover} />
     </main>

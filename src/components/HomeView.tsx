@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { HISTORY_CAP } from '../stores/draftStore';
 import { onEscape, useDialog } from './useDialog';
 import { ThemeToggle } from './ThemeToggle';
+import { Lives } from '../gauntlet/parts';
+import { LIVES, ROUTE_SHAPE } from '../gauntlet/run';
 
 type Props = {
   cardCount: number;
@@ -36,7 +38,13 @@ function GauntletPanel(p: Props) {
       <img className="home-draft-art" src={GAUNTLET_ART} alt="" width={64} height={90} />
       <div>
         <h2 id="home-gauntlet-title">Gauntlet</h2>
-        <p className="home-note">Beat 6 trainers with a plain 20-card deck and 3 lives. Scout 2 opponents at every stop, then swap in cards as you win.</p>
+        <p className="home-note">Beat 6 trainers with a plain 20-card deck. Scout 2 opponents at every stop.</p>
+        <div className="home-gauntlet-meta">
+          <Lives left={LIVES} />
+          <span className="home-pips" role="img" aria-label={`${ROUTE_SHAPE.length} stops`}>
+            {ROUTE_SHAPE.map((tier, i) => <i key={i} className={tier === 'leader' || tier === 'champion' ? 'big' : ''} />)}
+          </span>
+        </div>
       </div>
       <div className="home-actions">
         <button className="btn-primary home-primary" onClick={p.onGauntlet}>{p.hasGauntletRun ? 'Continue Gauntlet' : 'Start Gauntlet'}</button>
