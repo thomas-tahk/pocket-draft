@@ -34,7 +34,7 @@ export function ReplayView({ battle, onExit }: { battle: RunBattle; onExit: () =
     return () => clearTimeout(t);
   }, [playing, step, last]);
 
-  if (failed) return <div className="bt-root"><div className="rp-msg" role="alert" data-testid="replay-error">This replay no longer matches its battle. <button className="rp-btn" data-testid="replay-exit" onClick={onExit}>Exit</button></div></div>;
+  if (failed) return <div className="bt-root"><div className="rp-msg" role="alert" data-testid="replay-error">This replay no longer matches its battle. <button className="rp-btn rp-quiet" data-testid="replay-exit" onClick={onExit}>Exit</button></div></div>;
   if (!views) return <div className="bt-root"><div className="rp-msg" role="status">Loading replay…</div></div>;
 
   const view = views[step];
@@ -48,7 +48,7 @@ export function ReplayView({ battle, onExit }: { battle: RunBattle; onExit: () =
           <span className="rp-count" data-testid="replay-step" aria-live="polite">Step {step} / {last}</span>
         </div>
         <div className="rp-bar" role="group" aria-label="Replay controls">
-          <button className="rp-btn" data-testid="replay-exit" onClick={onExit}>Exit</button>
+          <button className="rp-btn rp-quiet" data-testid="replay-exit" onClick={onExit}>Exit</button>
           <button className="rp-btn" data-testid="replay-back" disabled={step === 0} onClick={() => go(step - 1)} aria-label="Back one step">◀</button>
           <button className="rp-btn" data-testid="replay-play" onClick={toggle} aria-label={playing ? 'Pause' : 'Play'}>{playing ? '❚❚' : '▶'}</button>
           <button className="rp-btn" data-testid="replay-forward" disabled={step === last} onClick={() => go(step + 1)} aria-label="Forward one step">▶▶</button>

@@ -1,4 +1,5 @@
-/* Base look. Every value comes from the tokens in tokens.css. */
+/* Base look. Every value comes from the tokens in tokens.css. The Playmat menu skin (buttons, panels,
+   headings, inputs) is in look.css under `.look`; what is left here is plain and shared with the battle board. */
 
 :root {
   font-family: var(--font-ui);
@@ -15,8 +16,9 @@
 body {
   margin: 0;
   min-height: 100vh;
-  background: var(--color-bg) var(--gradient-page) no-repeat;
-  color: var(--color-text);
+  background: var(--page-bg);
+  background-color: var(--page-solid);
+  color: var(--on-page);
 }
 
 h1, h2, h3 {
@@ -31,8 +33,7 @@ h1, h2, h3 {
 .muted-xs { color: var(--color-text-muted); font-size: var(--fs-xs); }
 .section-title { font-size: var(--fs-md); color: var(--color-text-muted); margin: 0 0 var(--space-2); }
 
-/* Buttons: white pill with a coloured border (secondary); .btn-primary and the
-   run/home primaries are the filled teal pill; .btn-danger is the filled red one. */
+/* Plain buttons (the battle board's own are .bt-btn). Menu buttons are restyled in look.css. */
 button {
   font: inherit;
   font-size: var(--fs-md);
@@ -62,64 +63,6 @@ button:disabled {
   cursor: not-allowed;
 }
 
-.btn-primary,
-.run-btn-primary,
-.home-primary {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
-  color: var(--color-on-primary);
-}
-.btn-primary:hover:not(:disabled),
-.run-btn-primary:hover:not(:disabled),
-.home-primary:hover:not(:disabled) {
-  background: var(--color-primary-hover);
-}
-.btn-primary:active:not(:disabled),
-.run-btn-primary:active:not(:disabled),
-.home-primary:active:not(:disabled) {
-  background: var(--color-navy-deep);
-}
-
-.btn-danger,
-.run-btn-danger {
-  background: var(--color-danger);
-  border-color: var(--color-danger);
-  color: var(--color-on-primary);
-}
-.btn-danger:hover:not(:disabled),
-.run-btn-danger:hover:not(:disabled) {
-  background: var(--color-danger-strong);
-}
-
-/* A secondary action that should not compete with its neighbours (History's Delete). */
-.btn-quiet {
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-regular);
-  border-color: var(--color-border-strong);
-  color: var(--color-text-muted);
-}
-
-/* The - and + beside a card. */
-.btn-step {
-  padding: 0;
-  font-size: var(--fs-lg);
-  line-height: 1;
-}
-
-input[type='number'],
-textarea {
-  font: inherit;
-  font-size: var(--fs-sm);
-  padding: var(--space-2);
-  min-height: var(--tap-min);
-  box-sizing: border-box;
-  border-radius: var(--radius-sm);
-  border: 2px solid var(--color-border-strong);
-  background: var(--color-surface);
-  color: var(--color-text);
-}
-textarea { min-height: 0; }
-
 /* Keyboard focus: one visible ring everywhere. */
 button:focus-visible,
 a:focus-visible,
@@ -134,15 +77,6 @@ textarea:focus,
 input:focus {
   outline: 2px solid var(--color-focus);
   outline-offset: 1px;
-}
-
-/* Panels: white, rounded, softly shadowed. */
-.panel {
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
-  padding: var(--space-4);
 }
 
 /* Screen change (App.tsx): a short fade, opacity only. Reduced motion removes it. */

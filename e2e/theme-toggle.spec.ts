@@ -3,12 +3,12 @@ import { test, expect, type Page } from '@playwright/test';
 // #131: dark is an option, never forced. Auto follows the phone (prefers-color-scheme); the toggle on
 // Home (Auto / Light / Dark) overrides it via data-theme on <html> and survives a reload.
 
-const LIGHT_PAGE = '#0b63c9';
-const DARK_PAGE = '#140b3d';
+const LIGHT_PAGE = '#ecd9a6'; // parchment table
+const DARK_PAGE = '#430819'; // oxblood felt
 
 // The page colour token the blended look is drawn with right now.
 const pageColour = (page: Page) =>
-  page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--look-page').trim());
+  page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page-solid').trim());
 const themeAttr = (page: Page) => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
 const option = (page: Page, name: 'Auto' | 'Light' | 'Dark') =>
   page.getByRole('group', { name: 'Theme' }).getByRole('button', { name, exact: true });
@@ -29,7 +29,7 @@ test('Auto follows the emulated colour scheme', async ({ page }) => {
   await expect.poll(() => pageColour(page)).toBe(DARK_PAGE);
   // Dark body: near-black background, light text (the same check as pocket-look's dark test).
   const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bodyBg).toBe('rgb(20, 11, 61)');
+  expect(bodyBg).toBe('rgb(67, 8, 25)');
 });
 
 test('the toggle overrides the phone setting and survives a reload', async ({ page }) => {
@@ -97,9 +97,11 @@ test('a saved choice is set by index.html before any app script runs', async ({ 
 
 test('the holo sheen is off under reduced motion', async ({ page }) => {
   const sheen = () =>
-    page.evaluate(() => getComputedStyle(document.querySelector('.home-primary')!, '::after').display);
+    page.evaluate(() => getComputedStyle(document.querySelector('.tile-lg, .tile-sm')!, '::after').display);
   await page.emulateMedia({ reducedMotion: 'no-preference' }); // the suite runs reduced by default
   await home(page);
+  await page.getByRole('button', { name: 'Start draft' }).click();
+  await expect(page.locator('.tile-lg, .tile-sm').first()).toBeVisible();
   expect(await sheen()).not.toBe('none');
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(sheen).toBe('none');

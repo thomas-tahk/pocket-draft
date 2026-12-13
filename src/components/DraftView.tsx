@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AbandonDraft } from './AbandonDraft';
+import { EmptySlots } from './EmptySlots';
 import { TypeTally } from '../battle/energy';
 import type { Card, EnergyType } from '../types/card';
 import { TOTAL_PACKS } from '../stores/draftStore';
@@ -63,13 +64,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
           <div className="screen-header-actions">
             <div className="muted">
               Pack {packIndex + 1} / {TOTAL_PACKS}
-              {sortedTally.length > 0 && (
-                <span style={{ marginLeft: 16 }}>
-                  <TypeTally entries={sortedTally} />
-                </span>
-              )}
             </div>
-            <AbandonDraft loses="all picks so far" onAbandon={onCancel} />
           </div>
           {/* The same count as "Pack n / 20", drawn as segments; filled up to the pack on screen. */}
           <div className="pack-progress" aria-hidden="true">
@@ -79,9 +74,13 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
           </div>
         </header>
 
+        <div className="screen-toolbar">
+          <span className="muted-sm">{sortedTally.length > 0 && <TypeTally entries={sortedTally} />}</span>
+          <AbandonDraft loses="all picks so far" onAbandon={onCancel} />
+        </div>
+
         <section
           ref={packRef}
-          style={{ marginTop: 16 }}
           onPointerDownCapture={(e) => (lastInput.current = e.pointerType)}
           onKeyDownCapture={() => (lastInput.current = 'key')}
         >
@@ -94,11 +93,18 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
         <h2 id="drafted-title" className="aside-title">
           Drafted ({picks.length})
         </h2>
-        <div className="tile-grid-sm" role="group" aria-labelledby="drafted-title">
-          {picks.map((c, i) => (
-            <CardTile key={`${c.id}-${i}`} card={c} size="sm" onHover={handleHover} />
-          ))}
-        </div>
+        {picks.length === 0 ? (
+          <>
+            <p className="muted-xs">No cards yet.</p>
+            <EmptySlots />
+          </>
+        ) : (
+          <div className="tile-grid-sm" role="group" aria-labelledby="drafted-title">
+            {picks.map((c, i) => (
+              <CardTile key={`${c.id}-${i}`} card={c} size="sm" onHover={handleHover} />
+            ))}
+          </div>
+        )}
       </aside>
 
       <CardPreview hover={hover} dock />
