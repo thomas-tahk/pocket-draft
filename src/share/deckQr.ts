@@ -6,7 +6,7 @@
 // Format reverse-engineered by github.com/Nirostar/ptcgp-deck-qr (MIT); our own encoder.
 // A card's number comes from public/data/deck-nrs.json (scripts/build-deck-nrs.mjs).
 
-import type { Card } from '../types/card';
+import type { RawCard } from '../types/card';
 
 export const TRAINER_OFFSET = 1_000_000;
 export type DeckNrs = Record<string, number>; // card id -> deck-share number
@@ -64,7 +64,7 @@ export function deckQrPayload(deck: Record<string, number>, nrs: DeckNrs, energy
 }
 
 // Limitless text list: "2 Frigibax B2a 34" lines, a blank line, then "Energy: Water".
-export function deckList(deck: Record<string, number>, cards: Map<string, Card>, energy: string[]): string {
+export function deckList(deck: Record<string, number>, cards: Map<string, RawCard>, energy: string[]): string {
   const lines = Object.entries(deck)
     .filter(([id, n]) => n > 0 && cards.has(id))
     .map(([id, n]) => {
