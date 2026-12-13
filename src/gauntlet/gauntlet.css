@@ -170,3 +170,28 @@
 .look .home-draft { border-width: 2px; padding: var(--space-3); }
 .look .home-draft h2 { font-size: 22px; }
 .look .home-draft .home-actions button { min-height: var(--tap-min); font-size: var(--fs-sm); }
+
+/* ---------- run over (#155) ---------- */
+.look .g-over[data-status='won'] .g-head h1 { color: var(--gold); text-shadow: 0 2px 0 var(--ink); }
+.look .g-route-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.look .g-over-stop { display: grid; grid-template-columns: 40px 1fr auto; gap: var(--space-3); align-items: center; background: var(--panel); color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 8px 12px; min-height: 64px; }
+.look .g-over-stop.locked { background: transparent; color: var(--on-page); border-color: var(--on-page-line); border-style: dashed; }
+.look .g-over-stop.locked .g-over-sum { color: var(--on-page); }
+.look .g-over-stop .g-node { width: 40px; height: 40px; background: var(--page-solid); border-color: var(--ink); color: var(--ink); }
+.look .g-over-stop.beaten .g-node { background: var(--gold); }
+.look .g-over-stop.lost .g-node { background: var(--red); color: #fff; }
+.look .g-over-what { display: grid; gap: 1px; font-size: var(--fs-md); font-weight: var(--fw-bold); min-width: 0; }
+.look .g-over-what strong { font-size: 15px; font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-heading); }
+.look .g-over-sum { font-size: var(--fs-sm); font-weight: var(--fw-heavy); color: var(--ink-muted); }
+.look .g-over-tries { display: grid; gap: 6px; justify-items: end; }
+.look .g-over-tries button { min-height: var(--tap-min); padding: 0 14px; }
+.look .g-over-deck { margin-top: var(--space-4); border: 3px solid var(--ink); }
+.look .g-over-deck h2 { margin: 0 0 var(--space-2); font-size: 19px; }
+.look .g-over-share { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+@media (min-width: 900px) {
+  .look .g-route-list { grid-template-columns: 1fr 1fr; }
+}
+.look .g-over-tries button { --t-fg: var(--ink); --t-line: var(--ink); --t-hover: var(--hover-panel); color: var(--ink); border-color: var(--ink); }
+.look .g-over-stop.locked .g-node { background: transparent; border-color: var(--on-page-line); color: var(--on-page); }
+@media (min-width: 900px) { .look .g-route-list { align-items: start; } }
+.look .g-over { padding-top: var(--space-4); }

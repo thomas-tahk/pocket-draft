@@ -4,7 +4,8 @@ import type { CardPool } from '../data';
 import type { PinnedBot } from '../game/store';
 import type { InProgressBattle } from '../stores/run';
 import { loadDeckFile } from './decksFile';
-import { chooseEnergy, chooseOpponent, beginBattle, newGauntlet, skipReward, ROUTE_SHAPE, type GauntletRun } from './run';
+import { chooseEnergy, chooseOpponent, beginBattle, newGauntlet, skipReward, type GauntletRun } from './run';
+import { RunOverView } from './RunOverView';
 import { RouteView } from './RouteView';
 import { gauntletSink, gauntletStore, useGauntletRun } from './session';
 import { StarterView } from './StarterView';
@@ -27,16 +28,6 @@ function interrupted(run: GauntletRun | null): Launch | null {
   return saved && !saved.leftAt ? launchOf(saved, true) : null;
 }
 
-// A finished run. Placeholder until the run-over screen (#155): the result and a way out.
-function RunOver({ run, onHome }: { run: GauntletRun; onHome: () => void }) {
-  const title = run.status === 'won' ? 'Gauntlet won' : run.status === 'lost' ? 'Gauntlet lost' : 'Gauntlet ended';
-  return (
-    <main className="g-screen">
-      <div className="g-head"><h1>{title}</h1><p>{run.results.filter((r) => r.result === 'win').length} of {ROUTE_SHAPE.length} fights won.</p></div>
-      <div className="g-cta"><button className="btn-primary" onClick={onHome}>Home</button></div>
-    </main>
-  );
-}
 
 // `wrap` is the app's screen wrapper: each screen gets its own name, so focus moves to its heading and the battle board keeps its own look.
 export function GauntletFlow({ pool, wrap, onHome }: { pool: CardPool; wrap: (name: string, el: ReactNode) => ReactNode; onHome: () => void }) {
@@ -57,7 +48,7 @@ export function GauntletFlow({ pool, wrap, onHome }: { pool: CardPool; wrap: (na
     return wrap('battle', <BattleScreen deck={launch.deck} energy={launch.energy} bot={launch.bot} seed={launch.seed} resume={launch.resume} sink={gauntletSink} onExit={() => setLaunch(null)} />);
   }
   if (!run || run.status !== 'active') {
-    if (run && run.phase === 'over') return wrap('gauntlet-over', <RunOver run={run} onHome={onHome} />);
+    if (run && run.phase === 'over') return <RunOverView run={run} decks={data.decks} pool={pool} wrap={wrap} onHome={onHome} onNewRun={() => setRun(null)} />;
     return wrap('gauntlet-starter', <StarterView starters={data.decks.starters} cards={cards} onHome={onHome} onStart={(id) => setRun(newGauntlet(freshSeed(), id, data))} />);
   }
   if (run.phase !== 'choose' && run.phase !== 'fight') return null; // a reward or Energy step the effect above is skipping
