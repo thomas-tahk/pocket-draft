@@ -21,7 +21,7 @@ export function DeckShare({ deck, pool, energy }: { deck: Record<string, number>
   const [showQr, setShowQr] = useState(false);
   const [qr, setQr] = useState<{ src: string } | 'unavailable' | null>(null);
 
-  const cards = useMemo(() => new Map(pool.fullCards.map((c) => [c.id, c])), [pool]);
+  const cards = useMemo(() => new Map(pool.allCards.map((c) => [c.id, c])), [pool]);
   const zone = useMemo(() => {
     if (energy && energy.length > 0) return energy;
     const flat = Object.entries(deck).flatMap(([id, n]) => (cards.has(id) ? Array(n).fill(cards.get(id)!) : []));
@@ -52,8 +52,8 @@ export function DeckShare({ deck, pool, energy }: { deck: Record<string, number>
 
   return (
     <>
-      <button aria-expanded={showQr} onClick={() => setShowQr((v) => !v)}>{showQr ? 'Hide QR' : 'Deck QR'}</button>
-      <button onClick={copyList}>{copied ? 'Copied!' : 'Copy list'}</button>
+      <button className="btn-quiet" aria-expanded={showQr} onClick={() => setShowQr((v) => !v)}>{showQr ? 'Hide QR' : 'Deck QR'}</button>
+      <button className="btn-quiet" onClick={copyList}>{copied ? 'Copied!' : 'Copy list'}</button>
       {showQr && (
         <div className="deck-qr" data-testid="deck-qr" style={{ flexBasis: '100%' }}>
           {qr === null && <p className="muted-sm">Making QR…</p>}

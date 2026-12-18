@@ -1,4 +1,5 @@
 import { asJson } from '../game/api';
+import type { PinnedBot } from '../game/store';
 import type { BotResp, GameView, MoveResp } from '../game/types';
 import type { LogStep, RunBattle } from '../stores/run';
 
@@ -25,12 +26,13 @@ export function inQueue<T>(job: () => Promise<T>): Promise<T> {
   return run;
 }
 
-type Start = { you: string[]; bot?: string[]; seed: number; energy?: string[] };
+type Start = { you: string[]; bot?: PinnedBot; seed: number; energy?: string[] };
 
 // Start the game and apply each step in order, keeping the view after each one.
 // The same rebuild serves a finished replay, a resumed battle and a timed-out one.
 export async function applySteps(start: Start, steps: LogStep[], signal: AbortSignal): Promise<GameView[]> {
-  const first = await post<GameView>('/api/new', start);
+  const { bot, ...rest } = start;
+  const first = await post<GameView>('/api/new', { ...rest, bot: bot?.deck, botEnergy: bot?.energy });
   if (!first.players) throw new Error((first as { error?: string }).error ?? 'game did not start');
   const views = [first];
   for (const step of steps) {
@@ -62,7 +64,7 @@ async function rebuild(battle: RunBattle, signal: AbortSignal): Promise<GameView
 }
 
 async function replayOnServer(battle: RunBattle, signal: AbortSignal): Promise<GameView[]> {
-  const views = await applySteps({ you: battle.yourDeck, bot: battle.botDeck, seed: battle.seed, energy: battle.energy }, battle.actions, signal);
+  const views = await applySteps({ you: battle.yourDeck, bot: { deck: battle.botDeck, energy: battle.botEnergy }, seed: battle.seed, energy: battle.energy }, battle.actions, signal);
   const last = views[views.length - 1];
   if (last.phase !== 'over' || last.outcome !== battle.result) throw new Error('replay does not end where the battle did');
   return views.map(readOnly);

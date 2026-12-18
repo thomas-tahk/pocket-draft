@@ -13,6 +13,9 @@ import { ReplayView } from './battle/ReplayView';
 import { expandDeck } from './game/deck';
 import { autoDeck } from './game/api';
 import { derivePhase, useDraftStore } from './stores/draftStore';
+import { GauntletFlow } from './gauntlet/GauntletFlow';
+import { gauntletStore, useGauntletRun } from './gauntlet/session';
+import { inProgressOf, isLive, quitGauntlet } from './gauntlet/run';
 import { RESULT_LABEL, STATUS_LABEL, leaveMsLeft, runLine, runScore, type InProgressBattle } from './stores/run';
 import { useCloseStamp, useLeaveExpiry } from './battle/useLeaveExpiry';
 import { decodeDeck, type Decklist } from './share/deckCode';
@@ -52,6 +55,7 @@ function readInterrupted(): InProgressBattle | null {
 function ScreenRoot({ name, children }: { name: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    window.scrollTo(0, 0); // every screen opens at its top, not where the last one was scrolled
     if (name === 'battle' || name === 'replay') return;
     const h = ref.current?.querySelector<HTMLElement>('h1');
     if (!h) return;
@@ -61,6 +65,33 @@ function ScreenRoot({ name, children }: { name: string; children: ReactNode }) {
   // Every screen but the battle board and its replay wears the blended look (look.css, #131).
   const look = name !== 'battle' && name !== 'replay';
   return <div ref={ref} className={look ? 'screen-fade look' : 'screen-fade'} data-screen={name}>{children}</div>;
+}
+// Loading and error screens: a cream panel with a heading, so a failure never reads as an empty page.
+function StatePanel({ role, title, icon, children }: { role: 'alert' | 'status'; title: string; icon?: ReactNode; children: ReactNode }) {
+  return (
+    <main className="state-screen">
+      <div className="state-frame">
+        <p className="state-brand">Pocket Draft</p>
+        <div className="state-panel" role={role}>
+          {icon}
+          <h1>{title}</h1>
+          {children}
+        </div>
+      </div>
+    </main>
+  );
+}
+function ErrorPanel({ detail }: { detail: string }) {
+  return (
+    <StatePanel role="alert" title="Can't load the game" icon={<span className="state-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 5v9M12 19v.5" /></svg></span>}>
+      <p>The cards or the game server didn't load. Check your connection, then try again.</p>
+      <p className="state-code">{detail}</p>
+      <div className="state-actions">
+        <button className="btn-primary" onClick={() => window.location.reload()}>Try again</button>
+        <button onClick={() => window.location.assign(window.location.pathname)}>Back to home</button>
+      </div>
+    </StatePanel>
+  );
 }
 const screen = (name: string, el: ReactNode) => <ScreenRoot key={name} name={name}>{el}</ScreenRoot>;
 
@@ -77,6 +108,12 @@ export function App() {
   const [replaying, setReplaying] = useState<number | null>(readReplayIndex);
   const [practicing, setPracticing] = useState(false);
   const [sharedDeck, setSharedDeck] = useState<Decklist | null>(readSharedDeck);
+  // A Gauntlet battle still being played when the page loaded goes straight back to it.
+  const gauntletRun = useGauntletRun();
+  const [gauntletOpen, setGauntletOpen] = useState(() => {
+    const saved = inProgressOf(gauntletStore.getState().run);
+    return !!saved && !saved.leftAt;
+  });
 
   const closeReplay = () => {
     window.history.replaceState({}, '', window.location.pathname);
@@ -204,8 +241,10 @@ export function App() {
   const replayed = replaying !== null ? run?.battles[replaying] : undefined;
   if (replayed) return screen('replay', <ReplayView battle={replayed} onExit={closeReplay} />);
 
-  if (error) return screen('error', <main role="alert" style={{ padding: 24 }}>Error: {error}</main>);
-  if (!pool) return screen('loading', <main role="status" style={{ padding: 24 }}>Loading card data…</main>);
+  if (error) return screen('error', <ErrorPanel detail={error} />);
+  if (!pool) return screen('loading', <StatePanel role="status" title="Loading"><p>Loading card data…</p></StatePanel>);
+
+  if (gauntletOpen) return <GauntletFlow pool={pool} wrap={screen} onHome={() => { setHomeOpen(true); setGauntletOpen(false); }} />;
 
   if (sharedDeck) {
     return screen('shared', (
@@ -253,6 +292,12 @@ export function App() {
           setPlaying(true);
         }}
         onPastRuns={() => setHistoryOpen(true)}
+        hasGauntletRun={isLive(gauntletRun)}
+        onGauntlet={() => {
+          if (gauntletRun && !isLive(gauntletRun)) gauntletStore.getState().setRun(null);
+          setGauntletOpen(true);
+        }}
+        onGauntletAbandon={() => gauntletRun && gauntletStore.getState().setRun(quitGauntlet(gauntletRun))}
         onAutoDraft={() => {
           setHomeOpen(false);
           autoDeck()

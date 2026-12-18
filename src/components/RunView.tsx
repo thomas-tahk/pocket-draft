@@ -58,8 +58,8 @@ export function RunView({ pool, deck, run, onNextBattle, onReturn, onReplay, onQ
   return (
     <ReviewView pool={pool} deck={deck} run={null} energy={run.energy} onNewDraft={guard(onNewDraft)} onHome={onHome}>
       <section className="run-panel" aria-label="Run">
-        <h2 className="run-title">Your run</h2>
-        <p data-testid="run-record" className="run-record">{runLine(run)} ({run.status})</p>
+        <h2 className="sr-only">Your run</h2>
+        <p data-testid="run-record" className="run-record">{runLine(run)}</p>
         <p data-testid="run-status" className="run-status">{STATUS_LABEL[run.status]}</p>
         <div className="run-marks-wrap">
           <Marks kind="win" count={wins} total={RUN_WINS_TO_WIN} />
@@ -72,7 +72,7 @@ export function RunView({ pool, deck, run, onNextBattle, onReturn, onReplay, onQ
         {!run.inProgress && (
           <div className="run-next">
             <button className="run-btn run-btn-primary" onClick={onNextBattle}>Next battle</button>
-            <p className="run-opponent"><span aria-hidden="true">🤖</span> Opponent: practice bot</p>
+            <p className="run-opponent">Opponent: practice bot</p>
           </div>
         )}
 

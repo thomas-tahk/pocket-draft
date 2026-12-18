@@ -96,11 +96,13 @@ test('a whole run by keyboard: draft, shop, deckbuild, Energy Zone, battle, summ
   // ---- home: focus starts on the heading; Tab reaches the primary action, Shift+Tab goes back ----
   await headingFocused(page, 'Pocket Draft');
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('button', { name: 'Start draft' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Start Gauntlet' })).toBeFocused();
   await checkFocus(page);
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Start draft' })).toBeFocused();
   await checkFocus(page);
   await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Start draft' })).toBeFocused();
   await page.keyboard.press('Enter');
 
@@ -426,6 +428,7 @@ test('leave countdown: when time runs out under the Return button, focus goes to
   await expect(ret).toBeFocused();
   await page.clock.fastForward(91_000);
   await expect(page.getByTestId('leave-countdown')).toHaveCount(0);
-  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1 (active)');
+  await expect(page.getByTestId('run-record')).toHaveText('Run: 0–1');
+  await expect(page.getByTestId('run-status')).toHaveText('In progress');
   await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
 });

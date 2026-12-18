@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { announce } from '../announce';
+import { EmptySlots } from './EmptySlots';
 import { AbandonDraft } from './AbandonDraft';
 import { EnergyIcon, TypeTally } from '../battle/energy';
 import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_TYPES } from '../game/energy';
@@ -198,24 +199,13 @@ export function DeckbuildView({
 
   return (
     <div className="screen">
-      <main className="screen-main wide">
+      <main className="screen-main">
         <header className="screen-header">
           <h1 className="screen-title">Deckbuilding</h1>
           <div className="screen-header-actions">
-            <div className="muted">
-              <span role="status">
-                Deck: {size} / {DECK_SIZE}
-                {finalizeBlocker && (
-                  <small className="muted-sm" style={{ marginLeft: 8 }}>
-                    {finalizeBlocker}
-                  </small>
-                )}
-              </span>
-              {sortedTally.length > 0 && (
-                <span style={{ marginLeft: 16 }}>
-                  <TypeTally entries={sortedTally} />
-                </span>
-              )}
+            <div role="status" className="muted deck-status">
+              <span>Deck: {size} / {DECK_SIZE}</span>
+              <span className="screen-header-note">{finalizeBlocker}</span>
             </div>
             <button
               className="btn-primary"
@@ -225,9 +215,14 @@ export function DeckbuildView({
             >
               Finalize deck
             </button>
-            <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
           </div>
         </header>
+        <div className="screen-toolbar">
+          <span className="muted-sm">
+            {sortedTally.length > 0 && <TypeTally entries={sortedTally} />}
+          </span>
+          <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
+        </div>
         <p className="muted-sm" style={{ marginTop: 0 }}>
           Build a deck of exactly {DECK_SIZE} cards. Max 2 of any card by name. Drafted Pokémon
           unlock their under-evolutions (all functional variants) for free. Trainers come only from
@@ -235,7 +230,7 @@ export function DeckbuildView({
         </p>
 
         <div className="zone-picker" role="group" data-testid="energy-picker" aria-labelledby="zone-title">
-          <h2 id="zone-title" className="section-title" style={{ color: 'var(--color-text)', margin: '0 0 8px' }}>
+          <h2 id="zone-title" className="section-title">
             Choose up to {MAX_ZONE_TYPES} energies to use{' '}
             <span data-testid="energy-count" className="muted-xs">
               {zone.length}/{MAX_ZONE_TYPES}
@@ -267,12 +262,15 @@ export function DeckbuildView({
         {SOURCE_ORDER.map(renderSection)}
       </main>
 
-      <aside className="screen-aside" aria-labelledby="deck-aside-title" style={{ ['--aside-w' as string]: '280px' }}>
+      <aside className="screen-aside" aria-labelledby="deck-aside-title">
         <h2 id="deck-aside-title" className="aside-title">
           Deck ({size} / {DECK_SIZE})
         </h2>
         {deckCards.length === 0 ? (
-          <p className="muted-xs">No cards yet.</p>
+          <>
+            <p className="muted-xs">No cards yet.</p>
+            <EmptySlots />
+          </>
         ) : (
           <div className="tile-grid-sm" role="group" aria-labelledby="deck-aside-title">
             {deckCards.map(({ card, count }) =>

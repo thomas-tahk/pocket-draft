@@ -54,3 +54,4 @@ playwright-report/
 # Claude Code: only skills/ and agents/ are shared
 .claude/worktrees/
 .claude/settings.local.json
+verify-evidence/
