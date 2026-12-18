@@ -34,6 +34,7 @@ function GauntletPanel(p: Props) {
   const [confirming, setConfirming] = useState(false);
   return (
     <section className="home-gauntlet" aria-labelledby="home-gauntlet-title">
+      <span className="g-offer-tag">Early version</span>
       <h2 id="home-gauntlet-title">Gauntlet</h2>
       <p className="home-note">Beat 6 trainers in a row with a plain 20-card deck. After each win, pick 1 of 3 card offers. One always comes from the deck you beat.</p>
       <ul className="home-facts">

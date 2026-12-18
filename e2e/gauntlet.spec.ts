@@ -61,6 +61,7 @@ async function startGauntlet(page: Page) {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Draft', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Gauntlet', exact: true })).toBeVisible();
+  await expect(page.locator('.home-gauntlet').getByText('Early version')).toBeVisible();
   await page.getByRole('button', { name: 'Start Gauntlet' }).click();
   await expect(page.getByRole('heading', { name: 'Pick a starter' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Grass Starter|Fire Starter|Water Starter/ })).toHaveCount(3);
