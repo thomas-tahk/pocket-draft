@@ -2,14 +2,19 @@
 // "You" takes plural verbs and "your", where the engine's "P1" took "is", "has", "flips" and "their".
 const YOU_VERBS: [RegExp, string][] = [[/\bYou is\b/g, 'You are'], [/\bYou has\b/g, 'You have'], [/\bYou flips\b/g, 'You flip'], [/\bYou wins\b/g, 'You win'], [/\bYou goes\b/g, 'You go']];
 
-// In a sentence about You, "their" is "your".
-const youSentence = (_all: string, lead: string, rest: string) => `${lead}You ${rest.replace(/\btheir\b/g, 'your')}`;
+// In a sentence about You that names no other player, "their" is "your". If it names the Opponent ("revealed X from
+// Opponent's hand and shuffled it into their deck") "their" means them and stays.
+const youSentence = (_all: string, lead: string, subject: string, rest: string) =>
+  `${lead}${subject} ${/Opponent/.test(rest) ? rest : rest.replace(/\btheir\b/g, 'your')}`;
+
+// "Mr. Mime" has a full stop that does not end the sentence; hide it while sentences are told apart.
+const MR = 'Mr\u0001';
 
 export function humanizeLine(line: string): string {
   const turn = /^--- Turn (\d+): P([12]) ---$/.exec(line);
   if (turn) return turn[2] === '1' ? `Your turn ${turn[1]}` : `Opponent's turn ${turn[1]}`;
-  const said = line.replace(/\bP1's\b/g, 'Your').replace(/\bP2's\b/g, "Opponent's").replace(/\bP1\b/g, 'You').replace(/\bP2\b/g, 'Opponent')
-    .replace(/(^|\. )You ([^.]*)/g, youSentence)
-    .replace(/(.)\bYour\b/g, '$1your');
-  return YOU_VERBS.reduce((text, [from, to]) => text.replace(from, to), said);
+  const said = line.replace(/\bMr\. /g, `${MR} `).replace(/\bP1's\b/g, 'Your').replace(/\bP2's\b/g, "Opponent's").replace(/\bP1\b/g, 'You').replace(/\bP2\b/g, 'Opponent')
+    .replace(/(^|\. )(Your?) ([^.]*)/g, youSentence)
+    .replace(/([a-z,] )Your\b/g, '$1your');
+  return YOU_VERBS.reduce((text, [from, to]) => text.replace(from, to), said).split(MR).join('Mr.');
 }

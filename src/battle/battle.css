@@ -156,6 +156,7 @@
   display: grid; place-items: center; color: var(--on-page-label); font-size: max(10.5px, calc(var(--u) * 9)); font-weight: var(--fw-heavy);
   text-transform: uppercase; letter-spacing: 0;
   border: calc(var(--u) * 2.5) dashed var(--on-page-label); background: transparent;
+  width: calc(var(--u) * 68); /* wide enough that the label keeps clear of the dashed outline */
 }
 
 /* ---- Energy Zone ---- */
@@ -179,7 +180,7 @@
 }
 .bt-endturn:hover:not(:disabled) { background: var(--gold-hover); }
 .bt-endturn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.bt-endturn:disabled { cursor: default; background: transparent; border-color: var(--off-line); color: var(--off-ink); }
+.bt-endturn:disabled { cursor: default; background: var(--cream); border-color: var(--off-line); color: var(--off-ink); }
 
 .bt-hand-card { position: absolute; transform-origin: 50% 120%; }
 
@@ -256,6 +257,8 @@
   text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) var(--ink);
   pointer-events: none;
 }
+/* The heading sits in the gap between the YOU pill and End Turn, above the centre line, so none of them cross it. */
+.bt-prompt [data-testid='choice-prompt'] { align-self: flex-start; margin-left: calc(var(--u) * 134); width: calc(var(--u) * 128); text-align: center; font-size: calc(var(--u) * 11); line-height: 1.1; }
 .bt-prompt-buttons { display: flex; gap: calc(var(--u) * 8); }
 .bt-prompt-button {
   all: unset; pointer-events: auto; cursor: pointer;

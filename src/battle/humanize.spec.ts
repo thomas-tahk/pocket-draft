@@ -19,6 +19,12 @@ const cases: [string, string][] = [
   ['Game over — P1 wins 3-0.', 'Game over — You win 3-0.'],
   ['Game over — P2 wins 3-0.', 'Game over — Opponent wins 3-0.'],
   ['Game start (seed 7). P1 goes first.', 'Game start (seed 7). You go first.'],
+  ["P1's Pikachu was discarded from the top of their deck.", 'Your Pikachu was discarded from the top of your deck.'],
+  ["P2's Pikachu was discarded from the top of their deck.", "Opponent's Pikachu was discarded from the top of their deck."],
+  ['P1 shuffled Mr. Mime into their deck.', 'You shuffled Mr. Mime into your deck.'],
+  ["P1 revealed Mr. Mime from P2's hand and shuffled it into their deck.", "You revealed Mr. Mime from Opponent's hand and shuffled it into their deck."],
+  ["P1's Mr. Mime was discarded from the top of their deck.", 'Your Mr. Mime was discarded from the top of your deck.'],
+  ['P1 used Mr. Mime. P1 put it into their hand.', 'You used Mr. Mime. You put it into your hand.'],
   ['--- Turn 7: P1 ---', 'Your turn 7'],
   ['--- Turn 8: P2 ---', "Opponent's turn 8"],
 ];

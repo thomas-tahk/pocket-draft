@@ -157,13 +157,13 @@ function Points({ name, points }: { name: string; points: number }) {
   return <div className="bt-points" title={`${name}: ${points} of 3 points. The first to 3 points wins.`}>{name} <PointPips points={points} /></div>;
 }
 
-// A row of overlapping cards inside a fixed width, fanned slightly.
 // Where the right edge of a fan's last card sits, so a count can stay on the cards it counts.
 function fanEnd(count: number, width: number, cardW: number): number {
   const step = count > 1 ? Math.min(cardW + 4, (width - cardW) / (count - 1)) : 0;
   return (width - (cardW + step * (count - 1))) / 2 + step * (count - 1) + cardW;
 }
 
+// A row of overlapping cards inside a fixed width, fanned slightly.
 function Fan({ count, width, cardW, render }: { count: number; width: number; cardW: number; render: (i: number) => ReactNode }) {
   const step = count > 1 ? Math.min(cardW + 4, (width - cardW) / (count - 1)) : 0;
   const start = (width - (cardW + step * (count - 1))) / 2;

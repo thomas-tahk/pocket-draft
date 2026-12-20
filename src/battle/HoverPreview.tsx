@@ -30,18 +30,21 @@ function cardBoxAt(x: number, y: number): Element | null {
   return boxes[boxes.length - 1] ?? null;
 }
 
-// Looping effects (a card's sheen) never end; only animations that will finish count as the board still moving.
-const isFinite = (a: Animation) => a.effect?.getComputedTiming().endTime !== Infinity;
+// Looping effects (a card's sheen) never end and a finished one that keeps its end state (the turn banner) is over;
+// only animations still running towards an end count as the board moving.
+const stillMoving = (a: Animation) => a.playState !== 'finished' && a.effect?.getComputedTiming().endTime !== Infinity;
 
 const sameRect = (a: DOMRect, b: DOMRect) => a.left === b.left && a.top === b.top && a.width === b.width;
 
 // The card under the last mouse position, kept right as the game changes under a resting pointer.
 export function useHover(view: GameView, suspended: boolean, readOnly = false): Hover | null {
   const pointer = useRef<{ x: number; y: number } | null>(null);
+  const pressed = useRef(false); // a card is being pressed or dragged: no look until the button comes up
   const [hover, setHover] = useState<Hover | null>(null);
   const refresh = useCallback(() => {
     const p = pointer.current;
-    const hit = p && (readOnly || view.phase !== 'over') ? zoomTargetAt(readOnly ? cardBoxAt(p.x, p.y) : topAt(p.x, p.y), view) : null;
+    if (pressed.current) return;
+    const hit = p ? zoomTargetAt(readOnly ? cardBoxAt(p.x, p.y) : topAt(p.x, p.y), view) : null;
     const next = hit && { ...hit, rect: hit.anchor.getBoundingClientRect() };
     setHover((prev) => (prev && next && prev.anchor === next.anchor && prev.card.id === next.card.id && sameRect(prev.rect, next.rect) ? prev : next));
   }, [view, readOnly]);
@@ -49,18 +52,24 @@ export function useHover(view: GameView, suspended: boolean, readOnly = false): 
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
       pointer.current = { x: e.clientX, y: e.clientY };
-      if (e.buttons === 0) refresh();
-      else setHover(null); // a press is a tap or a drag, not a look
+      pressed.current = e.buttons !== 0;
+      if (pressed.current) setHover(null); // a press is a tap or a drag, not a look
+      else refresh();
     };
-    const clear = () => setHover(null);
-    const leave = () => { pointer.current = null; setHover(null); };
+    const down = (e: PointerEvent) => { if (e.pointerType === 'mouse') pressed.current = true; setHover(null); };
+    const up = () => { pressed.current = false; };
+    const leave = () => { pointer.current = null; pressed.current = false; setHover(null); };
     window.addEventListener('pointermove', move);
-    window.addEventListener('pointerdown', clear);
+    window.addEventListener('pointerdown', down);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
     window.addEventListener('blur', leave);
     document.documentElement.addEventListener('pointerleave', leave);
     return () => {
       window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerdown', clear);
+      window.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
       window.removeEventListener('blur', leave);
       document.documentElement.removeEventListener('pointerleave', leave);
     };
@@ -74,7 +83,7 @@ export function useHover(view: GameView, suspended: boolean, readOnly = false): 
     let frame = 0;
     const settle = () => {
       refresh();
-      if (document.getAnimations().some(isFinite) && performance.now() < stop) frame = requestAnimationFrame(settle);
+      if (document.getAnimations().some(stillMoving) && performance.now() < stop) frame = requestAnimationFrame(settle);
     };
     frame = requestAnimationFrame(settle);
     return () => cancelAnimationFrame(frame);
@@ -89,16 +98,16 @@ const fitTop = (centre: number, height: number, vh: number) => Math.min(Math.max
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 const asRect = (b: Box): Rect => ({ left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + heightOf(b.width) });
 
-// What the preview must leave visible: the hovered card, the options a choice lights up, the choice's heading and End Turn.
-function obstacles(hover: Hover): Rect[] {
-  const found = document.querySelectorAll('.bt-lit[data-pickable="true"], [data-testid="choice-prompt"], .bt-endturn');
-  return [hover.rect, ...[...found].map((el) => el.getBoundingClientRect())];
+// What the preview must never hide: the options a choice lights up, the choice's heading, End Turn and the replay controls.
+function mustStayVisible(): Rect[] {
+  const found = document.querySelectorAll('.bt-lit[data-pickable="true"], [data-testid="choice-prompt"], .bt-endturn, .rp-panel');
+  return [...found].map((el) => el.getBoundingClientRect());
 }
 
 // Where the preview goes, best first: fully outside the board (beside it, clear of a docked log); beside the hovered
-// card; above or below it; then the window's top and bottom edges. The first spot that hides none of the obstacles
-// wins; if every spot hides something, the one that hides least.
-function place(hover: Hover): Box {
+// card; above or below it; then the window's corners and edges. Spots that hide a must-stay-visible thing are out; of
+// the rest the first that also leaves the hovered card showing wins, else the one that hides least of it. No spot, no preview.
+function place(hover: Hover): Box | null {
   const { rect } = hover;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
@@ -108,7 +117,8 @@ function place(hover: Hover): Box {
   const rightLimit = log && board && log.left >= board.right ? log.left - EDGE : vw - EDGE;
   const fit = (room: number) => (room >= MIN_W ? Math.min(maxW, room) : 0);
   const middle = rect.top + rect.height / 2;
-  const nearLeft = rect.left + rect.width / 2 < vw / 2;
+  // Which half of the board the card is in (a docked History moves the board off the window's centre).
+  const nearLeft = rect.left + rect.width / 2 < (board ? (board.left + board.right) / 2 : vw / 2);
   const side = (w: number, left: number): Box[] => (w > 0 ? [{ left, top: fitTop(middle, heightOf(w), vh), width: w }] : []);
   const outsideL = board ? side(fit(board.left - GAP - EDGE), board.left - GAP - Math.min(maxW, Math.max(0, board.left - GAP - EDGE))) : [];
   const outsideR = board ? side(fit(rightLimit - board.right - GAP), board.right + GAP) : [];
@@ -130,18 +140,19 @@ function place(hover: Hover): Box {
     { left: EDGE, top: vh - EDGE - h, width: w },
     { left: vw - EDGE - w, top: vh - EDGE - h, width: w },
   ].filter((b) => b.top >= EDGE - 1 && b.top + heightOf(b.width) <= vh - EDGE + 1 && b.left >= EDGE - 1 && b.left + b.width <= vw - EDGE + 1);
-  const blocked = obstacles(hover);
-  // The hovered card matters less than the choice being made: hiding a lit option or the prompt costs four times as much.
-  const hidden = (b: Box) => blocked.reduce((sum, o, i) => sum + overlap(asRect(b), o) * (i === 0 ? 1 : 4), 0);
-  const scored = candidates.map((b) => ({ b, lost: hidden(b) }));
-  return (scored.find((c) => c.lost === 0) ?? scored.reduce((best, c) => (c.lost < best.lost ? c : best), scored[0] ?? { b: { left: vw - EDGE - w, top: EDGE, width: w }, lost: 0 })).b;
+  const must = mustStayVisible();
+  const allowed = candidates.filter((b) => must.every((o) => overlap(asRect(b), o) === 0));
+  const lostOfCard = (b: Box) => overlap(asRect(b), rect);
+  return allowed.find((b) => lostOfCard(b) === 0) ?? allowed.reduce<Box | null>((best, b) => (best && lostOfCard(best) <= lostOfCard(b) ? best : b), null);
 }
 
 export function HoverPreview({ hover }: { hover: Hover | null }) {
   if (!hover) return null;
   const { card } = hover;
+  const box = place(hover);
+  if (!box) return null;
   return createPortal(
-    <div key={card.id} className="bt-hover-preview" data-testid="hover-preview" style={place(hover)}>
+    <div key={card.id} className="bt-hover-preview" data-testid="hover-preview" style={box}>
       {card.image ? <img src={card.image} alt={card.name} draggable={false} /> : <div className="bt-hover-name">{card.name}</div>}
     </div>,
     document.body,

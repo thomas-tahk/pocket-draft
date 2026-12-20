@@ -238,7 +238,7 @@ test.describe('hover keeps up with the board', () => {
       await page.setViewportSize({ width, height: 844 });
       await toPromotion(request);
       await open(page);
-      for (const sel of ['[data-testid="opp-active"] .bt-card', '[data-testid="my-bench"] .bt-card:not(.bt-slot-empty)']) {
+      for (const [name, sel] of [['opp-active', '[data-testid="opp-active"] .bt-card'], ['my-bench', '[data-testid="my-bench"] .bt-card:not(.bt-slot-empty)']]) {
         const b = (await page.locator(sel).first().boundingBox())!;
         await page.mouse.move(b.x + 10, b.y + b.height / 2);
         const p = (await page.getByTestId('hover-preview').boundingBox())!;
@@ -247,13 +247,13 @@ test.describe('hover keeps up with the board', () => {
         expect(p.x + p.width).toBeLessThanOrEqual(width + 1);
         expect(p.y).toBeGreaterThanOrEqual(0);
         expect(p.y + p.height).toBeLessThanOrEqual(845);
-        // Wide enough: the hovered card stays fully visible. A phone window has no room for both that and an open choice's
-        // options (which must stay visible, see the choice test), so there at least half of the card stays showing.
+        // The hovered card stays fully visible, except the opponent's Active in a phone window during a choice: there is
+        // no room for it and the choice's heading and options, which must stay visible, so at least 45% of it shows.
         const ox = Math.max(0, Math.min(p.x + p.width, b.x + b.width) - Math.max(p.x, b.x));
         const oy = Math.max(0, Math.min(p.y + p.height, b.y + b.height) - Math.max(p.y, b.y));
         const visible = 1 - (ox * oy) / (b.width * b.height);
-        expect(visible, `${sel} still showing`).toBeGreaterThanOrEqual(width >= 700 ? 1 : 0.45);
-        await page.screenshot({ path: `verify-evidence/readable/hover-active-${width}.png` });
+        expect(visible, `${sel} still showing`).toBeGreaterThanOrEqual(name === 'opp-active' && width < 700 ? 0.45 : 1);
+        await page.screenshot({ path: `verify-evidence/readable/hover-${name}-choice-${width}.png` });
         await page.mouse.move(2, 2);
       }
     });
@@ -401,11 +401,18 @@ const hitsAny = (p: { x: number; y: number; width: number; height: number }, oth
   others.some((b) => p.x < b.x + b.width && b.x < p.x + p.width && p.y < b.y + b.height && b.y < p.y + p.height);
 
 test.describe('round 3: hover follows animation, hides under controls, keeps choices visible', () => {
-  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, reducedMotion: 'no-preference' });
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
 
   test('with motion on, a still mouse on your Bench slot follows Retreat to the card that lands there', async ({ page, request }) => {
     await toRetreatTurn(request);
+    await page.emulateMedia({ reducedMotion: 'no-preference' }); // Playwright has no such test option; the suite default is reduced
+    await page.addInitScript(() => { // count the app's own slides (motion.ts: ease-out), to prove they really ran
+      const animate = Element.prototype.animate;
+      (window as unknown as { slides: number }).slides = 0;
+      Element.prototype.animate = function (this: Element, ...a: Parameters<Element['animate']>) { if ((a[1] as KeyframeAnimationOptions | undefined)?.easing === 'ease-out') (window as unknown as { slides: number }).slides++; return animate.apply(this, a); };
+    });
     await open(page);
+    expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: no-preference)').matches), 'motion is really on').toBe(true);
     await page.getByTestId('active-card').click();
     await page.getByTestId('active-sheet').getByTestId('sheet-retreat').click();
     const slot = page.getByTestId('my-bench').locator('[data-slot="left"]');
@@ -416,6 +423,7 @@ test.describe('round 3: hover follows animation, hides under controls, keeps cho
     // The cards slide into place after a swap; hold the slot's card away for a while so the look at the moment the
     // board changes sees it mid-slide, as a slow phone or a long animation would.
     await page.evaluate(() => { document.querySelector('[data-testid="my-bench"] [data-slot="left"]')!.animate([{ translate: '500px 0' }, { translate: '0 0' }], 900); });
+    await expect.poll(() => page.evaluate(() => (window as unknown as { slides: number }).slides), 'the real slide ran').toBeGreaterThan(0);
     await expect(page.getByTestId('my-bench').locator('[data-slot="left"] img')).toHaveAttribute('alt', 'Entei ex');
     await expect(page.getByTestId('hover-preview').locator('img'), 'preview shows the card now under the mouse').toHaveAttribute('alt', 'Entei ex', { timeout: 5000 });
     await page.waitForTimeout(1500);
@@ -589,5 +597,176 @@ test.describe('round 3: Paralyzed and the other markers', () => {
     const middle = count.x + count.width / 2;
     expect(middle, 'count sits on the last card, not in the empty space beside the fan').toBeGreaterThanOrEqual(last.left);
     expect(middle).toBeLessThanOrEqual(last.right);
+  });
+});
+
+// ---- round 4 ----
+
+const FOUR = [{ width: 390, height: 844 }, { width: 700, height: 900 }, { width: 1280, height: 800 }, { width: 1920, height: 1080 }];
+type R = { x: number; y: number; width: number; height: number };
+const rectsOf = (page: Page, sel: string) => page.locator(sel).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })) as Promise<R[]>;
+const overlapsAny = (a: R, b: R) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+
+test.describe('round 4: where the preview opens', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  for (const [scene, bench] of [['a normal turn, the opponent Bench', 'opp-bench'], ['a choice open, your lit Bench', 'my-bench']] as const) for (const size of [FOUR[2], FOUR[3]]) {
+    test(`${scene}: at ${size.width} wide a Bench card on the right gets its preview on the right, one on the left on the left, clear of the log`, async ({ page, request }) => {
+      await page.setViewportSize(size);
+      if (bench === 'my-bench') await toPromotion(request); else await atFirstTurn(request, 7, SQUIRTLE_BOT);
+      await open(page);
+      const log = (await box(page, '[data-testid="history-panel"]'));
+      const preview = page.getByTestId('hover-preview');
+      const filled = await rectsOf(page, `[data-testid="${bench}"] .bt-card:not(.bt-slot-empty)`);
+      expect(filled.length).toBeGreaterThan(1);
+      const bySide = filled.sort((p, q) => p.x - q.x);
+      for (const [slot, side, c] of [['left', 'left', bySide[0]], ['right', 'right', bySide[bySide.length - 1]]] as const) {
+        await page.mouse.move(2, 2);
+        await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
+        await expect(preview).toBeVisible();
+        const p = (await preview.boundingBox())!;
+        expect(overlapsAny(p, log), `${slot} card: preview over the log`).toBe(false);
+        // A left-hand card opens on the left when the window has room there, else on the right (the only free side).
+        if (side === 'right') {
+          expect(p.x, 'opens to the right of a right-hand card').toBeGreaterThanOrEqual(c.x + c.width - 1);
+          expect(p.x - (c.x + c.width), 'and stays close to it').toBeLessThan(150);
+        } else if (p.x < c.x) expect(c.x - (p.x + p.width), 'left of a left-hand card, close to it').toBeLessThan(150);
+        await page.screenshot({ path: `verify-evidence/readable/hover-${slot}-bench-${size.width}x${size.height}.png` });
+      }
+    });
+  }
+});
+
+test.describe('round 4: the labels and heading keep clear', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  for (const size of FOUR) {
+    test(`at ${size.width}x${size.height}: DISCARD keeps 3px clear of its outline, the heading clears the YOU pill, End Turn and the centre line`, async ({ page, request }) => {
+      await page.setViewportSize(size);
+      await toPromotion(request);
+      await open(page);
+      for (const who of ['my-discard', 'opp-discard']) {
+        const gaps = await page.locator(`[data-testid="${who}"] .bt-discard`).evaluate((el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const t = range.getBoundingClientRect();
+          const r = el.getBoundingClientRect();
+          return { left: t.left - (r.left + el.clientLeft), right: r.right - el.clientLeft - t.right, size: parseFloat(getComputedStyle(el).fontSize) };
+        });
+        expect(gaps.left, `${who} left gap`).toBeGreaterThanOrEqual(3);
+        expect(gaps.right, `${who} right gap`).toBeGreaterThanOrEqual(3);
+        expect(gaps.size, 'text not shrunk').toBeGreaterThanOrEqual(10.5);
+      }
+      const heading = await box(page, '[data-testid="choice-prompt"]');
+      const board = await box(page, '[data-testid="battle-board"]');
+      const unit = board.width / 390;
+      expect(heading.y + heading.height, 'above the centre line').toBeLessThanOrEqual(board.y + 417 * unit);
+      for (const sel of ['[data-testid="my-points"] .bt-points', '.bt-endturn', '[data-testid="opp-active"] .bt-card']) {
+        expect(overlapsAny(heading, await box(page, sel)), `heading over ${sel}`).toBe(false);
+      }
+      await page.screenshot({ path: `verify-evidence/readable/choice-open-${size.width}x${size.height}.png` });
+    });
+  }
+
+  test('the centre line does not run through End Turn', async ({ page, request }) => {
+    await toPromotion(request);
+    await open(page);
+    const e = await box(page, '.bt-endturn');
+    const bg = await page.locator('.bt-endturn').evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(bg, 'End Turn is solid, so the line cannot show through').not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+    expect(e.width).toBeGreaterThan(0);
+  });
+});
+
+test.describe('round 4: no look while pressing, and the loop ends', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test('right after the opponent turn a pressed card shows no preview, and the board look-loop stops once the animations end', async ({ page, request }) => {
+    await toEnergyTurn(request);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+      const calls = { n: 0 };
+      (window as unknown as { calls: typeof calls }).calls = calls;
+      const get = Document.prototype.getAnimations;
+      Document.prototype.getAnimations = function (this: Document) { calls.n++; return get.call(this); };
+    });
+    await open(page);
+    const c = await centre(page, '[data-testid="opp-active"] .bt-card');
+    await page.mouse.move(c.x, c.y);
+    await expect(page.getByTestId('hover-preview')).toBeVisible();
+    await page.locator('.bt-endturn').click();
+    await page.mouse.move(c.x, c.y);
+    await expect(page.locator('.bt-endturn')).toBeEnabled({ timeout: 30000 }); // the opponent has played and it is your turn again
+    await page.mouse.down();
+    for (let i = 0; i < 6; i++) { await page.waitForTimeout(100); await expect(page.getByTestId('hover-preview'), 'a pressed card shows none').toHaveCount(0); }
+    await page.mouse.up();
+    await page.mouse.move(2, 2);
+    await page.waitForTimeout(1500); // the turn banner and slides are over
+    const before = await page.evaluate(() => (window as unknown as { calls: { n: number } }).calls.n);
+    await page.waitForTimeout(700);
+    const after = await page.evaluate(() => (window as unknown as { calls: { n: number } }).calls.n);
+    expect(after - before, 'no frame-by-frame looking once the board is still').toBe(0);
+  });
+});
+
+test.describe('round 4: a choice in a short phone window', () => {
+  test.use({ viewport: { width: 390, height: 664 }, isMobile: false, hasTouch: false });
+  test('the preview never covers the heading or the lit options; with no room it shows nothing', async ({ page, request }) => {
+    await toPromotion(request);
+    await open(page);
+    const c = await centre(page, '[data-testid="opp-active"] .bt-card');
+    await page.mouse.move(c.b.x + 10, c.y);
+    await page.waitForTimeout(200);
+    const must = [...(await rectsOf(page, '[data-testid="choice-prompt"]')), ...(await rectsOf(page, '.bt-lit[data-pickable="true"]'))];
+    const preview = page.getByTestId('hover-preview');
+    if (await preview.count()) for (const m of must) expect(overlapsAny((await preview.boundingBox())!, m)).toBe(false);
+    await page.screenshot({ path: 'verify-evidence/readable/choice-hover-390x664.png' });
+  });
+});
+
+test.describe('round 4: a board change under a held mouse', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  const retreatClick = async (page: Page, request: APIRequestContext) => {
+    await toRetreatTurn(request);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await page.addInitScript(() => {
+      const calls = { n: 0 };
+      (window as unknown as { calls: typeof calls }).calls = calls;
+      const get = Document.prototype.getAnimations;
+      Document.prototype.getAnimations = function (this: Document) { calls.n++; return get.call(this); };
+    });
+    await open(page);
+    await page.getByTestId('active-card').click();
+    await page.getByTestId('active-sheet').getByTestId('sheet-retreat').click();
+    const slot = page.getByTestId('my-bench').locator('[data-slot="left"]');
+    const b = (await slot.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  const calls = (page: Page) => page.evaluate(() => (window as unknown as { calls: { n: number } }).calls.n);
+
+  for (const target of ['opp-active', 'opp-bench', 'my-active']) test(`${target}: a card pressed while the opponent plays shows no preview until the button is up`, async ({ page, request }) => {
+    await toEnergyTurn(request);
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await open(page);
+    const c = await centre(page, `[data-testid="${target}"] .bt-card:not(.bt-slot-empty)`);
+    await page.mouse.move(c.x, c.y);
+    await expect(page.getByTestId('hover-preview')).toBeVisible();
+    await page.locator('.bt-endturn').click();
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down(); // held through the opponent's whole turn
+    const end = Date.now() + 4000;
+    while (Date.now() < end) { await expect(page.getByTestId('hover-preview'), 'pressed: no preview').toHaveCount(0); await page.waitForTimeout(60); }
+    await page.mouse.up();
+  });
+
+  test('the look-loop ends when the animations end, even one that keeps its end state', async ({ page, request }) => {
+    const at = await retreatClick(page, request);
+    await page.mouse.down();
+    await page.mouse.up(); // swap
+    await page.evaluate(() => { document.querySelector('[data-testid="my-bench"] [data-slot="left"]')!.animate([{ opacity: 1 }, { opacity: 1 }], { duration: 200, fill: 'forwards' }); });
+    await page.mouse.move(at.x, at.y);
+    await page.waitForTimeout(2000);
+    const before = await calls(page);
+    await page.waitForTimeout(700);
+    expect((await calls(page)) - before, 'no looking once everything has finished').toBe(0);
   });
 });
