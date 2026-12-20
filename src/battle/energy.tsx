@@ -16,10 +16,10 @@ const LETTER_TYPE: Record<string, string> = {
   M: 'Metal', N: 'Dragon', P: 'Psychic', R: 'Fire', W: 'Water',
 };
 
-export function EnergyIcon({ type, size = 14, spent = false, testId = 'energy-icon' }: { type: string; size?: number; spent?: boolean; testId?: string }) {
+export function EnergyIcon({ type, size = 14, spent = false, testId = 'energy-icon', hint }: { type: string; size?: number; spent?: boolean; testId?: string; hint?: string }) {
   const style = { '--s': size, background: ENERGY_COLOR[type] ?? 'var(--type-spent)' } as CSSProperties;
   return (
-    <span className="bt-energy" style={style} data-testid={testId} data-type={type} data-spent={spent} title={spent ? 'used' : type} aria-label={spent ? 'energy used' : `${type} energy`}>
+    <span className="bt-energy" style={style} data-testid={testId} data-type={type} data-spent={spent} title={hint ?? (spent ? 'used' : type)} aria-label={spent ? 'energy used' : `${type} energy`}>
       {!spent && <svg viewBox="0 0 24 24" aria-hidden="true" fill="#fff"><path d={ENERGY_PATH[type]} /></svg>}
     </span>
   );

@@ -14,7 +14,7 @@ export function CardBack({ width }: { width: number }) {
 
 export function CardFace({ card, width }: { card: CardView; width: number }) {
   return (
-    <div className="bt-card" style={unit(width)} title={card.name}>
+    <div className="bt-card" style={unit(width)} title={card.name} data-ex={card.isEx || undefined}>
       {card.image ? <img src={card.image} alt={card.name} draggable={false} /> : <div className="bt-card-name">{card.name}</div>}
     </div>
   );

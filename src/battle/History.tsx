@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { ActionView } from '../game/types';
 import { EnergyText } from './energy';
-import { LANDSCAPE } from './useLandscape';
+import { LANDSCAPE } from './wideWindow';
 import './history.css';
 
 // History (spec F15): a small Poké Ball notebook icon on the board opens a
@@ -79,7 +79,7 @@ type Props = { actions: ActionView[]; open: boolean; onToggle: (open: boolean) =
 export function History({ actions, open, onToggle, replay }: Props) {
   return (
     <>
-      <button className="hx-icon" data-testid="history-button" aria-label="History" aria-expanded={open} onClick={() => onToggle(!open)}>
+      <button className="hx-icon" data-testid="history-button" aria-label="History" title="History: every move this battle" aria-expanded={open} onClick={() => onToggle(!open)}>
         <span className="hx-ball" />
       </button>
       {open && createPortal(<Panel actions={actions} replay={replay} onClose={() => onToggle(false)} />, document.body)}

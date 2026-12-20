@@ -104,23 +104,20 @@ test('a tap on a lit choice slot only makes the choice; it never opens that slot
   await expect(page.getByTestId('active-sheet')).toHaveCount(0);
 });
 
-// Owner: foil sheen "on cards and highlights". On the board: every card face and the gold End Turn; off under reduced motion.
-test('the holo sheen is on board cards and the End Turn highlight, and off under reduced motion', async ({ page, request }) => {
+// Owner (2026-12-19): nothing on the board shines on its own; only ex / Mega ex cards sweep, on hover, and not under reduced motion.
+test('no card or button shines at rest; an ex card sweeps on hover only', async ({ page, request }) => {
   await toBoardWithEveryFace(request);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?battle');
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  const sheen = (selector: string) =>
-    page.evaluate((sel) => {
-      const s = getComputedStyle(document.querySelector(sel)!, '::after');
-      return { display: s.display, animation: s.animationName };
-    }, selector);
-  const on = { display: 'block', animation: 'card-sheen' };
-  expect(await sheen('[data-testid="my-active"] .bt-card')).toEqual(on);
-  expect(await sheen('[data-testid="hand-card"] .bt-card')).toEqual(on);
-  expect(await sheen('[data-testid="stadium"] .bt-card')).toEqual(on);
-  expect((await sheen('.bt-endturn')).animation).toBe('card-sheen');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(async () => (await sheen('[data-testid="my-active"] .bt-card')).display).toBe('none');
-  expect((await sheen('.bt-endturn')).display).toBe('none');
+  const sheen = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el, '::after').animationName);
+  for (const sel of ['[data-testid="my-active"] .bt-card', '[data-testid="hand-card"] .bt-card', '[data-testid="stadium"] .bt-card', '.bt-endturn']) expect(await sheen(sel), sel).not.toBe('card-sheen');
+  const ex = page.locator('[data-testid="hand-card"] .bt-card[data-ex]').first();
+  if (await ex.count()) {
+    expect(await sheen('[data-testid="hand-card"] .bt-card[data-ex]')).not.toBe('card-sheen');
+    await ex.hover({ position: { x: 10, y: 20 } });
+    expect(await sheen('[data-testid="hand-card"] .bt-card[data-ex]')).toBe('card-sheen');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    expect(await sheen('[data-testid="hand-card"] .bt-card[data-ex]')).not.toBe('card-sheen');
+  }
 });

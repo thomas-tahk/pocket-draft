@@ -3,10 +3,10 @@ import type { CardView, GameView, PlayerView } from '../game/types';
 import { ActiveSheet, useActiveCard } from './ActiveCard';
 import { ChoiceOverlay, litKey, type Choice } from './Choice';
 import { History, useLogOpen } from './History';
+import { HoverPreview, useHover } from './HoverPreview';
 import { InPlayCard } from './InPlayCard';
 import { CardBack, CardFace, EmptySlot, EnergyIcon, PointPips } from './pieces';
 import { TurnBanner, TurnBar } from './TurnBanner';
-import { useLandscape } from './useLandscape';
 import { ReadyButton } from './Setup';
 import { offersPlay, usableCards } from './usable';
 import { CardZoom, PlayLayer } from './PlayLayer';
@@ -18,7 +18,7 @@ import { useBoardMotion } from './useBoardMotion';
 // Positions are in 390 × 844 grid units (see battle.css). Opponent on top,
 // mirrored; you at the bottom.
 
-// Where a zone sits is battle.css's job (the phone grid and the landscape grid), keyed by its test id.
+// Where a zone sits is battle.css's job (the 390 × 844 grid), keyed by its test id.
 function Zone({ id, children, extra }: { id: string; children: ReactNode; extra?: Record<string, string | number> }) {
   return <div className="bt-zone" data-testid={id} {...extra}>{children}</div>;
 }
@@ -87,7 +87,7 @@ function Lit({ side = 0, pos, choice, children }: { side?: number; pos: number; 
 
 function DeckPile({ count }: { count: number }) {
   return (
-    <div className="bt-pile" aria-label={`deck, ${count} cards`}>
+    <div className="bt-pile" title={`Deck: ${count} ${count === 1 ? 'card' : 'cards'} left. You draw at the start of your turn.`} aria-label={`deck, ${count} ${count === 1 ? 'card' : 'cards'}`}>
       {count > 0 ? <CardBack width={PILE_W} /> : <EmptySlot width={PILE_W} />}
       <span className="bt-count">{count}</span>
     </div>
@@ -96,7 +96,7 @@ function DeckPile({ count }: { count: number }) {
 
 function DiscardPile({ count }: { count: number }) {
   return (
-    <div className="bt-pile" aria-label={`discard pile, ${count} cards`}>
+    <div className="bt-pile" title={`Discard pile: ${count} ${count === 1 ? 'card' : 'cards'}`} aria-label={`discard pile, ${count} ${count === 1 ? 'card' : 'cards'}`}>
       <div className="bt-card bt-discard" style={{ '--w': PILE_W } as CSSProperties}>Discard</div>
       <span className="bt-count">{count}</span>
     </div>
@@ -110,22 +110,32 @@ function pulse(usable = false) {
 
 // Current energy big, next energy small. Once the current one is attached it
 // leaves an empty grey circle (owner's L1 answer).
+// What the Energy Zone shows, from the engine: one Energy per turn, and one left unattached is discarded when the next turn starts.
+function zoneHint(p: PlayerView): string {
+  const now = p.energyUsed || !p.energyZone ? 'Energy Zone: none to attach this turn.' : `Energy Zone: ${p.energyZone} Energy to attach this turn. Left unattached, it is discarded next turn.`;
+  return p.energyNext ? `${now} Next turn: ${p.energyNext}.` : now;
+}
+
+function nextHint(p: PlayerView): string {
+  return p.energyNext ? `Next turn's Energy: ${p.energyNext}` : 'No Energy is queued for next turn yet';
+}
+
 function EnergyZone({ player, scale }: { player: PlayerView; scale: number }) {
   const spent = player.energyUsed || !player.energyZone;
   return (
     <div style={{ position: 'relative' }}>
       <div className="bt-ez-ring" style={{ '--r': 50 * scale } as CSSProperties}>
-        <EnergyIcon type={player.energyZone} size={34 * scale} spent={spent} testId="energy-current" />
+        <EnergyIcon type={player.energyZone} size={34 * scale} spent={spent} testId="energy-current" hint={zoneHint(player)} />
       </div>
       <div style={{ position: 'absolute', left: `calc(var(--u) * ${46 * scale})`, top: `calc(var(--u) * ${30 * scale})` }}>
-        <EnergyIcon type={player.energyNext} size={20 * scale} spent={!player.energyNext} testId="energy-next" />
+        <EnergyIcon type={player.energyNext} size={20 * scale} spent={!player.energyNext} testId="energy-next" hint={nextHint(player)} />
       </div>
     </div>
   );
 }
 
 function Points({ name, points }: { name: string; points: number }) {
-  return <div className="bt-points">{name} <PointPips points={points} /></div>;
+  return <div className="bt-points" title={`${name}: ${points} of 3 points. The first to 3 points wins.`}>{name} <PointPips points={points} /></div>;
 }
 
 // A row of overlapping cards inside a fixed width, fanned slightly.
@@ -163,7 +173,7 @@ function OpponentSide({ p, keys, choice }: { p: PlayerView; keys: SideKeys; choi
   );
 }
 
-function YourSide({ p, keys, choice, landscape, onTapActive, onTapBench }: { p: PlayerView; keys: SideKeys; choice: Choice | null; landscape: boolean; onTapActive: () => void; onTapBench: (slot: number) => void }) {
+function YourSide({ p, keys, choice, onTapActive, onTapBench }: { p: PlayerView; keys: SideKeys; choice: Choice | null; onTapActive: () => void; onTapBench: (slot: number) => void }) {
   const usable = usableCards(p.legalMoves);
   return (
     <>
@@ -175,7 +185,7 @@ function YourSide({ p, keys, choice, landscape, onTapActive, onTapBench }: { p: 
       <Zone id="my-bench"><Bench bench={p.bench} keys={keys} mirrored={false} usable={usable.bench} choice={choice} onTap={onTapBench} /></Zone>
       <Zone id="my-hand">
         <HandSpot>
-          <Fan count={p.hand.length} width={landscape ? 520 : 274} cardW={80} render={(i) => (
+          <Fan count={p.hand.length} width={274} cardW={80} render={(i) => (
             <div data-testid="hand-card" {...pulse(usable.hand.has(p.hand[i].id))}><HandCard card={p.hand[i] as CardView} index={i} fx={keys.hand[i]} /></div>
           )} />
         </HandSpot>
@@ -197,7 +207,7 @@ export function Board({ view, instant = false, onEndTurn, onReady = () => {}, ch
   const boardRef = useRef<HTMLDivElement>(null);
   const { holding, flash, zoom, zoomOpened, onPointerDown } = usePlay(view);
   const activeCard = useActiveCard(view);
-  const landscape = useLandscape();
+  const hover = useHover(view, !!holding || !!zoom);
   const [logOpen, setLogOpen] = useLogOpen(logKey);
   // The log gives way to the end screen; a replay has none, so its log stays.
   const logShown = logOpen && (readOnly || view.phase !== 'over');
@@ -220,14 +230,15 @@ export function Board({ view, instant = false, onEndTurn, onReady = () => {}, ch
       <Zone id="end-turn">
         {view.phase === 'setup'
           ? <ReadyButton view={view} onReady={onReady} />
-          : <button className={onlyEndTurn ? 'bt-endturn bt-usable' : 'bt-endturn'} disabled={!yourTurn} onClick={onEndTurn}>End Turn</button>}
+          : <button className={onlyEndTurn ? 'bt-endturn bt-usable' : 'bt-endturn'} title={yourTurn ? 'End your turn' : 'You can end your turn on your own turn'} disabled={!yourTurn} onClick={onEndTurn}>End Turn</button>}
       </Zone>
-      <YourSide p={you} keys={keys[0]} choice={shownChoice} landscape={landscape} onTapActive={onTapActive} onTapBench={onTapBench} />
+      <YourSide p={you} keys={keys[0]} choice={shownChoice} onTapActive={onTapActive} onTapBench={onTapBench} />
       </div>
       </PlayContext.Provider>
       <History actions={view.actions} open={logShown} onToggle={setLogOpen} replay={readOnly} />
       <PlayLayer holding={holding} flash={flash} boardRef={boardRef} />
       <CardZoom card={zoom} />
+      <HoverPreview hover={hover} />
       <TurnBanner view={view} />
       {activeCard.sheet && <ActiveSheet sheet={activeCard.sheet} />}
       {shownChoice && <ChoiceOverlay choice={shownChoice} />}

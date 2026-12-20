@@ -10,18 +10,26 @@ export const DRAG_START_PX = 8;
 
 type Press = { card: CardView; x: number; y: number };
 
-// The card under the pointer: a hand card (data-pick), or a card in play or the
-// Stadium (data-zoom).
-export function zoomCardAt(el: Element | null, view: GameView): CardView | null {
+// The card under the pointer, and the element it is drawn in: a hand card (data-pick), or a card in play,
+// an attached Tool or the Stadium (data-zoom).
+export function zoomTargetAt(el: Element | null, view: GameView): { card: CardView; anchor: Element } | null {
   const [you, opp] = view.players;
-  const pick = el?.closest('[data-pick^="hand:"]')?.getAttribute('data-pick');
-  if (pick) return you.hand[Number(pick.slice(5))] ?? null;
-  const id = el?.closest('[data-zoom]')?.getAttribute('data-zoom');
-  if (!id) return null;
-  if (view.stadium?.id === id) return view.stadium;
-  const inPlay = [you, opp].flatMap((p) => [p.active, ...p.bench]);
-  return inPlay.find((m) => m?.card.id === id)?.card ?? null;
+  const handEl = el?.closest('[data-pick^="hand:"]');
+  const pick = handEl?.getAttribute('data-pick');
+  if (handEl && pick) {
+    const card = you.hand[Number(pick.slice(5))];
+    return card ? { card, anchor: handEl } : null;
+  }
+  const zoomEl = el?.closest('[data-zoom]');
+  const id = zoomEl?.getAttribute('data-zoom');
+  if (!zoomEl || !id) return null;
+  const mons = [you, opp].flatMap((p) => [p.active, ...p.bench]);
+  const card = view.stadium?.id === id ? view.stadium
+    : mons.find((m) => m?.card.id === id)?.card ?? mons.find((m) => m?.tool?.id === id)?.tool;
+  return card ? { card, anchor: zoomEl } : null;
 }
+
+export const zoomCardAt = (el: Element | null, view: GameView): CardView | null => zoomTargetAt(el, view)?.card ?? null;
 
 export function useZoom() {
   const [press, setPress] = useState<Press | null>(null);

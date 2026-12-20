@@ -33,8 +33,8 @@ function StatusIcons({ mon }: { mon: InPlayView }) {
   if (!mon.poisoned && !mon.burned) return null;
   return (
     <div className="bt-status">
-      {mon.poisoned && <span style={{ background: '#8a3cc4' }} title="Poisoned">PSN</span>}
-      {mon.burned && <span style={{ background: '#e2481f' }} title="Burned">BRN</span>}
+      {mon.poisoned && <span style={{ background: '#8a3cc4' }} title="Poisoned: takes 10 damage between turns" aria-label="Poisoned: takes 10 damage between turns">PSN</span>}
+      {mon.burned && <span style={{ background: '#e2481f' }} title="Burned: takes 20 damage between turns, then a coin flip; heads cures it" aria-label="Burned: takes 20 damage between turns, then a coin flip; heads cures it">BRN</span>}
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function InPlayCard({ mon, width, fx, toolFx }: { mon: InPlayView | null;
       <HpBadge mon={mon} />
       <StatusIcons mon={mon} />
       <AttachedEnergy energy={mon.energy} size={width > 90 ? 18 : 14} />
-      {mon.tool && <div className="bt-tool" data-testid="tool" data-fx={toolFx} title={mon.tool.name}>{mon.tool.name}</div>}
+      {mon.tool && <div className="bt-tool" data-testid="tool" data-zoom={mon.tool.id} data-fx={toolFx} title={`Tool: ${mon.tool.name}`}>{mon.tool.name}</div>}
     </div>
   );
 }

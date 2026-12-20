@@ -38,10 +38,9 @@
 @media (min-width: 700px) {
   .bt-board { box-shadow: 0 0 0 2px var(--on-page-label); }
 }
-:root { --log-w: min(340px, 30vw); } /* the docked History column on a landscape screen */
+:root { --log-w: min(340px, 30vw); } /* the docked History column on a wide window */
 
-/* The zones sit in .bt-grid, which fills the board. Phone: each zone is placed by its test id on the 390 × 844 grid.
-   Landscape (below): .bt-grid becomes a CSS grid and the same zones take its cells. */
+/* The zones sit in .bt-grid, which fills the board. Each zone is placed by its test id on the 390 × 844 grid. */
 .bt-grid { position: absolute; inset: 0; }
 .bt-zone { position: absolute; }
 .bt-zone[data-testid='opp-points'] { top: calc(var(--u) * 3); right: 0; } /* a chip on the right end of the turn bar */
@@ -373,77 +372,34 @@
 .bt-menu .bt-btn { background: var(--panel); }
 .bt-menu .bt-btn:hover { background: var(--panel-2); }
 
-/* ---- foil sheen (owner: "on cards and highlights", 2026-10-28 answers) ----
-   A faint white sweep, no glow and no tint. Cards: every face on the board. Highlights: the gold buttons.
-   The sweep is a ::after over the face; keyframes `card-sheen` live in look.css. Off under reduced motion. */
-.bt-card:not(.bt-back, .bt-slot-empty, .bt-discard)::after,
-.bt-endturn:not(:disabled)::after,
-.bt-btn-main::after,
-.bt-prompt-button::after,
-.bt-sheet-row:not(:disabled)::after {
+/* ---- foil sheen (owner, 2026-12-19: only ex / Mega ex cards, once, on hover; nothing else shines) ----
+   A faint white sweep over the face of an ex or Mega ex card (data-ex) while the mouse is on it. No glow, no tint.
+   The keyframes `card-sheen` live in look.css. Off under reduced motion. */
+.bt-card[data-ex]::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
   background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
-  opacity: 0.35;
-  animation: card-sheen 6s linear infinite;
+  opacity: 0;
 }
-.bt-prompt-button, .bt-sheet-row { position: relative; overflow: hidden; }
-.bt-hand-card:nth-child(3n + 2) .bt-card::after, [data-testid='my-bench'] [data-slot='behind'] .bt-card::after { animation-delay: -2s; }
-.bt-hand-card:nth-child(3n + 3) .bt-card::after, [data-testid='my-bench'] [data-slot='right'] .bt-card::after { animation-delay: -4s; }
-@media (prefers-reduced-motion: reduce) {
-  .bt-card::after, .bt-endturn::after, .bt-btn-main::after, .bt-prompt-button::after, .bt-sheet-row::after { animation: none; display: none; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .bt-card[data-ex]:hover::after { opacity: 0.45; animation: card-sheen 1.2s ease-out 1; }
 }
 
-/* ================= landscape (a desktop or a tablet on its side) =================
-   Not the phone column in the middle of an empty table: the board fills the window (less the docked History column),
-   laid out as a grid of rows (your turn bar, opponent, the centre line, you, your hand) and columns (piles and energy,
-   Bench, Active, piles and energy). --u is one unit of a 760 × 620 design, so cards are at least as large as on the phone grid. */
+/* ================= wide windows =================
+   The board is the same portrait board at every size, scaled to the window height and centred. On a wide window
+   the docked History column (history.css) and the replay panel (replay.css) take the right-hand strip, so the board
+   centres in what is left. */
 @media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {
-  .bt-root { place-items: stretch start; }
-  .bt-board {
-    --u: min(100cqw / 760, 100cqh / 620);
-    --mid-top: calc(var(--u) * 52 + (100cqh - var(--u) * 220) / 2); /* top of the centre line's row */
-    width: 100vw; height: 100dvh; aspect-ratio: auto; box-shadow: none;
-  }
-  .bt-board[data-log='open'] { width: calc(100vw - var(--log-w)); }
-  .bt-board::before {
-    background:
-      linear-gradient(var(--on-page-label), var(--on-page-label)) 0 calc(var(--mid-top) + var(--u) * 21.5) / 100% calc(var(--u) * 3) no-repeat,
-      linear-gradient(var(--on-page-label), var(--on-page-label)) 0 calc(100cqh - var(--u) * 122) / 100% calc(var(--u) * 2) no-repeat;
-  }
-  .bt-grid {
-    display: grid; column-gap: calc(var(--u) * 28);
-    grid-template-columns: minmax(0, 0.8fr) auto auto minmax(0, 1.2fr); /* the right column holds the opponent's hand fan */
-    grid-template-rows: calc(var(--u) * 52) 1fr calc(var(--u) * 46) 1fr calc(var(--u) * 122);
-  }
-  .bt-zone[data-testid], .bt-turnbar { position: relative; top: auto; left: auto; right: auto; width: auto; height: auto; }
-  .bt-turnbar { grid-column: 1 / -1; grid-row: 1; justify-content: center; padding-left: 0; gap: calc(var(--u) * 12); font-size: max(14px, calc(var(--u) * 18)); }
-  .bt-turnbar span { font-size: max(12px, calc(var(--u) * 14)); }
-
-  .bt-zone[data-testid='opp-deck'] { grid-column: 1; grid-row: 2; align-self: start; justify-self: start; margin: calc(var(--u) * 24) 0 0 calc(var(--u) * 16); }
-  .bt-zone[data-testid='opp-discard'] { grid-column: 1; grid-row: 2; align-self: end; justify-self: start; margin: 0 0 calc(var(--u) * 12) calc(var(--u) * 16); }
-  .bt-zone[data-testid='opp-bench'] { grid-column: 2; grid-row: 2; align-self: center; }
-  .bt-zone[data-testid='opp-active'] { grid-column: 3; grid-row: 2; align-self: center; }
-  .bt-zone[data-testid='opp-hand'] { grid-column: 4; grid-row: 2; align-self: start; justify-self: end; margin: calc(var(--u) * 6) calc(var(--u) * 12) 0 0; width: calc(var(--u) * 180); height: calc(var(--u) * 72); }
-  .bt-zone[data-testid='opp-energy'] { grid-column: 4; grid-row: 2; align-self: end; justify-self: end; margin: 0 calc(var(--u) * 24) calc(var(--u) * 12) 0; }
-  .bt-zone[data-testid='opp-points'] { grid-column: 1; grid-row: 3; align-self: center; justify-self: start; margin-left: calc(var(--u) * 10); }
-  .bt-zone[data-testid='end-turn'] { grid-column: 2 / 4; grid-row: 3; align-self: center; justify-self: center; }
-  .bt-zone[data-testid='my-points'] { grid-column: 4; grid-row: 3; align-self: center; justify-self: end; margin-right: calc(var(--u) * 10); }
-  .bt-zone[data-testid='stadium'] { grid-column: 1; grid-row: 4; align-self: start; justify-self: start; margin: calc(var(--u) * 12) 0 0 calc(var(--u) * 16); width: calc(var(--u) * 66); height: calc(var(--u) * 92); }
-  .bt-zone[data-testid='my-energy'] { grid-column: 1; grid-row: 4; align-self: end; justify-self: start; margin: 0 0 calc(var(--u) * 12) calc(var(--u) * 24); }
-  .bt-zone[data-testid='my-bench'] { grid-column: 2; grid-row: 4; align-self: center; }
-  .bt-zone[data-testid='my-active'] { grid-column: 3; grid-row: 4; align-self: center; }
-  .bt-zone[data-testid='my-deck'] { grid-column: 4; grid-row: 4; align-self: start; justify-self: end; margin: calc(var(--u) * 12) calc(var(--u) * 16) 0 0; }
-  .bt-zone[data-testid='my-discard'] { grid-column: 4; grid-row: 4; align-self: end; justify-self: end; margin: 0 calc(var(--u) * 16) calc(var(--u) * 12) 0; }
-  .bt-zone[data-testid='my-hand'] { grid-column: 1 / -1; grid-row: 5; align-self: start; justify-self: center; width: calc(var(--u) * 520); height: calc(var(--u) * 112); margin-top: calc(var(--u) * 6); }
-
-  .hx-icon { top: calc(var(--u) * 6); }
-  .bt-menu { top: calc(var(--u) * 6); }
-  .bt-prompt { top: calc(var(--mid-top) - var(--u) * 3); }
-  .bt-reason { top: calc(var(--mid-top) - var(--u) * 40); }
-  .bt-skip { top: calc(var(--mid-top) + var(--u) * 6); right: auto; left: calc(50% + var(--u) * 70); }
-  .bt-board-glow { top: calc(var(--u) * 52); height: auto; bottom: calc(var(--u) * 122); }
+  .bt-root:has(.bt-board[data-log='open']), .rp-root { box-sizing: border-box; padding-right: var(--log-w); }
 }
+
+/* ---- hover preview (mouse): the card large beside the hovered one; it never takes the pointer ---- */
+.bt-hover-preview {
+  position: fixed; z-index: 60; pointer-events: none; aspect-ratio: 5 / 7; border-radius: 14px; overflow: hidden;
+  background: var(--felt-2); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 3px var(--gold);
+}
+.bt-hover-preview img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.bt-hover-name { height: 100%; display: grid; place-items: center; padding: 12px; text-align: center; color: var(--cream); font-size: 20px; }
