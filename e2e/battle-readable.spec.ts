@@ -662,6 +662,10 @@ test.describe('round 4: the labels and heading keep clear', () => {
       for (const sel of ['[data-testid="my-points"] .bt-points', '.bt-endturn', '[data-testid="opp-active"] .bt-card']) {
         expect(overlapsAny(heading, await box(page, sel)), `heading over ${sel}`).toBe(false);
       }
+      // The opponent Active's Energy icons hang below its card: 4px clear of every one.
+      const lowest = await page.locator('[data-testid="opp-active"] .bt-energy').evaluateAll((els) => Math.max(0, ...els.map((e) => e.getBoundingClientRect().bottom)));
+      expect(lowest, 'the opponent Active has Energy icons to clear').toBeGreaterThan(0);
+      expect(heading.y - lowest, 'heading clear of the opponent Active Energy icons').toBeGreaterThanOrEqual(4);
       await page.screenshot({ path: `verify-evidence/readable/choice-open-${size.width}x${size.height}.png` });
     });
   }
@@ -768,5 +772,64 @@ test.describe('round 4: a board change under a held mouse', () => {
     const before = await calls(page);
     await page.waitForTimeout(700);
     expect((await calls(page)) - before, 'no looking once everything has finished').toBe(0);
+  });
+});
+
+test.describe('round 5: no blank preview while the picture is missing', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  const IMAGES = '**://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/**';
+
+  test('card pictures blocked: the preview shows the card name, its facts and its attack text, never an empty box', async ({ page, request }) => {
+    await page.route(IMAGES, (r) => r.abort());
+    const v = await toEnergyTurn(request);
+    const mon = (v.players[0] as unknown as { active: { card: { name: string; attacks: { name: string }[] } } }).active.card;
+    await open(page);
+    await expect.poll(() => page.evaluate(() => [...document.images].filter((i) => i.src.includes('digitaloceanspaces')).every((i) => i.complete && i.naturalWidth === 0))).toBe(true);
+    const c = await centre(page, '[data-testid="my-active"] .bt-card');
+    await page.mouse.move(c.x, c.y);
+    const preview = page.getByTestId('hover-preview');
+    await expect(preview).toBeVisible();
+    await expect(preview.getByTestId('hover-text')).toContainText(mon.name);
+    for (const a of mon.attacks) await expect(preview.getByTestId('hover-text')).toContainText(a.name);
+    await expect(preview.locator('img')).toHaveCount(0); // a failed picture is dropped, not left as a broken icon
+    await page.screenshot({ path: 'verify-evidence/readable/hover-no-art-1280x800.png' });
+  });
+});
+
+test.describe('round 5: the pressed guard', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  // The only thing that re-checks the card under a resting mouse is a change of the game's view. Hold End Turn's
+  // answer back, press the opponent's Active (a press on it starts no hold or zoom of its own), then let the
+  // answer through: the view changes under a pressed button, and no preview may come back until it is released.
+  test('a view change under a pressed button brings no preview back; releasing it does', async ({ page, request }) => {
+    await toEnergyTurn(request);
+    let release!: () => void;
+    const held = new Promise<void>((r) => { release = r; });
+    await page.route('**/api/move', async (route) => { await held; await route.continue(); });
+    await open(page);
+    const c = await centre(page, '[data-testid="opp-active"] .bt-card');
+    await page.mouse.move(c.x, c.y);
+    await expect(page.getByTestId('hover-preview')).toBeVisible();
+    await page.locator('.bt-endturn').click();
+    await page.getByTestId('confirm').getByRole('button', { name: 'End turn' }).click({ noWaitAfter: true }); // an Energy is still unattached
+    await page.mouse.move(c.x, c.y);
+    await page.mouse.down();
+    await expect(page.getByTestId('hover-preview')).toHaveCount(0);
+    // A press held 350ms opens the card's zoom, which hides the preview by its own route. So watch only the first 300ms:
+    // let the answer through and record whether a preview ever appears in that window.
+    const appeared = page.evaluate(() => new Promise<boolean>((done) => {
+      let seen = false;
+      const look = () => { if (document.querySelector('[data-testid="hover-preview"]')) seen = true; };
+      const tick = setInterval(look, 5);
+      setTimeout(() => { clearInterval(tick); done(seen); }, 300);
+    }));
+    release();
+    expect(await appeared, 'a preview came back under a pressed button').toBe(false);
+    await page.mouse.move(5, 5); // drag off the card and let go there: no click on the card, so no card sheet
+    await page.mouse.up();
+    await expect(page.getByTestId('turn-banner')).toBeHidden({ timeout: 15000 });
+    await page.mouse.move(c.x, c.y);
+    await expect(page.getByTestId('hover-preview')).toBeVisible({ timeout: 10000 });
   });
 });

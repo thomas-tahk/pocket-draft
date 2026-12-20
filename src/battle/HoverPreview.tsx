@@ -146,6 +146,34 @@ function place(hover: Hover): Box | null {
   return allowed.find((b) => lostOfCard(b) === 0) ?? allowed.reduce<Box | null>((best, b) => (best && lostOfCard(best) <= lostOfCard(b) ? best : b), null);
 }
 
+// The card's readable text, shown until its picture has loaded and for good if it never does.
+function TextFace({ card }: { card: CardView }) {
+  const facts = [card.stage, card.hp ? `${card.hp} HP` : '', card.type].filter(Boolean).join(' · ');
+  return (
+    <div className="bt-hover-text" data-testid="hover-text">
+      <div className="bt-hover-name">{card.name}</div>
+      {facts && <div className="bt-hover-facts">{facts}</div>}
+      {card.ability && <p><b>{card.ability.name}</b> {card.ability.effect}</p>}
+      {card.attacks.map((a, i) => <p key={i}><b>{a.name}</b> {a.damage > 0 ? a.damage : ''} {a.effect ?? a.printed ?? ''}</p>)}
+    </div>
+  );
+}
+
+function PreviewFace({ card }: { card: CardView }) {
+  const [state, setState] = useState<'loading' | 'loaded' | 'failed'>('loading');
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => { if (ref.current?.complete && ref.current.naturalWidth > 0) setState('loaded'); }, []);
+  return (
+    <>
+      {state !== 'loaded' && <TextFace card={card} />}
+      {card.image && state !== 'failed' && (
+        <img ref={ref} src={card.image} alt={card.name} draggable={false} data-loaded={state === 'loaded'}
+          onLoad={() => setState('loaded')} onError={() => setState('failed')} />
+      )}
+    </>
+  );
+}
+
 export function HoverPreview({ hover }: { hover: Hover | null }) {
   if (!hover) return null;
   const { card } = hover;
@@ -153,7 +181,7 @@ export function HoverPreview({ hover }: { hover: Hover | null }) {
   if (!box) return null;
   return createPortal(
     <div key={card.id} className="bt-hover-preview" data-testid="hover-preview" style={box}>
-      {card.image ? <img src={card.image} alt={card.name} draggable={false} /> : <div className="bt-hover-name">{card.name}</div>}
+      <PreviewFace key={card.image ?? card.id} card={card} />
     </div>,
     document.body,
   );

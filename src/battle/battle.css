@@ -258,7 +258,7 @@
   pointer-events: none;
 }
 /* The heading sits in the gap between the YOU pill and End Turn, above the centre line, so none of them cross it. */
-.bt-prompt [data-testid='choice-prompt'] { align-self: flex-start; margin-left: calc(var(--u) * 134); width: calc(var(--u) * 128); text-align: center; font-size: calc(var(--u) * 11); line-height: 1.1; }
+.bt-prompt [data-testid='choice-prompt'] { align-self: flex-start; margin: calc(var(--u) * 2) 0 0 calc(var(--u) * 134); width: calc(var(--u) * 128); text-align: center; font-size: calc(var(--u) * 11); line-height: 1; }
 .bt-prompt-buttons { display: flex; gap: calc(var(--u) * 8); }
 .bt-prompt-button {
   all: unset; pointer-events: auto; cursor: pointer;
@@ -405,4 +405,9 @@
   background: var(--felt-2); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 3px var(--gold);
 }
 .bt-hover-preview img { width: 100%; height: 100%; display: block; object-fit: cover; }
-.bt-hover-name { height: 100%; display: grid; place-items: center; padding: 12px; text-align: center; color: var(--cream); font-size: 20px; }
+.bt-hover-preview img { position: absolute; inset: 0; }
+.bt-hover-preview img[data-loaded='false'] { opacity: 0; }
+.bt-hover-text { height: 100%; box-sizing: border-box; padding: 12px; overflow: hidden; color: var(--cream); font-size: 13px; line-height: 1.3; }
+.bt-hover-text p { margin: 6px 0 0; }
+.bt-hover-name { font-size: 20px; font-weight: 700; text-align: center; }
+.bt-hover-facts { text-align: center; opacity: 0.9; }
