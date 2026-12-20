@@ -31,7 +31,7 @@ function Entry({ action }: { action: ActionView }) {
   const who = action.player === 0 ? 'You' : 'Opponent';
   return (
     <li className="hx-entry" data-testid="history-entry" data-kind={action.kind} data-player={action.player}>
-      {action.card?.image ? <img className="hx-thumb" src={action.card.image} alt="" /> : <span className="hx-thumb hx-thumb-none" />}
+      {action.card?.image && <img className="hx-thumb" src={action.card.image} alt="" />}
       <div>
         <div className="hx-head">
           <span className={`hx-who hx-p${action.player}`}>{who}</span> {KIND_LABEL[action.kind] ?? action.kind}

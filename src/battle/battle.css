@@ -120,7 +120,7 @@
 
 /* attached energy: type icons along the bottom (L2) */
 .bt-attached { position: absolute; left: calc(var(--u) * 2); bottom: calc(var(--u) * 2); display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1); max-width: 95%; }
-.bt-status { position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * 2); display: flex; gap: calc(var(--u) * 2); }
+.bt-status { position: absolute; left: calc(var(--u) * 2); top: calc(var(--u) * 2); display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 2); } /* up to three at once, stacked so they clear the HP badge */
 .bt-tool {
   position: absolute; left: 50%; bottom: calc(var(--u) * -8); transform: translateX(-50%); max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;

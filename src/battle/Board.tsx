@@ -85,9 +85,18 @@ function Lit({ side = 0, pos, choice, children }: { side?: number; pos: number; 
   return <div className="bt-lit" data-lit="true" data-pickable={!!spot.pick} onClick={spot.pick}>{children}</div>;
 }
 
-function DeckPile({ count }: { count: number }) {
+// Engine startTurn (engine.go 630-641): a draw per turn, skipped when the deck is empty or the hand holds 10.
+function deckHint(count: number, mine: boolean): string {
+  if (count === 0) return mine ? 'Your deck: empty' : "Opponent's deck: empty";
+  const left = `${count} ${count === 1 ? 'card' : 'cards'} left`;
+  return mine
+    ? `Your deck: ${left}. You draw one at the start of your turn, unless you already hold 10 cards.`
+    : `Opponent's deck: ${left}. They draw one at the start of their turn, unless they already hold 10 cards.`;
+}
+
+function DeckPile({ count, mine }: { count: number; mine: boolean }) {
   return (
-    <div className="bt-pile" title={`Deck: ${count} ${count === 1 ? 'card' : 'cards'} left. You draw at the start of your turn.`} aria-label={`deck, ${count} ${count === 1 ? 'card' : 'cards'}`}>
+    <div className="bt-pile" title={deckHint(count, mine)} aria-label={deckHint(count, mine)}>
       {count > 0 ? <CardBack width={PILE_W} /> : <EmptySlot width={PILE_W} />}
       <span className="bt-count">{count}</span>
     </div>
@@ -110,25 +119,35 @@ function pulse(usable = false) {
 
 // Current energy big, next energy small. Once the current one is attached it
 // leaves an empty grey circle (owner's L1 answer).
-// What the Energy Zone shows, from the engine: one Energy per turn, and one left unattached is discarded when the next turn starts.
-function zoneHint(p: PlayerView): string {
-  const now = p.energyUsed || !p.energyZone ? 'Energy Zone: none to attach this turn.' : `Energy Zone: ${p.energyZone} Energy to attach this turn. Left unattached, it is discarded next turn.`;
-  return p.energyNext ? `${now} Next turn: ${p.energyNext}.` : now;
+// What the Energy Zone shows, from the engine (engine.go rollEnergyZone): one Energy per turn for its owner; one left
+// unattached is discarded when that player's next turn starts.
+type ZoneWho = { mine: boolean; ownTurn: boolean };
+function zoneHint(p: PlayerView, who: ZoneWho): string {
+  const owner = who.mine ? 'Your' : "Opponent's";
+  const next = who.mine ? 'your next turn' : 'their next turn';
+  const spent = p.energyUsed || !p.energyZone;
+  const now = spent
+    ? (who.ownTurn ? `${owner} Energy Zone: nothing left to attach this turn.` : `${owner} Energy Zone: empty.`)
+    : who.ownTurn
+      ? `${owner} Energy Zone: ${p.energyZone} Energy to attach this turn. If left, it is discarded at the start of ${next}.`
+      : `${owner} Energy Zone: ${p.energyZone} Energy, left unattached. It is discarded at the start of ${next}.`;
+  return p.energyNext ? `${now} ${nextHint(p, who)}` : now;
 }
 
-function nextHint(p: PlayerView): string {
-  return p.energyNext ? `Next turn's Energy: ${p.energyNext}` : 'No Energy is queued for next turn yet';
+function nextHint(p: PlayerView, who: ZoneWho): string {
+  const next = who.mine ? 'your next turn' : 'their next turn';
+  return p.energyNext ? `Next Energy: ${p.energyNext}, it arrives at the start of ${next}.` : 'No Energy is queued for the next turn yet.';
 }
 
-function EnergyZone({ player, scale }: { player: PlayerView; scale: number }) {
+function EnergyZone({ player, scale, who }: { player: PlayerView; scale: number; who: ZoneWho }) {
   const spent = player.energyUsed || !player.energyZone;
   return (
-    <div style={{ position: 'relative' }}>
+    <div style={{ position: 'relative' }} role="group" aria-label={zoneHint(player, who)}>
       <div className="bt-ez-ring" style={{ '--r': 50 * scale } as CSSProperties}>
-        <EnergyIcon type={player.energyZone} size={34 * scale} spent={spent} testId="energy-current" hint={zoneHint(player)} />
+        <EnergyIcon type={player.energyZone} size={34 * scale} spent={spent} testId="energy-current" hint={zoneHint(player, who)} />
       </div>
       <div style={{ position: 'absolute', left: `calc(var(--u) * ${46 * scale})`, top: `calc(var(--u) * ${30 * scale})` }}>
-        <EnergyIcon type={player.energyNext} size={20 * scale} spent={!player.energyNext} testId="energy-next" hint={nextHint(player)} />
+        <EnergyIcon type={player.energyNext} size={20 * scale} spent={!player.energyNext} testId="energy-next" hint={nextHint(player, who)} />
       </div>
     </div>
   );
@@ -156,7 +175,7 @@ function Fan({ count, width, cardW, render }: { count: number; width: number; ca
   );
 }
 
-function OpponentSide({ p, keys, choice }: { p: PlayerView; keys: SideKeys; choice: Choice | null }) {
+function OpponentSide({ p, keys, choice, ownTurn }: { p: PlayerView; keys: SideKeys; choice: Choice | null; ownTurn: boolean }) {
   return (
     <>
       <Zone id="opp-points"><Points name="Opponent" points={p.points} /></Zone>
@@ -164,23 +183,23 @@ function OpponentSide({ p, keys, choice }: { p: PlayerView; keys: SideKeys; choi
         <Fan count={p.handCount} width={150} cardW={50} render={(i) => <div data-fx={keys.hand[i]} style={{ position: 'relative' }}><CardBack width={50} /></div>} />
         <span className="bt-count" style={{ left: 'auto', right: 0, bottom: 0, transform: 'none' }}>{p.handCount}</span>
       </Zone>
-      <Zone id="opp-energy"><EnergyZone player={p} scale={0.8} /></Zone>
+      <Zone id="opp-energy"><EnergyZone player={p} scale={0.8} who={{ mine: false, ownTurn }} /></Zone>
       <Zone id="opp-bench"><Bench bench={p.bench} keys={keys} mirrored choice={choice} /></Zone>
       <Zone id="opp-discard"><DiscardPile count={p.discardCount} /></Zone>
-      <Zone id="opp-deck"><DeckPile count={p.deckCount} /></Zone>
+      <Zone id="opp-deck"><DeckPile count={p.deckCount} mine={false} /></Zone>
       <Zone id="opp-active"><Lit side={1} pos={0} choice={choice}><ActiveSpot mon={p.active} fx={keys.active} toolFx={keys.activeTool} spot="opp-active" /></Lit></Zone>
     </>
   );
 }
 
-function YourSide({ p, keys, choice, onTapActive, onTapBench }: { p: PlayerView; keys: SideKeys; choice: Choice | null; onTapActive: () => void; onTapBench: (slot: number) => void }) {
+function YourSide({ p, keys, choice, ownTurn, onTapActive, onTapBench }: { p: PlayerView; keys: SideKeys; choice: Choice | null; ownTurn: boolean; onTapActive: () => void; onTapBench: (slot: number) => void }) {
   const usable = usableCards(p.legalMoves);
   return (
     <>
       <Zone id="my-active">
         <div data-testid="active-card" data-pick="spot:0" {...pulse(usable.active)} onClick={onTapActive}><Lit pos={0} choice={choice}><ActiveSpot mon={p.active} fx={keys.active} toolFx={keys.activeTool} /></Lit></div>
       </Zone>
-      <Zone id="my-deck"><DeckPile count={p.deckCount} /></Zone>
+      <Zone id="my-deck"><DeckPile count={p.deckCount} mine /></Zone>
       <Zone id="my-discard"><DiscardPile count={p.discardCount} /></Zone>
       <Zone id="my-bench"><Bench bench={p.bench} keys={keys} mirrored={false} usable={usable.bench} choice={choice} onTap={onTapBench} /></Zone>
       <Zone id="my-hand">
@@ -190,13 +209,22 @@ function YourSide({ p, keys, choice, onTapActive, onTapBench }: { p: PlayerView;
           )} />
         </HandSpot>
       </Zone>
-      <Zone id="my-energy" extra={{ 'data-pick': 'energy' }}><EnergyZone player={p} scale={1} /></Zone>
+      <Zone id="my-energy" extra={{ 'data-pick': 'energy' }}><EnergyZone player={p} scale={1} who={{ mine: true, ownTurn }} /></Zone>
       <Zone id="my-points"><Points name="You" points={p.points} /></Zone>
     </>
   );
 }
 
 // `logKey` names the battle for the History log's remembered open/closed choice; `readOnly` is the replay.
+// Why End Turn is on or off.
+function endTurnHint(view: GameView, yourTurn: boolean): string {
+  if (yourTurn) return 'End your turn';
+  if (view.phase !== 'main') return 'The battle is not in progress';
+  if (view.pending?.player === 0) return 'Answer the choice first';
+  if (view.pending) return 'Waiting for the opponent to choose';
+  return 'Wait for your turn';
+}
+
 type BoardProps = { view: GameView; instant?: boolean; onEndTurn: () => void; onReady?: () => void; choice?: Choice | null; logKey?: string; readOnly?: boolean; children?: ReactNode };
 
 export function Board({ view, instant = false, onEndTurn, onReady = () => {}, choice = null, logKey = 'practice', readOnly = false, children }: BoardProps) {
@@ -207,7 +235,7 @@ export function Board({ view, instant = false, onEndTurn, onReady = () => {}, ch
   const boardRef = useRef<HTMLDivElement>(null);
   const { holding, flash, zoom, zoomOpened, onPointerDown } = usePlay(view);
   const activeCard = useActiveCard(view);
-  const hover = useHover(view, !!holding || !!zoom);
+  const hover = useHover(view, (!!holding && holding.mode !== 'tap') || !!zoom, readOnly);
   const [logOpen, setLogOpen] = useLogOpen(logKey);
   // The log gives way to the end screen; a replay has none, so its log stays.
   const logShown = logOpen && (readOnly || view.phase !== 'over');
@@ -225,14 +253,14 @@ export function Board({ view, instant = false, onEndTurn, onReady = () => {}, ch
       <PlayContext.Provider value={holding}>
       <div className="bt-grid">
       <TurnBar view={view} />
-      <OpponentSide p={opp} keys={keys[1]} choice={shownChoice} />
+      <OpponentSide p={opp} keys={keys[1]} choice={shownChoice} ownTurn={view.phase === 'main' && view.active === 1} />
       <Zone id="stadium"><StadiumSpot card={view.stadium ?? null} fx={stadiumKey(view)} /></Zone>
       <Zone id="end-turn">
         {view.phase === 'setup'
           ? <ReadyButton view={view} onReady={onReady} />
-          : <button className={onlyEndTurn ? 'bt-endturn bt-usable' : 'bt-endturn'} title={yourTurn ? 'End your turn' : 'You can end your turn on your own turn'} disabled={!yourTurn} onClick={onEndTurn}>End Turn</button>}
+          : <button className={onlyEndTurn ? 'bt-endturn bt-usable' : 'bt-endturn'} title={endTurnHint(view, yourTurn)} disabled={!yourTurn} onClick={onEndTurn}>End Turn</button>}
       </Zone>
-      <YourSide p={you} keys={keys[0]} choice={shownChoice} onTapActive={onTapActive} onTapBench={onTapBench} />
+      <YourSide p={you} keys={keys[0]} choice={shownChoice} ownTurn={view.phase === 'main' && view.active === 0} onTapActive={onTapActive} onTapBench={onTapBench} />
       </div>
       </PlayContext.Provider>
       <History actions={view.actions} open={logShown} onToggle={setLogOpen} replay={readOnly} />

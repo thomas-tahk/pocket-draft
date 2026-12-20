@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { CardView, GameView } from '../game/types';
 import { zoomTargetAt } from './useZoom';
@@ -10,6 +10,7 @@ import { zoomTargetAt } from './useZoom';
 type Hover = { card: CardView; rect: DOMRect; anchor: Element };
 
 const MAX_W = 300;
+const MIN_W = 220; // below this a card's text is not readable
 const GAP = 12;
 const EDGE = 8;
 
@@ -18,53 +19,94 @@ function topAt(x: number, y: number): Element | null {
   return document.elementsFromPoint(x, y).find((el) => !el.classList.contains('bt-dim')) ?? null;
 }
 
-export function useHover(view: GameView, suspended: boolean): Hover | null {
+// A replay's zones take no pointer (they must not be clickable), so find the card by its place on screen instead.
+function cardBoxAt(x: number, y: number): Element | null {
+  const boxes = [...document.querySelectorAll('[data-zoom], [data-pick^="hand:"]')].filter((el) => {
+    const r = el.getBoundingClientRect();
+    return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+  });
+  return boxes[boxes.length - 1] ?? null;
+}
+
+const sameRect = (a: DOMRect, b: DOMRect) => a.left === b.left && a.top === b.top && a.width === b.width;
+
+// The card under the last mouse position, kept right as the game changes under a resting pointer.
+export function useHover(view: GameView, suspended: boolean, readOnly = false): Hover | null {
+  const pointer = useRef<{ x: number; y: number } | null>(null);
   const [hover, setHover] = useState<Hover | null>(null);
+  const refresh = useCallback(() => {
+    const p = pointer.current;
+    const hit = p && view.phase !== 'over' ? zoomTargetAt(readOnly ? cardBoxAt(p.x, p.y) : topAt(p.x, p.y), view) : null;
+    const next = hit && { ...hit, rect: hit.anchor.getBoundingClientRect() };
+    setHover((prev) => (prev && next && prev.anchor === next.anchor && prev.card.id === next.card.id && sameRect(prev.rect, next.rect) ? prev : next));
+  }, [view, readOnly]);
   useEffect(() => {
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse') return;
-      const hit = e.buttons === 0 ? zoomTargetAt(topAt(e.clientX, e.clientY), view) : null; // a press is a tap or a drag, not a look
-      setHover((prev) => {
-        if (!hit) return prev && null;
-        if (prev?.anchor === hit.anchor && prev.card.id === hit.card.id) return prev;
-        return { ...hit, rect: hit.anchor.getBoundingClientRect() };
-      });
+      pointer.current = { x: e.clientX, y: e.clientY };
+      if (e.buttons === 0) refresh();
+      else setHover(null); // a press is a tap or a drag, not a look
     };
     const clear = () => setHover(null);
+    const leave = () => { pointer.current = null; setHover(null); };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerdown', clear);
-    window.addEventListener('blur', clear);
-    document.documentElement.addEventListener('pointerleave', clear);
+    window.addEventListener('blur', leave);
+    document.documentElement.addEventListener('pointerleave', leave);
     return () => {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerdown', clear);
-      window.removeEventListener('blur', clear);
-      document.documentElement.removeEventListener('pointerleave', clear);
+      window.removeEventListener('blur', leave);
+      document.documentElement.removeEventListener('pointerleave', leave);
     };
-  }, [view]);
-  // The card may have moved or gone when the game changes under a resting pointer.
-  useEffect(() => setHover((h) => (h?.anchor.isConnected ? h : null)), [view]);
+  }, [refresh]);
+  useEffect(() => { if (pointer.current) refresh(); }, [refresh]); // the game changed under a resting mouse
   return suspended ? null : hover;
 }
 
-// Beside the card on the side with more room, never over it; as tall as fits.
-function place(rect: DOMRect): { left: number; top: number; width: number } {
+type Box = { left: number; top: number; width: number };
+const heightOf = (width: number) => (width * 7) / 5;
+const fitTop = (centre: number, height: number, vh: number) => Math.min(Math.max(EDGE, centre - height / 2), vh - EDGE - height);
+
+// Where the preview goes: first fully outside the board (beside it, clear of a docked log); else beside the
+// hovered card; else above or below it; last resort a corner of the window, over whatever is there.
+function place(hover: Hover): Box {
+  const { rect } = hover;
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const room = { right: vw - rect.right - GAP - EDGE, left: rect.left - GAP - EDGE };
-  const side = room.right >= room.left ? 'right' : 'left';
-  const width = Math.max(80, Math.min(MAX_W, room[side], ((vh - 2 * EDGE) * 5) / 7));
-  const height = (width * 7) / 5;
-  const left = side === 'right' ? rect.right + GAP : rect.left - GAP - width;
-  const top = Math.min(Math.max(EDGE, rect.top + rect.height / 2 - height / 2), vh - EDGE - height);
-  return { left, top, width };
+  const maxW = Math.min(MAX_W, ((vh - 2 * EDGE) * 5) / 7);
+  const board = hover.anchor.closest('.bt-board')?.getBoundingClientRect();
+  const log = document.querySelector('.hx-panel')?.getBoundingClientRect();
+  const rightLimit = log && board && log.left >= board.right ? log.left - EDGE : vw - EDGE;
+  const fit = (room: number) => (room >= MIN_W ? Math.min(maxW, room) : 0);
+  const middle = rect.top + rect.height / 2;
+  const sides: { w: number; left: (w: number) => number }[] = [];
+  const outside = board && [
+    { w: fit(board.left - GAP - EDGE), left: (w: number) => board.left - GAP - w },
+    { w: fit(rightLimit - board.right - GAP), left: () => board.right + GAP },
+  ];
+  const beside = [
+    { w: fit(rect.left - GAP - EDGE), left: (w: number) => rect.left - GAP - w },
+    { w: fit(rightLimit - rect.right - GAP), left: () => rect.right + GAP },
+  ];
+  const nearLeft = rect.left + rect.width / 2 < vw / 2;
+  for (const group of [outside ?? [], beside]) sides.push(...(nearLeft ? group : [...group].reverse()));
+  const side = sides.find((c) => c.w > 0);
+  if (side) return { left: side.left(side.w), top: fitTop(middle, heightOf(side.w), vh), width: side.w };
+  const x = (w: number) => Math.min(Math.max(EDGE, rect.left + rect.width / 2 - w / 2), vw - EDGE - w);
+  const below = vh - rect.bottom - GAP - EDGE;
+  const above = rect.top - GAP - EDGE;
+  const width = MIN_W;
+  if (below >= heightOf(width)) return { left: x(width), top: rect.bottom + GAP, width };
+  if (above >= heightOf(width)) return { left: x(width), top: rect.top - GAP - heightOf(width), width };
+  return { left: vw - EDGE - width, top: EDGE, width };
 }
 
 export function HoverPreview({ hover }: { hover: Hover | null }) {
   if (!hover) return null;
   const { card } = hover;
   return createPortal(
-    <div className="bt-hover-preview" data-testid="hover-preview" style={place(hover.rect)}>
+    <div key={card.id} className="bt-hover-preview" data-testid="hover-preview" style={place(hover)}>
       {card.image ? <img src={card.image} alt={card.name} draggable={false} /> : <div className="bt-hover-name">{card.name}</div>}
     </div>,
     document.body,

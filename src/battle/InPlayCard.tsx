@@ -29,12 +29,23 @@ function AttachedEnergy({ energy, size }: { energy: Record<string, number>; size
   );
 }
 
+// What each condition does, from the engine: poison and burn in engine.go checkupPoisonBurn (569-584), sleep in
+// checkupSleep (587-598), paralysis in wearOffParalysis (602-609), confusion in confusionFails (331-337); a sleeping or
+// paralyzed Pokémon can't attack or retreat (legal.go 451, 489).
+const CONDITIONS = [
+  { key: 'poisoned', label: 'PSN', color: '#8a3cc4', text: 'Poisoned: takes 10 damage between turns' },
+  { key: 'burned', label: 'BRN', color: '#c23a12', text: 'Burned: takes 20 damage between turns, then a coin flip; heads cures it' },
+  { key: 'asleep', label: 'SLP', color: '#2d5fb8', text: "Asleep: can't attack or retreat. A coin flip between turns; heads wakes it up" },
+  { key: 'paralyzed', label: 'PAR', color: '#8a5a00', text: "Paralyzed: can't attack or retreat. It wears off at the end of its owner's next turn" },
+  { key: 'confused', label: 'CNF', color: '#b02a7a', text: 'Confused: flip a coin when it attacks; tails, the attack fails' },
+] as const;
+
 function StatusIcons({ mon }: { mon: InPlayView }) {
-  if (!mon.poisoned && !mon.burned) return null;
+  const shown = CONDITIONS.filter((c) => mon[c.key]);
+  if (shown.length === 0) return null;
   return (
     <div className="bt-status">
-      {mon.poisoned && <span style={{ background: '#8a3cc4' }} title="Poisoned: takes 10 damage between turns" aria-label="Poisoned: takes 10 damage between turns">PSN</span>}
-      {mon.burned && <span style={{ background: '#e2481f' }} title="Burned: takes 20 damage between turns, then a coin flip; heads cures it" aria-label="Burned: takes 20 damage between turns, then a coin flip; heads cures it">BRN</span>}
+      {shown.map((c) => <span key={c.key} data-testid="status" data-status={c.key} style={{ background: c.color }} title={c.text} aria-label={c.text}>{c.label}</span>)}
     </div>
   );
 }
