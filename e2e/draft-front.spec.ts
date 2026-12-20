@@ -40,7 +40,7 @@ test.describe('desktop', () => {
     });
   }
 
-  test('the Drafted list is closed at the start and toggles without moving the offers', async ({ page }) => {
+  test('the Drafted list is closed at the start and toggles freely; opening never covers an offer', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await startDraft(page);
     const toggle = page.getByRole('button', { name: /^Drafted \(0\)/ });
@@ -50,44 +50,81 @@ test.describe('desktop', () => {
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-expanded', 'true');
     await expect(page.getByTestId('drafted-panel')).toBeVisible();
-    const after = await Promise.all((await offers(page).all()).map(box));
-    expect(after).toEqual(before);
+    const tray = await box(page.getByTestId('drafted-panel'));
+    for (const [i, o] of (await Promise.all((await offers(page).all()).map(box))).entries()) expect(overlapsBox(tray, o), `tray covers offer ${i}`).toBe(false);
     await page.screenshot({ path: `${OUT}/drafted-open-1280x800.png` });
     await toggle.focus();
     await page.keyboard.press('Enter');
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await expect(page.getByTestId('drafted-panel')).toBeHidden();
+    expect(await Promise.all((await offers(page).all()).map(box)), 'closing restores the size').toEqual(before);
   });
 
-  test('after a pick, mouse hover previews every offered card, right beside it', async ({ page }) => {
+  test('hovering grows the card in place, inside the window, covering under a third of each neighbour', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await startDraft(page);
     // Pick with the mouse, as a player does, and leave the pointer where it is.
     await offers(page).nth(2).click();
     await expect(page.getByText('Pack 2 / 20')).toBeVisible();
-    const preview = page.getByTestId('card-preview');
-    for (let round = 0; round < 3; round++) {
+    await page.mouse.move(5, 5);
+    const rest = await Promise.all((await offers(page).all()).map(box));
+    for (let round = 0; round < 2; round++) {
       for (let i = 0; i < 5; i++) {
         const tile = offers(page).nth(i);
-        const b = await box(tile);
-        await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
-        await expect(preview, `round ${round} offer ${i}`).toBeVisible();
-        await expect(preview).toHaveAttribute('data-card', (await tile.getAttribute('title'))!.split(' · ').pop()!);
-        const p = await box(preview);
-        expect(p.x).toBeGreaterThanOrEqual(0);
-        expect(p.y).toBeGreaterThanOrEqual(0);
-        expect(p.x + p.width).toBeLessThanOrEqual(1280);
-        expect(p.y + p.height).toBeLessThanOrEqual(800);
-        const overlap = p.x < b.x + b.width && p.x + p.width > b.x && p.y < b.y + b.height && p.y + p.height > b.y;
-        expect(overlap, `preview covers its own tile ${i}`).toBe(false);
-        const gap = p.x >= b.x + b.width ? p.x - (b.x + b.width) : b.x - (p.x + p.width);
-        expect(gap, 'preview is beside the tile').toBeLessThanOrEqual(24);
+        const r = rest[i];
+        await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2, { steps: 5 });
+        await expect(tile, `round ${round} offer ${i}`).toHaveAttribute('data-grown', 'true');
+        const g = await box(tile);
+        expect(g.width / r.width, 'grows about 1.45x').toBeGreaterThan(1.35);
+        expect(g.x).toBeGreaterThanOrEqual(0);
+        expect(g.y).toBeGreaterThanOrEqual(0);
+        expect(g.x + g.width).toBeLessThanOrEqual(1280);
+        expect(g.y + g.height).toBeLessThanOrEqual(800);
+        for (const j of [i - 1, i + 1]) {
+          if (j < 0 || j > 4) continue;
+          const n = rest[j];
+          const cover = Math.max(0, Math.min(g.x + g.width, n.x + n.width) - Math.max(g.x, n.x));
+          expect(cover / n.width, `offer ${i} covers offer ${j}`).toBeLessThan(1 / 3);
+        }
         if (round === 0 && i === 1) await page.screenshot({ path: `${OUT}/hover-1280x800.png` });
       }
     }
   });
 
-  test('after a keyboard pick, a mouse move onto a card still previews it', async ({ page }) => {
+  test('hover waits a moment, and clicking the grown card picks that card', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await startDraft(page);
+    const tile = offers(page).nth(3);
+    const id = await idOfTile(tile);
+    const r = await box(tile);
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    expect(await tile.getAttribute('data-grown'), 'not grown at once').toBeNull();
+    await expect(tile).toHaveAttribute('data-grown', 'true');
+    const g = await box(tile);
+    await page.mouse.click(g.x + g.width - 4, g.y + g.height / 2); // the part that only the grown card covers
+    await expect(page.getByText('Pack 2 / 20')).toBeVisible();
+    await page.getByRole('button', { name: /^Drafted/ }).click();
+    await expect(page.getByTestId('drafted-panel').locator('[title$="' + id + '"]')).toHaveCount(1);
+  });
+
+  test('after a pick, the new pack does not grow under a resting mouse until the mouse moves', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await startDraft(page);
+    const r = await box(offers(page).nth(1));
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await expect(offers(page).nth(1)).toHaveAttribute('data-grown', 'true');
+    await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2);
+    await expect(page.getByText('Pack 2 / 20')).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(page.locator('.offer-grid [data-grown]')).toHaveCount(0);
+    await page.mouse.move(r.x + r.width / 2 + 1, r.y + r.height / 2); // 1px: still resting
+    await page.waitForTimeout(400);
+    await expect(page.locator('.offer-grid [data-grown]')).toHaveCount(0);
+    await page.mouse.move(r.x + r.width / 2 + 20, r.y + r.height / 2 + 10, { steps: 4 });
+    await expect(page.locator('.offer-grid [data-grown]')).toHaveCount(1);
+  });
+
+  test('after a keyboard pick, a mouse move onto a card still grows it', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await startDraft(page);
     await offers(page).first().focus();
@@ -96,7 +133,7 @@ test.describe('desktop', () => {
     await expect(offers(page).first()).toBeFocused();
     const b = await box(offers(page).nth(3));
     await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 });
-    await expect(page.getByTestId('card-preview')).toHaveAttribute('data-card', (await offers(page).nth(3).getAttribute('title'))!.split(' · ').pop()!);
+    await expect(offers(page).nth(3)).toHaveAttribute('data-grown', 'true');
   });
 
   test('a failed thumb request falls back to a visible face with the card name', async ({ page }) => {
@@ -136,7 +173,7 @@ test.describe('desktop', () => {
     expect(Math.max(...tries.values())).toBe(2);
   });
 
-  test('the preview never shows the previous card while the next one loads', async ({ page }) => {
+  test('a grown card never shows the previous card\'s image while its own loads', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.route(CDN, async (r) => {
       if (/_SM\.webp/.test(r.request().url())) return r.fulfill({ status: 200, contentType: 'image/svg+xml', body: SVG });
@@ -151,11 +188,12 @@ test.describe('desktop', () => {
       await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 3 });
     };
     await hoverTile(0);
-    await expect(page.getByTestId('card-preview').locator('img.card-preview-full')).toHaveJSProperty('complete', true, { timeout: 5000 });
+    await expect(offers(page).nth(0).locator('img.card-img-hot')).toHaveJSProperty('complete', true, { timeout: 5000 });
     await hoverTile(1);
-    const full = page.getByTestId('card-preview').locator('img.card-preview-full');
+    await expect(offers(page).nth(1)).toHaveAttribute('data-grown', 'true');
+    await expect(offers(page).nth(0).locator('img.card-img-hot')).toHaveCount(0);
     // The new card's full image is a fresh element that has not loaded: not the old, loaded one.
-    await expect(full).toHaveJSProperty('complete', false);
+    await expect(offers(page).nth(1).locator('img.card-img-hot')).toHaveJSProperty('complete', false);
   });
 });
 
@@ -265,28 +303,26 @@ test('after a keyboard pick, slow 1px mouse moves onto a card still preview it',
   const t = await box(offers(page).nth(3));
   const x = t.x + t.width / 2;
   for (let y = t.y - 14; y < t.y + 40; y++) await page.mouse.move(x, y + 1);
-  await expect(page.getByTestId('card-preview')).toHaveAttribute('data-card', await idOfTile(offers(page).nth(3)));
+  await expect(offers(page).nth(3)).toHaveAttribute('data-grown', 'true');
 });
 
 for (const width of [400, 600]) {
   test.describe(`${width}px window`, () => {
-  test.use({ isMobile: false, hasTouch: false });
-  test(`in a ${width}px window the hover preview never covers the hovered card`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 900 });
-    await startDraft(page);
-    for (let i = 0; i < 5; i++) {
-      const t = await box(offers(page).nth(i));
-      await page.mouse.move(t.x + t.width / 2, t.y + t.height / 3, { steps: 4 });
-      const preview = page.getByTestId('card-preview');
-      await expect(preview, `offer ${i}`).toHaveAttribute('data-card', await idOfTile(offers(page).nth(i)));
-      const p = await box(preview);
-      expect(overlapsBox(p, t), `${width}px: preview covers offer ${i}`).toBe(false);
-      expect(p.x).toBeGreaterThanOrEqual(0);
-      expect(p.x + p.width).toBeLessThanOrEqual(width);
-      expect(p.y).toBeGreaterThanOrEqual(0);
-      expect(p.y + p.height).toBeLessThanOrEqual(900);
-    }
-  });
+    test.use({ isMobile: false, hasTouch: false });
+    test(`in a ${width}px window a grown card stays inside the window`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await startDraft(page);
+      for (let i = 0; i < 5; i++) {
+        const t = await box(offers(page).nth(i));
+        await page.mouse.move(t.x + t.width / 2, t.y + t.height / 3, { steps: 4 });
+        await expect(offers(page).nth(i), `offer ${i}`).toHaveAttribute('data-grown', 'true');
+        const g = await box(offers(page).nth(i));
+        expect(g.x).toBeGreaterThanOrEqual(0);
+        expect(g.x + g.width).toBeLessThanOrEqual(width);
+        expect(g.y).toBeGreaterThanOrEqual(0);
+        expect(g.y + g.height).toBeLessThanOrEqual(900);
+      }
+    });
   });
 }
 
@@ -310,53 +346,44 @@ test.describe('desktop tray, centring, preview size, face contrast', () => {
   const sizes = [{ width: 1280, height: 800 }, { width: 1920, height: 1080 }];
 
   for (const vp of sizes) {
-    test(`tray below the offers keeps all five visible, and the offers are centred above it at ${vp.width}x${vp.height}`, async ({ page }) => {
+    test(`the open tray never covers an offer, closing restores the size, and the offers stay centred at ${vp.width}x${vp.height}`, async ({ page }) => {
       await page.setViewportSize(vp);
       await startDraft(page);
       await offers(page).first().click();
       await expect(page.getByText('Pack 2 / 20')).toBeVisible();
+      await page.mouse.move(2, 2);
       const toggle = page.getByRole('button', { name: /^Drafted/ });
       const tray = page.getByTestId('drafted-panel');
-      const closed = await Promise.all((await offers(page).all()).map(box));
+      const all = async () => Promise.all((await offers(page).all()).map(box));
+      const centred = async (label: string) => {
+        const boxes = await all();
+        const heading = await box(page.locator('.offer-heading'));
+        const bar = await box(page.locator('.screen-toolbar'));
+        const foot = await box(page.locator('.draft-foot'));
+        const space = (bar.y + bar.height + foot.y) / 2;
+        const row = (heading.y + Math.max(...boxes.map((o) => o.y + o.height))) / 2;
+        expect(Math.abs(row - space), `${label}: offers centred (row ${row}, space ${space})`).toBeLessThanOrEqual(16);
+      };
+      const closed = await all();
+      await centred('closed');
       await toggle.click();
       await expect(tray).toBeVisible();
       const tb = await box(tray);
-      const open = await Promise.all((await offers(page).all()).map(box));
-      expect(open, 'toggling does not move the offers').toEqual(closed);
+      const open = await all();
       for (const [i, o] of open.entries()) expect(overlapsBox(tb, o), `tray covers offer ${i}`).toBe(false);
       expect(tb.y + tb.height).toBeLessThanOrEqual(vp.height + 1);
       expect(tb.width).toBeGreaterThan(vp.width * 0.9);
-      // One scrolling row.
       expect(await tray.evaluate((e) => getComputedStyle(e.querySelector('.drafted-row')!).flexWrap)).toBe('nowrap');
-      // Centred vertically between the toolbar and the tray.
-      const bar = await box(page.locator('.screen-toolbar'));
-      const top = bar.y + bar.height;
-      const mid = (top + tb.y) / 2;
-      const oMid = (Math.min(...open.map((o) => o.y)) + Math.max(...open.map((o) => o.y + o.height))) / 2;
-      expect(Math.abs(oMid - mid), `offers centred (row ${oMid}, space ${mid})`).toBeLessThanOrEqual(14);
+      await centred('open');
+      await toggle.click();
+      await expect(tray).toBeHidden();
+      expect(await all(), 'closing restores the closed layout').toEqual(closed);
       // Escape closes it from anywhere.
+      await toggle.click();
       await offers(page).nth(2).focus();
       await page.keyboard.press('Escape');
       await expect(tray).toBeHidden();
       await page.screenshot({ path: `${OUT}/tray-closed-${vp.width}x${vp.height}.png` });
-    });
-
-    test(`hover preview is about 1.6x the card, on screen, off the card at ${vp.width}x${vp.height}`, async ({ page }) => {
-      await page.setViewportSize(vp);
-      await startDraft(page);
-      for (const i of [0, 4]) {
-        const t = await box(offers(page).nth(i));
-        await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 4 });
-        const preview = page.getByTestId('card-preview');
-        await expect(preview).toHaveAttribute('data-card', await idOfTile(offers(page).nth(i)));
-        const p = await box(preview);
-        expect(p.width / t.width, `offer ${i}`).toBeGreaterThanOrEqual(1.5);
-        expect(overlapsBox(p, t)).toBe(false);
-        expect(p.x).toBeGreaterThanOrEqual(0);
-        expect(p.x + p.width).toBeLessThanOrEqual(vp.width);
-        expect(p.y).toBeGreaterThanOrEqual(0);
-        expect(p.y + p.height).toBeLessThanOrEqual(vp.height);
-      }
     });
   }
 
@@ -396,17 +423,24 @@ test.describe('desktop tray, centring, preview size, face contrast', () => {
   });
 });
 
-test('keyboard focus in a phone deckbuild lands below the sticky header', async ({ page }) => {
-  test.setTimeout(150_000);
+test('Shift+Tab through a phone deckbuild never lands under the sticky header', async ({ page }) => {
+  test.setTimeout(200_000);
   await toDeckbuild(page, { width: 390, height: 844 });
-  const plus = page.locator('button[aria-label^="+ Add"]');
-  await page.keyboard.press('Shift');
-  for (const n of [0, 6, 12]) {
-    await plus.nth(n).focus();
-    await page.keyboard.press('Shift');
-    await plus.nth(n).evaluate((e) => e.scrollIntoView({ block: 'nearest' }));
-    const hb = await box(page.locator('.screen-header'));
-    const b = await box(plus.nth(n));
-    expect(b.y, `+ button ${n} under the header (${hb.y + hb.height})`).toBeGreaterThanOrEqual(hb.y + hb.height - 1);
+  await page.getByRole('button', { name: 'Finalize deck' }).focus();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.waitForTimeout(100);
+  // Start from the last control on the page and walk backwards with real key presses.
+  await page.locator('button:visible').last().focus();
+  const covered: string[] = [];
+  for (let n = 0; n < 60; n++) {
+    await page.keyboard.press('Shift+Tab');
+    const r = await page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      const hb = document.querySelector('.screen-header')!.getBoundingClientRect();
+      const b = el.getBoundingClientRect();
+      return { inHeader: el === document.body || !!el.closest('.screen-header'), top: b.top, headerBottom: hb.bottom, label: el.getAttribute('aria-label') ?? el.textContent?.slice(0, 24) ?? '' };
+    });
+    if (!r.inHeader && r.top < r.headerBottom - 1) covered.push(`${n}: ${r.label} top ${Math.round(r.top)} < header ${Math.round(r.headerBottom)}`);
   }
+  expect(covered, 'controls hidden under the header').toEqual([]);
 });

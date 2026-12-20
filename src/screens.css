@@ -325,18 +325,23 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 @media (max-width: 700px) { .empty-slots { display: none; } }
 
 /* ---------- draft: the offers are the screen ---------- */
-.screen-draft { max-width: none; --tray-h: 168px; }
+.screen-draft { max-width: none; --tray-h: 160px; --offer-chrome: 330px; }
 .screen-draft .screen-main { max-width: 2000px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
-/* The offers sit in the space above the Drafted tray, centred there, whether the tray is open or not. */
-.offer-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: var(--tray-h); }
-/* Tiles are as wide as the window allows, but no taller than the height left above the tray. */
+/* The offers sit centred in the free space. The Drafted tray takes room only while it is open. */
+.offer-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.offer-heading { margin: 0 0 var(--space-3); font-size: var(--fs-lg); text-align: center; }
+.draft-foot { display: flex; justify-content: flex-end; padding: var(--space-2) 0 var(--space-4); }
+/* As wide as the window allows, never under 140px (the page scrolls instead), never wider than 5 across fit. */
 .screen-draft .offer-grid {
-  --offer-w: min(380px, calc((100vh - 300px - var(--tray-h)) * 5 / 7));
+  --avail-h: calc(100vh - var(--offer-chrome));
+  --offer-w: min(380px, max(140px, calc(var(--avail-h) * 5 / 7)), calc((100vw - 48px - 4 * var(--space-4)) / 5));
   grid-template-columns: repeat(5, minmax(0, var(--offer-w)));
   gap: var(--space-4);
 }
+.card-img-hot { position: absolute; top: 0; left: 0; background: transparent; }
+@media (prefers-reduced-motion: reduce) { .tile-lg { transition: none !important; } }
 .drafted-toggle { min-height: var(--tap-min); padding: 0 var(--space-3); }
-/* Desktop: a tray along the bottom edge, one scrolling row of small cards. It sits below the offers' space. */
+/* Desktop: a tray along the bottom edge, one scrolling row of small cards. */
 .drafted-panel {
   position: fixed;
   left: 0;
@@ -351,13 +356,19 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
   align-items: center;
 }
 .drafted-panel[hidden] { display: none; }
-.drafted-row { display: flex; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; width: 100%; padding: var(--space-1) 0; }
-.drafted-row .tile-sm { --tile-w: 84px; flex: none; }
+.drafted-row { display: flex; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; width: 100%; padding: var(--space-2) var(--space-1); }
+.drafted-row > * { flex: none !important; }
+.drafted-row .tile-sm { --tile-w: 84px; }
 .drafted-empty { margin: 0 auto; }
+@media (min-width: 701px) {
+  .screen-draft.tray-open { --offer-chrome: calc(330px + var(--tray-h)); }
+  .screen-draft.tray-open .screen-main { padding-bottom: var(--tray-h); }
+}
 @media (max-width: 700px) {
   .screen-draft .offer-grid { display: flex; gap: var(--space-2); }
-  .offer-stage { justify-content: flex-start; padding-bottom: 0; }
+  .offer-stage { justify-content: flex-start; }
   .screen-draft .screen-main { min-height: 0; }
+  .offer-heading { text-align: left; }
   .drafted-panel { position: absolute; top: 100%; bottom: auto; height: auto; left: var(--bleed); right: var(--bleed); max-height: 60vh; overflow-y: auto; display: block; }
   .drafted-row { flex-wrap: wrap; overflow-x: visible; }
   .drafted-row .tile-sm { --tile-w: 72px; }

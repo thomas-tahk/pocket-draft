@@ -269,6 +269,6 @@ test.describe('desktop 1440x900', () => {
     await page.goto('/');
     await page.getByRole('button', { name: 'Start draft' }).click();
     await offers(page).first().hover();
-    await expect(hoverPreview(page)).toHaveCount(1);
+    await expect(offers(page).first()).toHaveAttribute('data-grown', 'true');
   });
 });

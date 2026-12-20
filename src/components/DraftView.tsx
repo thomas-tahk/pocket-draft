@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AbandonDraft } from './AbandonDraft';
-import { TypeTally } from '../battle/energy';
+import { TypesSoFar } from './TypesSoFar';
 import type { Card, EnergyType } from '../types/card';
 import { TOTAL_PACKS } from '../stores/draftStore';
 import { tallyTypes } from '../draft/weights';
@@ -30,6 +30,8 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
     if (!open) return;
     const close = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
+      // One Escape closes one thing: the confirm on top of the screen goes first.
+      if (document.querySelector('[role="alertdialog"]')) return;
       const inTray = !!document.getElementById('drafted-panel')?.contains(document.activeElement);
       setOpen(false);
       if (inTray) toggleRef.current?.focus();
@@ -71,7 +73,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
   );
 
   return (
-    <div className="screen screen-draft">
+    <div className={`screen screen-draft${open ? ' tray-open' : ''}`}>
       <main className="screen-main">
         <header className="screen-header">
           <h1 className="screen-title">Pocket Draft</h1>
@@ -103,7 +105,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
             ) : (
               <div className="drafted-row">
                 {picks.map((c, i) => (
-                  <CardTile key={`${c.id}-${i}`} card={c} size="sm" onHover={handleHover} />
+                  <CardTile key={`${c.id}-${i}`} card={c} size="sm" onHover={handleHover} focusable />
                 ))}
               </div>
             )}
@@ -117,8 +119,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
         </header>
 
         <div className="screen-toolbar">
-          <span className="muted-sm">{sortedTally.length > 0 && <TypeTally entries={sortedTally} />}</span>
-          <AbandonDraft loses="all picks so far" onAbandon={onCancel} />
+          <span className="muted-sm"><TypesSoFar entries={sortedTally} hasCards={picks.length > 0} /></span>
         </div>
 
         <section
@@ -127,9 +128,12 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
           onPointerDownCapture={(e) => (lastInput.current = e.pointerType)}
           onKeyDownCapture={() => (lastInput.current = 'key')}
         >
-          <h2 className="sr-only">Choose a card</h2>
+          <h2 className="offer-heading">Choose a card</h2>
           <OfferRow packIndex={packIndex} offer={offer} onPick={handlePick} onHover={handleHover} />
         </section>
+        <div className="draft-foot">
+          <AbandonDraft loses="all picks so far" onAbandon={onCancel} />
+        </div>
       </main>
 
       <CardPreview hover={hover} />

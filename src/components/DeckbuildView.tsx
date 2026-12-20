@@ -2,7 +2,9 @@ import { useMemo, useRef, useState } from 'react';
 import { announce } from '../announce';
 import { EmptySlots } from './EmptySlots';
 import { AbandonDraft } from './AbandonDraft';
-import { EnergyIcon, TypeTally } from '../battle/energy';
+import { EnergyIcon } from '../battle/energy';
+import { TypesSoFar } from './TypesSoFar';
+import { useStickyHeaderPadding } from './useStickyHeaderPadding';
 import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_FALLBACK, ZONE_TYPES } from '../game/energy';
 import type { Card, EnergyType } from '../types/card';
 import { DECK_SIZE } from '../stores/draftStore';
@@ -113,6 +115,7 @@ export function DeckbuildView({
   }, [deckCards]);
   const zone = energy.length > 0 ? energy : defaultEnergy;
   // No typed energy yet: an empty deck says so; a deck with only Colorless costs gets Colorless, as the engine does.
+  useStickyHeaderPadding();
   const zoneText = zone.length > 0 ? zone.join(', ') : deckCards.length === 0 ? 'None yet' : ZONE_FALLBACK;
   const toggleZone = (t: string) => {
     if (zone.includes(t)) {
@@ -223,7 +226,7 @@ export function DeckbuildView({
               type="button"
               className="energy-summary"
               data-testid="energy-summary"
-              aria-label={`Energy Zone: ${zoneText}. Change`}
+              aria-label={`Energy Zone: ${zoneText}. ${zone.length === 0 ? 'Choose' : 'Change'}`}
               onClick={showPicker}
             >
               <span className="energy-summary-label" aria-hidden="true">Energy</span>
@@ -237,7 +240,7 @@ export function DeckbuildView({
                   </span>
                 ))
               )}
-              <span className="energy-summary-change" aria-hidden="true">Change</span>
+              <span className="energy-summary-change" aria-hidden="true">{zone.length === 0 ? 'Choose' : 'Change'}</span>
             </button>
             <button
               className="btn-primary"
@@ -251,7 +254,7 @@ export function DeckbuildView({
         </header>
         <div className="screen-toolbar">
           <span className="muted-sm">
-            {sortedTally.length > 0 && <TypeTally entries={sortedTally} />}
+            <TypesSoFar entries={sortedTally} hasCards={deckCards.length > 0} />
           </span>
           <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
         </div>

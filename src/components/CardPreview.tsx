@@ -11,6 +11,7 @@ type Props = {
 const BASE_W = 280; // with no tile to measure (cursor placement)
 const MAX_W = 600;
 const MIN_W = 120;
+const MIN_PREVIEW_W = 286; // small tiles (tray, side panels, route) still get a readable preview
 const SCALE = 1.6; // the preview is about this much larger than the tile it belongs to
 const OFFSET = 20;
 const GAP = 12;
@@ -34,7 +35,7 @@ function placeNearCursor(x: number, y: number, winW: number, winH: number) {
 // window leaves less than MIN_W of room in every direction.
 export function placeForTile(r: TileRect, winW: number, winH: number) {
   const tileW = r.right - r.left;
-  const want = Math.min(MAX_W, Math.round(tileW * SCALE), Math.floor(((winH - 2 * EDGE) * 5) / 7));
+  const want = Math.min(MAX_W, Math.max(Math.round(tileW * SCALE), MIN_PREVIEW_W), Math.floor(((winH - 2 * EDGE) * 5) / 7));
   const midY = (r.top + r.bottom) / 2;
   const vTop = (h: number) => Math.min(Math.max(EDGE, midY - h / 2), Math.max(EDGE, winH - h - EDGE));
   const sideRoom = Math.max(winW - EDGE - (r.right + GAP), r.left - GAP - EDGE);

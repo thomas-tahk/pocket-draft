@@ -1,4 +1,4 @@
-import { useEffect, useRef, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Card } from '../types/card';
 import { CardImage } from './CardImage';
 import { cardFacts } from '../data/rarity';
@@ -27,12 +27,17 @@ let keyboardMode = false;
 // hide the preview. When focus drops (a disabled button, the body) ownership ends by itself.
 let focusPreviewEl: HTMLElement | null = null;
 const keyboardOwnsPreview = () => keyboardMode && !!focusPreviewEl?.contains(document.activeElement);
+let lastMouse = { x: -1, y: -1 };
+let restedAt = { x: -1, y: -1 };
+// After a pick the next pack appears under a resting pointer: no tile enlarges until the mouse really moves.
+let hoverBlockedAt: { x: number; y: number } | null = null;
+const ENLARGE_DELAY_MS = 150;
+const ENLARGE_SCALE = 1.45;
+const WIN_EDGE = 8;
 if (typeof document !== 'undefined') {
   // A mouse that really moves takes the preview back from the keyboard. "Really" is measured from where the pointer
   // rested when the keyboard took over, so slow 1px moves add up; a synthetic move (same spot, e.g. after a scroll or
   // a new pack under a resting pointer) stays inside the threshold, and that is the case the ownership above guards.
-  let lastMouse = { x: -1, y: -1 };
-  let restedAt = { x: -1, y: -1 };
   document.addEventListener(
     'keydown',
     () => {
@@ -46,6 +51,7 @@ if (typeof document !== 'undefined') {
     (e) => {
       if (e.pointerType !== 'mouse') return;
       lastMouse = { x: e.clientX, y: e.clientY };
+      if (hoverBlockedAt && Math.hypot(e.clientX - hoverBlockedAt.x, e.clientY - hoverBlockedAt.y) >= 3) hoverBlockedAt = null;
       if (keyboardMode && Math.hypot(e.clientX - restedAt.x, e.clientY - restedAt.y) >= 3) {
         keyboardMode = false;
         focusPreviewEl = null;
@@ -76,7 +82,19 @@ type Props = {
   focusable?: boolean;
   // Load now, not when scrolled near: for the offers, which are the screen.
   eager?: boolean;
+  // The draft offers: hover (after a short delay) or keyboard focus grows the tile in place, so a click picks it.
+  enlarge?: boolean;
 };
+
+// Where to move a tile scaled about its centre so that it stays inside the window.
+function keepInWindow(r: DOMRect, scale: number) {
+  const w = r.width * scale;
+  const h = r.height * scale;
+  const cx = r.left + r.width / 2;
+  const cy = r.top + r.height / 2;
+  const fit = (lo: number, size: number, max: number) => Math.min(Math.max(lo, WIN_EDGE), Math.max(WIN_EDGE, max - WIN_EDGE - size));
+  return { dx: fit(cx - w / 2, w, window.innerWidth) - (cx - w / 2), dy: fit(cy - h / 2, h, window.innerHeight) - (cy - h / 2) };
+}
 
 // The preview a keyboard user gets when a card's own control takes focus (as a mouse hover gives it).
 // Escape hides it until focus moves to another card. Used by tiles and by FocusPreview cells.
@@ -129,7 +147,7 @@ export function FocusPreview({ card, onHover, className, children }: { card: Car
   );
 }
 
-export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable, eager }: Props) {
+export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable, eager, enlarge }: Props) {
   const Tag = onPick ? 'button' : 'div';
   const holdTimer = useRef<number | undefined>(undefined);
   const clickTimer = useRef<number | undefined>(undefined);
@@ -140,6 +158,13 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
   const showing = useRef(false);
   const hoverRef = useRef(onHover);
   hoverRef.current = onHover;
+  const tileRef = useRef<HTMLElement | null>(null);
+  const armTimer = useRef<number | undefined>(undefined);
+  const [lift, setLift] = useState<{ dx: number; dy: number } | null>(null);
+  const grow = () => {
+    const el = tileRef.current;
+    if (el) setLift(keepInWindow(el.getBoundingClientRect(), ENLARGE_SCALE));
+  };
 
   const show = (payload: HoverPayload | null) => {
     showing.current = payload !== null;
@@ -151,6 +176,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
     () => () => {
       window.clearTimeout(holdTimer.current);
       window.clearTimeout(clickTimer.current);
+      window.clearTimeout(armTimer.current);
       if (showing.current) hoverRef.current?.(null);
     },
     [],
@@ -159,6 +185,12 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
   // Hover zoom is for a mouse; a tap on touch must not open it.
   const trackHover = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < TOUCH_QUIET_MS || keyboardOwnsPreview()) return;
+    if (enlarge) {
+      if (hoverBlockedAt || lift) return;
+      window.clearTimeout(armTimer.current);
+      armTimer.current = window.setTimeout(grow, ENLARGE_DELAY_MS);
+      return;
+    }
     show({ card, position: { x: e.clientX, y: e.clientY }, rect: e.currentTarget.getBoundingClientRect() });
   };
 
@@ -199,7 +231,10 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
   };
 
   // The tile's own preview state is shared with the hover's (`showing`), so a focus preview is cleaned up with it.
-  const focus = useFocusPreview(card, (p) => (p ? show(p) : showing.current && show(null)));
+  const focus = useFocusPreview(card, (p) => {
+    if (enlarge) return p ? grow() : setLift(null);
+    return p ? show(p) : showing.current && show(null);
+  });
   const facts = cardFacts(card);
   const handlers = onHover
     ? {
@@ -210,6 +245,8 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
         onPointerMove: movePress,
         onPointerLeave: (e: PointerEvent) => {
           if (e.pointerType !== 'mouse') return endPress(e);
+          window.clearTimeout(armTimer.current);
+          if (enlarge) return keyboardOwnsPreview() ? undefined : setLift(null);
           if (!keyboardOwnsPreview()) show(null);
         },
         onPointerDown: startPress,
@@ -224,13 +261,19 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
       swallowClick.current = false;
       return;
     }
+    if (enlarge) {
+      window.clearTimeout(armTimer.current);
+      hoverBlockedAt = { ...lastMouse };
+    }
     onPick?.();
   };
 
   return (
     <Tag
+      ref={tileRef as never}
       className={`tile-${size}`}
       data-type={card.cardType}
+      data-grown={lift ? 'true' : undefined}
       data-ex={card.isEx || card.isMegaEx ? 'true' : undefined}
       onClick={click}
       {...handlers}
@@ -246,9 +289,12 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
         textAlign: 'center',
         userSelect: 'none',
         WebkitTouchCallout: 'none',
+        ...(lift && { position: 'relative', zIndex: 40, transform: `translate(${lift.dx}px, ${lift.dy}px) scale(${ENLARGE_SCALE})`, transition: 'transform 120ms ease-out' }),
       }}
     >
       <CardImage key={card.id} card={card} prefer="thumb" alt={onPick ? card.name : ''} className="card-img" eager={eager} />
+      {/* A grown tile is drawn larger than its thumbnail: the full-size image goes over it. */}
+      {lift && <CardImage key={`${card.id}-full`} card={card} prefer="full" alt="" className="card-img card-img-hot" eager />}
       {size === 'lg' && (
         <div className="card-cap" aria-hidden="true">
           <span className="card-cap-name">{card.name}</span> <span className="card-cap-tag">{card.draftRarity}{exTag(card)}</span>

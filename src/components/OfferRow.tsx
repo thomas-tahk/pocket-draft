@@ -13,7 +13,7 @@ export function OfferRow({ packIndex, offer, onPick, onHover }: Props) {
   return (
     <div className="offer-grid" role="group" aria-label={`Pack ${packIndex + 1} of ${TOTAL_PACKS}: choose a card`}>
       {offer.map((c) => (
-        <CardTile key={c.id} card={c} onPick={() => onPick(c)} onHover={onHover} eager />
+        <CardTile key={c.id} card={c} onPick={() => onPick(c)} onHover={onHover} eager enlarge />
       ))}
     </div>
   );
