@@ -157,6 +157,7 @@
   text-transform: uppercase; letter-spacing: 0;
   border: calc(var(--u) * 2.5) dashed var(--on-page-label); background: transparent;
   width: calc(var(--u) * 68); /* wide enough that the label keeps clear of the dashed outline */
+  height: calc(var(--u) * 78.4); aspect-ratio: auto; /* the height of a 56u card, so widening never pushes it into the deck */
 }
 
 /* ---- Energy Zone ---- */

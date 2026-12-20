@@ -154,7 +154,7 @@ function TextFace({ card }: { card: CardView }) {
       <div className="bt-hover-name">{card.name}</div>
       {facts && <div className="bt-hover-facts">{facts}</div>}
       {card.ability && <p><b>{card.ability.name}</b> {card.ability.effect}</p>}
-      {card.attacks.map((a, i) => <p key={i}><b>{a.name}</b> {a.damage > 0 ? a.damage : ''} {a.effect ?? a.printed ?? ''}</p>)}
+      {(card.attacks ?? []).map((a, i) => <p key={i}><b>{a.name}</b> {a.damage > 0 ? a.damage : ''} {a.effect ?? a.printed ?? ''}</p>)}
     </div>
   );
 }
@@ -166,7 +166,7 @@ function PreviewFace({ card }: { card: CardView }) {
   return (
     <>
       {state !== 'loaded' && <TextFace card={card} />}
-      {card.image && state !== 'failed' && (
+      {card.image && (
         <img ref={ref} src={card.image} alt={card.name} draggable={false} data-loaded={state === 'loaded'}
           onLoad={() => setState('loaded')} onError={() => setState('failed')} />
       )}

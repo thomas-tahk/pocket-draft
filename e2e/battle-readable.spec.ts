@@ -791,7 +791,8 @@ test.describe('round 5: no blank preview while the picture is missing', () => {
     await expect(preview).toBeVisible();
     await expect(preview.getByTestId('hover-text')).toContainText(mon.name);
     for (const a of mon.attacks) await expect(preview.getByTestId('hover-text')).toContainText(a.name);
-    await expect(preview.locator('img')).toHaveCount(0); // a failed picture is dropped, not left as a broken icon
+    await expect(preview.locator('img')).toHaveAttribute('data-loaded', 'false'); // a failed picture stays invisible, never a broken icon over the text
+    expect(await preview.locator('img').evaluate((el) => getComputedStyle(el).opacity)).toBe('0');
     await page.screenshot({ path: 'verify-evidence/readable/hover-no-art-1280x800.png' });
   });
 });
