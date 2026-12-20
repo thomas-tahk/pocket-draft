@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { AbandonDraft } from './AbandonDraft';
-import { EmptySlots } from './EmptySlots';
 import { TypeTally } from '../battle/energy';
 import type { Card, EnergyType } from '../types/card';
 import { TOTAL_PACKS } from '../stores/draftStore';
@@ -26,6 +25,18 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
   // The Drafted list is closed until asked for; it floats over the page and never moves the offers.
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
+  // Escape closes the tray from wherever focus is; focus returns to the toggle only if it was inside the tray.
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const inTray = !!document.getElementById('drafted-panel')?.contains(document.activeElement);
+      setOpen(false);
+      if (inTray) toggleRef.current?.focus();
+    };
+    document.addEventListener('keydown', close, true);
+    return () => document.removeEventListener('keydown', close, true);
+  }, [open]);
   // When this pack appeared, and the last kind of input ('touch' | 'pen' | 'mouse' | 'key').
   const shownAt = useRef(-Infinity); // the pack that opens the screen is not guarded, only the ones a pick brings
   const lastInput = useRef('mouse');
@@ -86,20 +97,11 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
             role="group"
             aria-label={`Drafted cards (${picks.length})`}
             hidden={!open}
-            onKeyDown={(e) => {
-              if (e.key !== 'Escape') return;
-              e.stopPropagation();
-              setOpen(false);
-              toggleRef.current?.focus();
-            }}
           >
             {picks.length === 0 ? (
-              <>
-                <p className="muted-xs">No cards yet.</p>
-                <EmptySlots />
-              </>
+              <p className="muted-xs drafted-empty">No cards yet. Each pick lands here.</p>
             ) : (
-              <div className="tile-grid-sm">
+              <div className="drafted-row">
                 {picks.map((c, i) => (
                   <CardTile key={`${c.id}-${i}`} card={c} size="sm" onHover={handleHover} />
                 ))}
@@ -120,6 +122,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
         </div>
 
         <section
+          className="offer-stage"
           ref={packRef}
           onPointerDownCapture={(e) => (lastInput.current = e.pointerType)}
           onKeyDownCapture={() => (lastInput.current = 'key')}

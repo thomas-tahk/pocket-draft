@@ -110,10 +110,26 @@ test('no tile, button or panel shines at rest; ex tiles sweep on hover only, nev
   await page.getByRole('button', { name: 'Start draft' }).click();
   await expect(page.locator('.tile-lg').first()).toBeVisible();
   expect(await anim('.tile-lg, .tile-sm, button')).toEqual([]);
-  // ex tile: still at rest, a one-off sweep on hover (a mouse), none when motion is reduced.
-  await page.evaluate(() => document.querySelector('.tile-lg')!.setAttribute('data-ex', 'true'));
+  // Real cards: draft on until the packs have shown an ex and a non-ex card.
+  const isEx = (t: string) => / ex ·/i.test(t);
+  let ex = -1;
+  for (let pack = 0; pack < 20 && ex < 0; pack++) {
+    const titles = await page.locator('.offer-grid button').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
+    ex = titles.findIndex(isEx);
+    if (ex < 0) await page.locator('.offer-grid button').first().click();
+  }
+  expect(ex, 'an ex card turned up in the first 20 packs').toBeGreaterThanOrEqual(0);
+  const tiles = page.locator('.offer-grid button');
+  const titles = await tiles.evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
+  const plain = titles.findIndex((t) => !isEx(t));
+  expect(plain).toBeGreaterThanOrEqual(0);
+  await expect(tiles.nth(ex)).toHaveAttribute('data-ex', 'true');
+  await expect(tiles.nth(plain)).not.toHaveAttribute('data-ex', /.*/);
   expect(await anim('.tile-lg')).toEqual([]);
-  await page.locator('.tile-lg').first().hover();
+  await tiles.nth(plain).hover();
+  await page.waitForTimeout(150);
+  expect(await anim('.tile-lg'), 'a plain card never sweeps').toEqual([]);
+  await tiles.nth(ex).hover();
   await expect.poll(() => anim('.tile-lg')).toEqual(['ex-sheen']);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect.poll(() => anim('.tile-lg')).toEqual([]);

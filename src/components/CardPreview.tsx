@@ -8,29 +8,49 @@ type Props = {
   hover: HoverState;
 };
 
-const PREVIEW_W = 280;
-const PREVIEW_H = 392; // 5:7
+const BASE_W = 280; // with no tile to measure (cursor placement)
+const MAX_W = 600;
+const MIN_W = 120;
+const SCALE = 1.6; // the preview is about this much larger than the tile it belongs to
 const OFFSET = 20;
 const GAP = 12;
 const EDGE = 8;
+const ratioH = (w: number) => Math.round((w * 7) / 5);
 
 function placeNearCursor(x: number, y: number, winW: number, winH: number) {
+  const w = BASE_W;
+  const h = ratioH(w);
   let left = x + OFFSET;
   let top = y + OFFSET;
-  if (left + PREVIEW_W > winW) left = x - PREVIEW_W - OFFSET;
+  if (left + w > winW) left = x - w - OFFSET;
   if (left < EDGE) left = EDGE;
-  if (top + PREVIEW_H > winH) top = y - PREVIEW_H - OFFSET;
+  if (top + h > winH) top = y - h - OFFSET;
   if (top < EDGE) top = EDGE;
-  return { left, top };
+  return { left, top, width: w };
 }
 
-// Right beside the tile (right side first, else left), centred on it vertically and kept on screen.
-// Null when neither side has room: the caller falls back to the cursor.
-export function placeBesideTile(r: TileRect, winW: number, winH: number) {
-  const top = Math.min(Math.max(EDGE, (r.top + r.bottom) / 2 - PREVIEW_H / 2), Math.max(EDGE, winH - PREVIEW_H - EDGE));
-  if (r.right + GAP + PREVIEW_W <= winW - EDGE) return { left: r.right + GAP, top };
-  if (r.left - GAP - PREVIEW_W >= EDGE) return { left: r.left - GAP - PREVIEW_W, top };
-  return null;
+// Beside the tile (right first, then left) at about 1.6x its width, as large as the window allows and fully on screen;
+// when neither side has room (narrow windows), above or below it, shrunk to fit. It never covers the tile unless the
+// window leaves less than MIN_W of room in every direction.
+export function placeForTile(r: TileRect, winW: number, winH: number) {
+  const tileW = r.right - r.left;
+  const want = Math.min(MAX_W, Math.round(tileW * SCALE), Math.floor(((winH - 2 * EDGE) * 5) / 7));
+  const midY = (r.top + r.bottom) / 2;
+  const vTop = (h: number) => Math.min(Math.max(EDGE, midY - h / 2), Math.max(EDGE, winH - h - EDGE));
+  const sideRoom = Math.max(winW - EDGE - (r.right + GAP), r.left - GAP - EDGE);
+  const w = Math.max(MIN_W, Math.min(want, sideRoom));
+  if (sideRoom >= Math.min(want, 220)) {
+    const left = winW - EDGE - (r.right + GAP) >= w ? r.right + GAP : r.left - GAP - w;
+    return { left, top: vTop(ratioH(w)), width: w };
+  }
+  const above = r.top - 2 * EDGE;
+  const below = winH - r.bottom - 2 * EDGE;
+  const useAbove = above >= below;
+  const h = Math.max(ratioH(MIN_W), Math.min(ratioH(want), useAbove ? above : below));
+  const vw = Math.min(Math.round((h * 5) / 7), winW - 2 * EDGE);
+  const left = Math.min(Math.max(EDGE, (r.left + r.right) / 2 - vw / 2), winW - EDGE - vw);
+  const top = useAbove ? Math.max(EDGE, r.top - EDGE - h) : r.bottom + EDGE;
+  return { left, top, width: vw };
 }
 
 export function CardPreview({ hover }: Props) {
@@ -54,25 +74,9 @@ export function CardPreview({ hover }: Props) {
       </div>
     );
   }
-  // A keyboard-focus preview on a phone goes where the focused card is not: above it or below it,
-  // whichever has more room, shrunk to fit, so it never covers the card the keyboard is on.
-  if (hover.anchor && vp.w <= 700) {
-    const above = Math.max(0, hover.anchor.top - 2 * GAP);
-    const below = Math.max(0, vp.h - hover.anchor.bottom - 2 * GAP);
-    const room = Math.max(above, below);
-    const h = Math.max(120, Math.min(PREVIEW_H, room));
-    const w = Math.min(PREVIEW_W, Math.round((h * 5) / 7), vp.w - 2 * EDGE);
-    const top = above >= below ? Math.max(EDGE, hover.anchor.top - EDGE - h) : hover.anchor.bottom + EDGE;
-    return (
-      <div className="card-preview" data-testid="card-preview" data-card={card.id} style={{ left: Math.round((vp.w - w) / 2), top, width: w }}>
-        {face}
-      </div>
-    );
-  }
-  const beside = hover.rect ? placeBesideTile(hover.rect, vp.w, vp.h) : null;
-  const { left, top } = beside ?? placeNearCursor(hover.position.x, hover.position.y, vp.w, vp.h);
+  const spot = hover.rect ? placeForTile(hover.rect, vp.w, vp.h) : placeNearCursor(hover.position.x, hover.position.y, vp.w, vp.h);
   return (
-    <div className="card-preview" data-testid="card-preview" data-card={card.id} style={{ left, top }}>
+    <div className="card-preview" data-testid="card-preview" data-card={card.id} style={spot}>
       {face}
     </div>
   );

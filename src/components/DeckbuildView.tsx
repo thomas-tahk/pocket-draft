@@ -3,7 +3,7 @@ import { announce } from '../announce';
 import { EmptySlots } from './EmptySlots';
 import { AbandonDraft } from './AbandonDraft';
 import { EnergyIcon, TypeTally } from '../battle/energy';
-import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_TYPES } from '../game/energy';
+import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_FALLBACK, ZONE_TYPES } from '../game/energy';
 import type { Card, EnergyType } from '../types/card';
 import { DECK_SIZE } from '../stores/draftStore';
 import {
@@ -112,6 +112,8 @@ export function DeckbuildView({
     return defaultZoneTypes(flat);
   }, [deckCards]);
   const zone = energy.length > 0 ? energy : defaultEnergy;
+  // No typed energy yet: an empty deck says so; a deck with only Colorless costs gets Colorless, as the engine does.
+  const zoneText = zone.length > 0 ? zone.join(', ') : deckCards.length === 0 ? 'None yet' : ZONE_FALLBACK;
   const toggleZone = (t: string) => {
     if (zone.includes(t)) {
       if (zone.length > 1) onEnergy(zone.filter((z) => z !== t));
@@ -127,7 +129,8 @@ export function DeckbuildView({
     const picker = pickerRef.current;
     if (!picker) return;
     picker.scrollIntoView({ block: 'center', behavior: 'auto' });
-    picker.querySelector<HTMLElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true });
+    const chip = picker.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? picker.querySelector<HTMLElement>('button:not(:disabled)');
+    chip?.focus({ preventScroll: true });
   };
 
   const shopCountById = useMemo(() => {
@@ -220,16 +223,20 @@ export function DeckbuildView({
               type="button"
               className="energy-summary"
               data-testid="energy-summary"
-              aria-label={`Energy Zone: ${zone.join(', ')}. Change`}
+              aria-label={`Energy Zone: ${zoneText}. Change`}
               onClick={showPicker}
             >
               <span className="energy-summary-label" aria-hidden="true">Energy</span>
-              {zone.map((t) => (
-                <span key={t} className="energy-summary-type" aria-hidden="true">
-                  <EnergyIcon type={t} size={20} testId="summary-icon" />
-                  {t}
-                </span>
-              ))}
+              {zone.length === 0 ? (
+                <span className="energy-summary-type" aria-hidden="true">{zoneText}</span>
+              ) : (
+                zone.map((t) => (
+                  <span key={t} className="energy-summary-type" aria-hidden="true">
+                    <EnergyIcon type={t} size={20} testId="summary-icon" />
+                    {t}
+                  </span>
+                ))
+              )}
               <span className="energy-summary-change" aria-hidden="true">Change</span>
             </button>
             <button

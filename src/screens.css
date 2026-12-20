@@ -96,7 +96,7 @@
   background: var(--scrim);
 }
 
-.card-zoom img {
+.card-zoom :is(img, .card-face-text) {
   width: min(300px, 80vw);
   border-radius: var(--card-radius);
   box-shadow: var(--shadow-lg);
@@ -115,17 +115,20 @@
   background: var(--cream);
 }
 .card-preview img { width: 100%; display: block; }
-.card-preview { aspect-ratio: 5 / 7; width: 280px; }
+.card-preview { aspect-ratio: 5 / 7; }
 .card-preview > img, .card-preview > .card-face-text { width: 100%; height: 100%; display: block; }
 
 /* The text face a card shows when both of its image files fail: its name, readable, same shape. */
 .card-face-text {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
   box-sizing: border-box; padding: var(--space-2); text-align: center; overflow-wrap: anywhere;
-  aspect-ratio: 5 / 7; background: var(--cream); color: #1a1a1a; border: var(--card-border); border-radius: var(--card-radius);
+  aspect-ratio: 5 / 7; background: var(--cream); color: var(--ink); border: var(--card-border); border-radius: var(--card-radius);
 }
 .card-face-name { font-weight: var(--fw-heavy); font-size: var(--fs-md); }
 .card-face-sub { font-size: var(--fs-xs); }
+
+/* .card-img (below) sets the felt background for loading images; a text face keeps its cream card stock. */
+.card-img.card-face-text { background: var(--cream); color: var(--ink); }
 
 /* Card frames: a cream-bordered face. */
 .card-img {
@@ -322,30 +325,40 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 @media (max-width: 700px) { .empty-slots { display: none; } }
 
 /* ---------- draft: the offers are the screen ---------- */
-.screen-draft { max-width: none; }
-.screen-draft .screen-main { max-width: 2000px; margin: 0 auto; }
-/* Tiles are as wide as the window allows, but no taller than the height left under the header. */
+.screen-draft { max-width: none; --tray-h: 168px; }
+.screen-draft .screen-main { max-width: 2000px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
+/* The offers sit in the space above the Drafted tray, centred there, whether the tray is open or not. */
+.offer-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; padding-bottom: var(--tray-h); }
+/* Tiles are as wide as the window allows, but no taller than the height left above the tray. */
 .screen-draft .offer-grid {
-  --offer-w: min(380px, calc((100vh - 250px) * 5 / 7));
+  --offer-w: min(380px, calc((100vh - 300px - var(--tray-h)) * 5 / 7));
   grid-template-columns: repeat(5, minmax(0, var(--offer-w)));
   gap: var(--space-4);
 }
-.screen-draft .screen-header { position: sticky; }
 .drafted-toggle { min-height: var(--tap-min); padding: 0 var(--space-3); }
+/* Desktop: a tray along the bottom edge, one scrolling row of small cards. It sits below the offers' space. */
 .drafted-panel {
-  position: absolute;
-  top: 100%;
-  right: var(--bleed);
-  width: min(340px, calc(100vw - 2 * var(--bleed)));
-  max-height: 70vh;
-  overflow-y: auto;
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--tray-h);
   box-sizing: border-box;
-  padding: var(--space-3);
+  padding: var(--space-3) var(--bleed, var(--space-5));
   z-index: 25;
   box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
 }
 .drafted-panel[hidden] { display: none; }
+.drafted-row { display: flex; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; width: 100%; padding: var(--space-1) 0; }
+.drafted-row .tile-sm { --tile-w: 84px; flex: none; }
+.drafted-empty { margin: 0 auto; }
 @media (max-width: 700px) {
   .screen-draft .offer-grid { display: flex; gap: var(--space-2); }
-  .drafted-panel { left: var(--bleed); width: auto; max-height: 60vh; }
+  .offer-stage { justify-content: flex-start; padding-bottom: 0; }
+  .screen-draft .screen-main { min-height: 0; }
+  .drafted-panel { position: absolute; top: 100%; bottom: auto; height: auto; left: var(--bleed); right: var(--bleed); max-height: 60vh; overflow-y: auto; display: block; }
+  .drafted-row { flex-wrap: wrap; overflow-x: visible; }
+  .drafted-row .tile-sm { --tile-w: 72px; }
 }

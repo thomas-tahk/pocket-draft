@@ -4,11 +4,10 @@ import { CardImage } from './CardImage';
 import { cardFacts } from '../data/rarity';
 
 // A mouse hover follows the cursor; a touch long-press (zoom) shows the card large and centred.
-// `anchor` (keyboard focus only) is the focused element's box, so a phone-sized preview can keep clear of it.
 // `rect` is the hovered or focused tile's box: the preview sits beside it.
 export type TileRect = { left: number; right: number; top: number; bottom: number };
 export type HoverPayload =
-  | { card: Card; position: { x: number; y: number }; rect?: TileRect; anchor?: { top: number; bottom: number } }
+  | { card: Card; position: { x: number; y: number }; rect?: TileRect }
   | { card: Card; zoom: true };
 
 // Same hold and drag thresholds as the battle screen's long-press zoom (src/battle/useZoom.ts).
@@ -29,19 +28,28 @@ let keyboardMode = false;
 let focusPreviewEl: HTMLElement | null = null;
 const keyboardOwnsPreview = () => keyboardMode && !!focusPreviewEl?.contains(document.activeElement);
 if (typeof document !== 'undefined') {
-  document.addEventListener('keydown', () => (keyboardMode = true), true);
-  // A mouse that really moves takes the preview back from the keyboard. A synthetic move (same spot, e.g. after a
-  // scroll or a new pack under a resting pointer) does not: that is the case the ownership above guards.
+  // A mouse that really moves takes the preview back from the keyboard. "Really" is measured from where the pointer
+  // rested when the keyboard took over, so slow 1px moves add up; a synthetic move (same spot, e.g. after a scroll or
+  // a new pack under a resting pointer) stays inside the threshold, and that is the case the ownership above guards.
   let lastMouse = { x: -1, y: -1 };
+  let restedAt = { x: -1, y: -1 };
+  document.addEventListener(
+    'keydown',
+    () => {
+      if (!keyboardMode) restedAt = lastMouse;
+      keyboardMode = true;
+    },
+    true,
+  );
   document.addEventListener(
     'pointermove',
     (e) => {
       if (e.pointerType !== 'mouse') return;
-      if (Math.hypot(e.clientX - lastMouse.x, e.clientY - lastMouse.y) >= 3) {
+      lastMouse = { x: e.clientX, y: e.clientY };
+      if (keyboardMode && Math.hypot(e.clientX - restedAt.x, e.clientY - restedAt.y) >= 3) {
         keyboardMode = false;
         focusPreviewEl = null;
       }
-      lastMouse = { x: e.clientX, y: e.clientY };
     },
     true,
   );
@@ -94,7 +102,7 @@ export function useFocusPreview(card: Card, onHover?: (p: HoverPayload | null) =
       const r = e.currentTarget.getBoundingClientRect();
       ownEl.current = focusPreviewEl = e.currentTarget;
       shown.current = true;
-      hoverRef.current({ card, position: { x: r.right - r.width / 3, y: r.top + r.height / 3 }, rect: r, anchor: { top: r.top, bottom: r.bottom } });
+      hoverRef.current({ card, position: { x: r.right - r.width / 3, y: r.top + r.height / 3 }, rect: r });
     },
     onBlur: (e: FocusEvent<HTMLElement>) => {
       if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
