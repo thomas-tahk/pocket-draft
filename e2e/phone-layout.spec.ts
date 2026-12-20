@@ -112,7 +112,8 @@ async function draftScreenChecks(page: Page) {
 
 async function draftedListReachable(page: Page) {
   const vw = page.viewportSize()!.width;
-  const heading = page.getByText(/^Drafted \(\d+\)$/);
+  // The draft's is a toggle button; the shop's is a panel heading.
+  const heading = page.getByText(/^Drafted \(\d+\)$/).or(page.getByRole('button', { name: /^Drafted \(\d+\)/ }));
   await heading.scrollIntoViewIfNeeded();
   const box = await rectOf(heading);
   expect(box.x).toBeGreaterThanOrEqual(0);

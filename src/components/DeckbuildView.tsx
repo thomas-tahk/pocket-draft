@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { announce } from '../announce';
 import { EmptySlots } from './EmptySlots';
 import { AbandonDraft } from './AbandonDraft';
@@ -121,6 +121,15 @@ export function DeckbuildView({
     }
   };
 
+  // The header's energy summary leads to the picker: scroll to it and put the keyboard on a chip.
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const showPicker = () => {
+    const picker = pickerRef.current;
+    if (!picker) return;
+    picker.scrollIntoView({ block: 'center', behavior: 'auto' });
+    picker.querySelector<HTMLElement>('button[aria-pressed="true"]')?.focus({ preventScroll: true });
+  };
+
   const shopCountById = useMemo(() => {
     const m = new Map<string, number>();
     for (const p of purchases) m.set(p.id, (m.get(p.id) ?? 0) + 1);
@@ -208,6 +217,22 @@ export function DeckbuildView({
               <span className="screen-header-note">{finalizeBlocker}</span>
             </div>
             <button
+              type="button"
+              className="energy-summary"
+              data-testid="energy-summary"
+              aria-label={`Energy Zone: ${zone.join(', ')}. Change`}
+              onClick={showPicker}
+            >
+              <span className="energy-summary-label" aria-hidden="true">Energy</span>
+              {zone.map((t) => (
+                <span key={t} className="energy-summary-type" aria-hidden="true">
+                  <EnergyIcon type={t} size={20} testId="summary-icon" />
+                  {t}
+                </span>
+              ))}
+              <span className="energy-summary-change" aria-hidden="true">Change</span>
+            </button>
+            <button
               className="btn-primary"
               onClick={() => onFinalize(zone)}
               disabled={finalizeBlocker !== ''}
@@ -229,7 +254,7 @@ export function DeckbuildView({
           your draft and the shop.
         </p>
 
-        <div className="zone-picker" role="group" data-testid="energy-picker" aria-labelledby="zone-title">
+        <div ref={pickerRef} className="zone-picker" role="group" data-testid="energy-picker" aria-labelledby="zone-title">
           <h2 id="zone-title" className="section-title">
             Choose up to {MAX_ZONE_TYPES} energies to use{' '}
             <span data-testid="energy-count" className="muted-xs">

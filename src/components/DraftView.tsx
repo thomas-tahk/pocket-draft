@@ -23,6 +23,9 @@ export const PACK_SETTLE_MS = 350;
 
 export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) {
   const [hover, setHover] = useState<HoverState>(null);
+  // The Drafted list is closed until asked for; it floats over the page and never moves the offers.
+  const [open, setOpen] = useState(false);
+  const toggleRef = useRef<HTMLButtonElement>(null);
   // When this pack appeared, and the last kind of input ('touch' | 'pen' | 'mouse' | 'key').
   const shownAt = useRef(-Infinity); // the pack that opens the screen is not guarded, only the ones a pick brings
   const lastInput = useRef('mouse');
@@ -57,7 +60,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
   );
 
   return (
-    <div className="screen">
+    <div className="screen screen-draft">
       <main className="screen-main">
         <header className="screen-header">
           <h1 className="screen-title">Pocket Draft</h1>
@@ -65,6 +68,43 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
             <div className="muted">
               Pack {packIndex + 1} / {TOTAL_PACKS}
             </div>
+            <button
+              ref={toggleRef}
+              type="button"
+              className="drafted-toggle"
+              aria-expanded={open}
+              aria-controls="drafted-panel"
+              onClick={() => setOpen((o) => !o)}
+            >
+              Drafted ({picks.length}) <span aria-hidden="true">{open ? '▴' : '▾'}</span>
+            </button>
+          </div>
+          <div
+            id="drafted-panel"
+            data-testid="drafted-panel"
+            className="drafted-panel"
+            role="group"
+            aria-label={`Drafted cards (${picks.length})`}
+            hidden={!open}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return;
+              e.stopPropagation();
+              setOpen(false);
+              toggleRef.current?.focus();
+            }}
+          >
+            {picks.length === 0 ? (
+              <>
+                <p className="muted-xs">No cards yet.</p>
+                <EmptySlots />
+              </>
+            ) : (
+              <div className="tile-grid-sm">
+                {picks.map((c, i) => (
+                  <CardTile key={`${c.id}-${i}`} card={c} size="sm" onHover={handleHover} />
+                ))}
+              </div>
+            )}
           </div>
           {/* The same count as "Pack n / 20", drawn as segments; filled up to the pack on screen. */}
           <div className="pack-progress" aria-hidden="true">
@@ -89,25 +129,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
         </section>
       </main>
 
-      <aside className="screen-aside" aria-labelledby="drafted-title">
-        <h2 id="drafted-title" className="aside-title">
-          Drafted ({picks.length})
-        </h2>
-        {picks.length === 0 ? (
-          <>
-            <p className="muted-xs">No cards yet.</p>
-            <EmptySlots />
-          </>
-        ) : (
-          <div className="tile-grid-sm" role="group" aria-labelledby="drafted-title">
-            {picks.map((c, i) => (
-              <CardTile key={`${c.id}-${i}`} card={c} size="sm" onHover={handleHover} />
-            ))}
-          </div>
-        )}
-      </aside>
-
-      <CardPreview hover={hover} dock />
+      <CardPreview hover={hover} />
     </div>
   );
 }

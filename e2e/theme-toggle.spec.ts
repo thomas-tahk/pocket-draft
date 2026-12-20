@@ -95,28 +95,27 @@ test('a saved choice is set by index.html before any app script runs', async ({ 
   expect(await themeAttr(page)).toBe('dark');
 });
 
-test('the holo sheen is off under reduced motion', async ({ page }) => {
-  const sheen = () =>
-    page.evaluate(() => getComputedStyle(document.querySelector('.tile-lg, .tile-sm')!, '::after').display);
+// Owner 2026-12: no constant shine on tiles, buttons or panels. Only ex / Mega ex tiles sweep, on hover, with motion allowed.
+test.describe('sheen', () => {
+test.use({ isMobile: false, hasTouch: false });
+test('no tile, button or panel shines at rest; ex tiles sweep on hover only, never under reduced motion', async ({ page }) => {
+  const anim = (sel: string) =>
+    page.evaluate((q) => {
+      const els = [...document.querySelectorAll(q)];
+      return els.map((e) => getComputedStyle(e, '::after').animationName).filter((n) => n !== 'none');
+    }, sel);
   await page.emulateMedia({ reducedMotion: 'no-preference' }); // the suite runs reduced by default
   await home(page);
+  expect(await anim('.home-primary, .btn-primary, .run-btn-primary, .run-summary')).toEqual([]);
   await page.getByRole('button', { name: 'Start draft' }).click();
-  await expect(page.locator('.tile-lg, .tile-sm').first()).toBeVisible();
-  expect(await sheen()).not.toBe('none');
+  await expect(page.locator('.tile-lg').first()).toBeVisible();
+  expect(await anim('.tile-lg, .tile-sm, button')).toEqual([]);
+  // ex tile: still at rest, a one-off sweep on hover (a mouse), none when motion is reduced.
+  await page.evaluate(() => document.querySelector('.tile-lg')!.setAttribute('data-ex', 'true'));
+  expect(await anim('.tile-lg')).toEqual([]);
+  await page.locator('.tile-lg').first().hover();
+  await expect.poll(() => anim('.tile-lg')).toEqual(['ex-sheen']);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(sheen).toBe('none');
+  await expect.poll(() => anim('.tile-lg')).toEqual([]);
 });
-
-// Owner (2026-10-28 answers): foil/holo sheen "on cards and highlights". Highlights = the gold primary buttons.
-test('the holo sheen sits on the main gold button, and is off under reduced motion', async ({ page }) => {
-  const sheen = () =>
-    page.evaluate(() => {
-      const s = getComputedStyle(document.querySelector('.home-primary:not(:disabled)')!, '::after');
-      return { display: s.display, animation: s.animationName };
-    });
-  await page.emulateMedia({ reducedMotion: 'no-preference' }); // the suite runs reduced by default
-  await home(page);
-  expect(await sheen()).toEqual({ display: 'block', animation: 'card-sheen' });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(async () => (await sheen()).display).toBe('none');
 });

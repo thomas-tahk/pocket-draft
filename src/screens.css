@@ -102,8 +102,8 @@
   box-shadow: var(--shadow-lg);
 }
 
-/* Mouse-hover preview. On the draft it is docked over the side panel, so it never covers the
-   offers (#120); elsewhere it follows the cursor. A phone has no hover; long-press zooms. */
+/* Mouse-hover preview: placed right beside the hovered tile (CardPreview), or by the cursor when
+   there is no room. A phone has no hover; long-press zooms. */
 .card-preview {
   position: fixed;
   width: 260px;
@@ -115,7 +115,17 @@
   background: var(--cream);
 }
 .card-preview img { width: 100%; display: block; }
-.card-preview-dock { right: var(--space-4); top: 56px; }
+.card-preview { aspect-ratio: 5 / 7; width: 280px; }
+.card-preview > img, .card-preview > .card-face-text { width: 100%; height: 100%; display: block; }
+
+/* The text face a card shows when both of its image files fail: its name, readable, same shape. */
+.card-face-text {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
+  box-sizing: border-box; padding: var(--space-2); text-align: center; overflow-wrap: anywhere;
+  aspect-ratio: 5 / 7; background: var(--cream); color: #1a1a1a; border: var(--card-border); border-radius: var(--card-radius);
+}
+.card-face-name { font-weight: var(--fw-heavy); font-size: var(--fs-md); }
+.card-face-sub { font-size: var(--fs-xs); }
 
 /* Card frames: a cream-bordered face. */
 .card-img {
@@ -310,3 +320,32 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .empty-slots i { aspect-ratio: 5 / 7; border: 2px dashed var(--on-page-line); border-radius: 6px; opacity: 0.6; }
 .screen-toolbar .abandon-link { margin-left: auto; }
 @media (max-width: 700px) { .empty-slots { display: none; } }
+
+/* ---------- draft: the offers are the screen ---------- */
+.screen-draft { max-width: none; }
+.screen-draft .screen-main { max-width: 2000px; margin: 0 auto; }
+/* Tiles are as wide as the window allows, but no taller than the height left under the header. */
+.screen-draft .offer-grid {
+  --offer-w: min(380px, calc((100vh - 250px) * 5 / 7));
+  grid-template-columns: repeat(5, minmax(0, var(--offer-w)));
+  gap: var(--space-4);
+}
+.screen-draft .screen-header { position: sticky; }
+.drafted-toggle { min-height: var(--tap-min); padding: 0 var(--space-3); }
+.drafted-panel {
+  position: absolute;
+  top: 100%;
+  right: var(--bleed);
+  width: min(340px, calc(100vw - 2 * var(--bleed)));
+  max-height: 70vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  z-index: 25;
+  box-shadow: var(--shadow-lg);
+}
+.drafted-panel[hidden] { display: none; }
+@media (max-width: 700px) {
+  .screen-draft .offer-grid { display: flex; gap: var(--space-2); }
+  .drafted-panel { left: var(--bleed); width: auto; max-height: 60vh; }
+}

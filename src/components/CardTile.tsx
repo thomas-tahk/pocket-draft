@@ -1,11 +1,14 @@
 import { useEffect, useRef, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Card } from '../types/card';
+import { CardImage } from './CardImage';
 import { cardFacts } from '../data/rarity';
 
 // A mouse hover follows the cursor; a touch long-press (zoom) shows the card large and centred.
 // `anchor` (keyboard focus only) is the focused element's box, so a phone-sized preview can keep clear of it.
+// `rect` is the hovered or focused tile's box: the preview sits beside it.
+export type TileRect = { left: number; right: number; top: number; bottom: number };
 export type HoverPayload =
-  | { card: Card; position: { x: number; y: number }; anchor?: { top: number; bottom: number } }
+  | { card: Card; position: { x: number; y: number }; rect?: TileRect; anchor?: { top: number; bottom: number } }
   | { card: Card; zoom: true };
 
 // Same hold and drag thresholds as the battle screen's long-press zoom (src/battle/useZoom.ts).
@@ -27,6 +30,21 @@ let focusPreviewEl: HTMLElement | null = null;
 const keyboardOwnsPreview = () => keyboardMode && !!focusPreviewEl?.contains(document.activeElement);
 if (typeof document !== 'undefined') {
   document.addEventListener('keydown', () => (keyboardMode = true), true);
+  // A mouse that really moves takes the preview back from the keyboard. A synthetic move (same spot, e.g. after a
+  // scroll or a new pack under a resting pointer) does not: that is the case the ownership above guards.
+  let lastMouse = { x: -1, y: -1 };
+  document.addEventListener(
+    'pointermove',
+    (e) => {
+      if (e.pointerType !== 'mouse') return;
+      if (Math.hypot(e.clientX - lastMouse.x, e.clientY - lastMouse.y) >= 3) {
+        keyboardMode = false;
+        focusPreviewEl = null;
+      }
+      lastMouse = { x: e.clientX, y: e.clientY };
+    },
+    true,
+  );
   document.addEventListener(
     'pointerdown',
     () => {
@@ -48,6 +66,8 @@ type Props = {
   // A tile with no button of its own is a focus stop (so the keyboard can reach its preview);
   // only where no other control of the card is on screen.
   focusable?: boolean;
+  // Load now, not when scrolled near: for the offers, which are the screen.
+  eager?: boolean;
 };
 
 // The preview a keyboard user gets when a card's own control takes focus (as a mouse hover gives it).
@@ -74,7 +94,7 @@ export function useFocusPreview(card: Card, onHover?: (p: HoverPayload | null) =
       const r = e.currentTarget.getBoundingClientRect();
       ownEl.current = focusPreviewEl = e.currentTarget;
       shown.current = true;
-      hoverRef.current({ card, position: { x: r.right - r.width / 3, y: r.top + r.height / 3 }, anchor: { top: r.top, bottom: r.bottom } });
+      hoverRef.current({ card, position: { x: r.right - r.width / 3, y: r.top + r.height / 3 }, rect: r, anchor: { top: r.top, bottom: r.bottom } });
     },
     onBlur: (e: FocusEvent<HTMLElement>) => {
       if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
@@ -101,7 +121,7 @@ export function FocusPreview({ card, onHover, className, children }: { card: Car
   );
 }
 
-export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable }: Props) {
+export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable, eager }: Props) {
   const Tag = onPick ? 'button' : 'div';
   const holdTimer = useRef<number | undefined>(undefined);
   const clickTimer = useRef<number | undefined>(undefined);
@@ -131,11 +151,12 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable 
   // Hover zoom is for a mouse; a tap on touch must not open it.
   const trackHover = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < TOUCH_QUIET_MS || keyboardOwnsPreview()) return;
-    show({ card, position: { x: e.clientX, y: e.clientY } });
+    show({ card, position: { x: e.clientX, y: e.clientY }, rect: e.currentTarget.getBoundingClientRect() });
   };
 
-  const endPress = () => {
-    lastTouchAt = Date.now();
+  const endPress = (e?: PointerEvent) => {
+    // Only a finger starts the quiet period: a mouse click must not block the hover over the next pack (#164).
+    if (e?.pointerType !== 'mouse') lastTouchAt = Date.now();
     window.clearTimeout(holdTimer.current);
     if (showing.current) show(null);
     // A release is followed by a click; after the window, a later click is a fresh one.
@@ -180,11 +201,11 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable 
         onPointerEnter: trackHover,
         onPointerMove: movePress,
         onPointerLeave: (e: PointerEvent) => {
-          if (e.pointerType !== 'mouse') return endPress();
+          if (e.pointerType !== 'mouse') return endPress(e);
           if (!keyboardOwnsPreview()) show(null);
         },
         onPointerDown: startPress,
-        onPointerUp: endPress,
+        onPointerUp: (e: PointerEvent) => endPress(e),
         onPointerCancel: cancelPress,
         onContextMenu: (e: { preventDefault: () => void }) => e.preventDefault(),
       }
@@ -202,6 +223,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable 
     <Tag
       className={`tile-${size}`}
       data-type={card.cardType}
+      data-ex={card.isEx || card.isMegaEx ? 'true' : undefined}
       onClick={click}
       {...handlers}
       aria-label={onPick ? (label ?? facts) : facts}
@@ -218,13 +240,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable 
         WebkitTouchCallout: 'none',
       }}
     >
-      <img
-        src={card.imageThumb}
-        alt={onPick ? card.name : ''}
-        loading="lazy"
-        draggable={false}
-        className="card-img"
-      />
+      <CardImage key={card.id} card={card} prefer="thumb" alt={onPick ? card.name : ''} className="card-img" eager={eager} />
       {size === 'lg' && (
         <div className="card-cap" aria-hidden="true">
           <span className="card-cap-name">{card.name}</span> <span className="card-cap-tag">{card.draftRarity}{exTag(card)}</span>
