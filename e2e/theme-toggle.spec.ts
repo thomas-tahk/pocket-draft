@@ -95,28 +95,43 @@ test('a saved choice is set by index.html before any app script runs', async ({ 
   expect(await themeAttr(page)).toBe('dark');
 });
 
-test('the holo sheen is off under reduced motion', async ({ page }) => {
-  const sheen = () =>
-    page.evaluate(() => getComputedStyle(document.querySelector('.tile-lg, .tile-sm')!, '::after').display);
+// Owner 2026-12: no constant shine on tiles, buttons or panels. Only ex / Mega ex tiles sweep, on hover, with motion allowed.
+test.describe('sheen', () => {
+test.use({ isMobile: false, hasTouch: false });
+test('no tile, button or panel shines at rest; ex tiles sweep on hover only, never under reduced motion', async ({ page }) => {
+  const anim = (sel: string) =>
+    page.evaluate((q) => {
+      const els = [...document.querySelectorAll(q)];
+      return els.map((e) => getComputedStyle(e, '::after').animationName).filter((n) => n !== 'none');
+    }, sel);
   await page.emulateMedia({ reducedMotion: 'no-preference' }); // the suite runs reduced by default
   await home(page);
+  expect(await anim('.home-primary, .btn-primary, .run-btn-primary, .run-summary')).toEqual([]);
   await page.getByRole('button', { name: 'Start draft' }).click();
-  await expect(page.locator('.tile-lg, .tile-sm').first()).toBeVisible();
-  expect(await sheen()).not.toBe('none');
+  await expect(page.locator('.tile-lg').first()).toBeVisible();
+  expect(await anim('.tile-lg, .tile-sm, button')).toEqual([]);
+  // Real cards: draft on until the packs have shown an ex and a non-ex card.
+  const isEx = (t: string) => / ex ·/i.test(t);
+  let ex = -1;
+  for (let pack = 0; pack < 20 && ex < 0; pack++) {
+    const titles = await page.locator('.offer-grid button').evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
+    ex = titles.findIndex(isEx);
+    if (ex < 0) await page.locator('.offer-grid button').first().click();
+  }
+  expect(ex, 'an ex card turned up in the first 20 packs').toBeGreaterThanOrEqual(0);
+  const tiles = page.locator('.offer-grid button');
+  const titles = await tiles.evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''));
+  const plain = titles.findIndex((t) => !isEx(t));
+  expect(plain).toBeGreaterThanOrEqual(0);
+  await expect(tiles.nth(ex)).toHaveAttribute('data-ex', 'true');
+  await expect(tiles.nth(plain)).not.toHaveAttribute('data-ex', /.*/);
+  expect(await anim('.tile-lg')).toEqual([]);
+  await tiles.nth(plain).hover();
+  await page.waitForTimeout(150);
+  expect(await anim('.tile-lg'), 'a plain card never sweeps').toEqual([]);
+  await tiles.nth(ex).hover();
+  await expect.poll(() => anim('.tile-lg')).toEqual(['ex-sheen']);
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(sheen).toBe('none');
+  await expect.poll(() => anim('.tile-lg')).toEqual([]);
 });
-
-// Owner (2026-10-28 answers): foil/holo sheen "on cards and highlights". Highlights = the gold primary buttons.
-test('the holo sheen sits on the main gold button, and is off under reduced motion', async ({ page }) => {
-  const sheen = () =>
-    page.evaluate(() => {
-      const s = getComputedStyle(document.querySelector('.home-primary:not(:disabled)')!, '::after');
-      return { display: s.display, animation: s.animationName };
-    });
-  await page.emulateMedia({ reducedMotion: 'no-preference' }); // the suite runs reduced by default
-  await home(page);
-  expect(await sheen()).toEqual({ display: 'block', animation: 'card-sheen' });
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(async () => (await sheen()).display).toBe('none');
 });

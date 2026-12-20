@@ -136,8 +136,8 @@ test('a whole run by keyboard: draft, shop, deckbuild, Energy Zone, battle, summ
     const label = await offerBtns.nth(want).getAttribute('aria-label');
     expect(label).toMatch(/\S, \S/);
     await tabTo(page, offerBtns.nth(want), { back: false });
-    // Focusing a card shows its preview, like hover does.
-    await expect(page.getByTestId('card-preview'), `pack ${pack}`).toBeVisible();
+    // Focusing an offer enlarges it in place, like hover does.
+    await expect(offerBtns.nth(want), `pack ${pack}`).toHaveAttribute('data-grown', 'true');
     await page.keyboard.press(pack % 2 ? 'Enter' : ' ');
   }
 

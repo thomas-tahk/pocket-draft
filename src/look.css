@@ -170,7 +170,9 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
 /* ---------- side panel (draft, shop, deckbuild) ---------- */
 
-.look .screen-aside { background: var(--bar-bg); border-left: var(--bar-edge); }
+.look :is(.screen-aside, .drafted-panel) { background: var(--bar-bg); border-left: var(--bar-edge); }
+.look .drafted-panel { border: 0; border-top: var(--bar-edge); }
+@media (max-width: 700px) { .look .drafted-panel { border: var(--bar-edge); border-radius: var(--radius-md); } }
 @media (max-width: 700px) {
   .look .screen-aside { border-left: 0; border-top: var(--bar-edge); }
 }
@@ -282,9 +284,9 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 .look .state-code { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 2px solid var(--rule); border-radius: var(--radius-sm); font: var(--fw-bold) var(--fs-sm) ui-monospace, Menlo, monospace; text-align: left; }
 .look .state-actions { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
 
-/* ---------- card foil: a faint white sweep across the face only, no glow, no colour tint ---------- */
+/* ---------- card foil: a faint white sweep over ex and Mega ex tiles, on hover only ---------- */
 .look :is(.tile-lg, .tile-sm) { position: relative !important; }
-.look :is(.tile-lg, .tile-sm)::after {
+.look :is(.tile-lg, .tile-sm)[data-ex='true']::after {
   content: '';
   position: absolute;
   top: 0;
@@ -293,39 +295,21 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   aspect-ratio: 5 / 7;
   border-radius: var(--radius-md);
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
-  opacity: 0.35;
-  animation: card-sheen 6s linear infinite;
+  background: linear-gradient(115deg, transparent 41%, rgba(255, 255, 255, 0.95) 50%, transparent 59%) 0 0 / 300% 100% no-repeat;
+  opacity: 0;
 }
-.look .tile-sm::after { border-radius: 6px; }
-.look :nth-child(3n + 2) > :is(.tile-lg, .tile-sm)::after,
-.look :is(.tile-lg, .tile-sm):nth-child(3n + 2)::after { animation-delay: -2s; }
-.look :nth-child(3n + 3) > :is(.tile-lg, .tile-sm)::after,
-.look :is(.tile-lg, .tile-sm):nth-child(3n + 3)::after { animation-delay: -4s; }
-.look :is(button.tile-lg, button.tile-sm):hover::after,
-.look :is(.tile-lg, .tile-sm):focus-visible::after { opacity: 0.6; }
+.look .tile-sm[data-ex='true']::after { border-radius: 6px; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .look :is(.tile-lg, .tile-sm)[data-ex='true']:hover::after { opacity: 1; animation: ex-sheen 1s ease-out 1; }
+}
+@keyframes ex-sheen {
+  0% { background-position: 0 0; }
+  100% { background-position: 100% 0; }
+}
+/* Used by the battle board (src/battle/battle.css), which owns its own sheen. */
 @keyframes card-sheen {
   0% { background-position: 0 0; }
   35%, 100% { background-position: 100% 0; }
-}
-/* Highlights get the same sweep: the gold primary buttons (menu and board) and the won-run panel. */
-.look :is(.btn-primary, .run-btn-primary, .home-primary):not(:disabled),
-.look .run-summary[data-status='won'] { position: relative; overflow: hidden; }
-.look :is(.btn-primary, .run-btn-primary, .home-primary):not(:disabled)::after,
-.look .run-summary[data-status='won']::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
-  opacity: 0.35;
-  animation: card-sheen 6s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .look :is(.tile-lg, .tile-sm)::after,
-  .look :is(.btn-primary, .run-btn-primary, .home-primary)::after,
-  .look .run-summary[data-status='won']::after { animation: none; display: none; }
 }
 .look button.abandon-link {
   min-height: var(--tap-min);
@@ -339,3 +323,29 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Deckbuild: the chosen Energy Zone, drawn beside Finalize so it cannot be missed; a tap leads to the picker. */
+.look .energy-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  padding: 0 var(--space-3);
+  border: 2px solid var(--ink);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.energy-summary-label { font-size: var(--fs-xs); text-transform: uppercase; letter-spacing: var(--track-button); }
+.energy-summary-type { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--fs-sm); }
+.energy-summary-change { font-size: var(--fs-xs); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 700px) {
+  .screen-header-actions:has(.energy-summary) { flex-wrap: wrap; }
+  .look .energy-summary { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; }
+  .energy-summary-change { margin-left: auto; }
+}
+
+/* The types tally: a plain label, readable size. */
+.types-so-far { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-md); font-weight: var(--fw-bold); }
+.types-so-far-label { color: var(--t-label, var(--ink)); }
+.types-so-far .bt-tally { font-size: var(--fs-md); }
+.types-so-far-none { font-weight: var(--fw-regular); }

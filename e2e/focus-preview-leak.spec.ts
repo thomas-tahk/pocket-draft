@@ -50,7 +50,7 @@ test('after "+ Add" disables under the keyboard, mouse hover previews show and c
   await page.keyboard.press('Escape');
   await expect(preview).toHaveCount(0);
 
-  // Mouse hover is ignored for 1 s after any tile pointer-up (draft picks); let that pass.
+  // Let the focus drop settle before the mouse takes over.
   await page.waitForTimeout(1200);
   const tile = page.locator('.tile-lg').nth(3);
   await tile.scrollIntoViewIfNeeded();
