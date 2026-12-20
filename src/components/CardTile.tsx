@@ -31,6 +31,8 @@ let lastMouse = { x: -1, y: -1 };
 let restedAt = { x: -1, y: -1 };
 // After a pick the next pack appears under a resting pointer: no tile enlarges until the mouse really moves.
 let hoverBlockedAt: { x: number; y: number } | null = null;
+// Counts key presses: a hover that was timing when a key went down (Tab) must not enlarge its card afterwards.
+let keyEpoch = 0;
 const ENLARGE_DELAY_MS = 150;
 const ENLARGE_SCALE = 1.45;
 const MIN_SCALE = 1.15;
@@ -44,6 +46,7 @@ if (typeof document !== 'undefined') {
   document.addEventListener(
     'keydown',
     () => {
+      keyEpoch++;
       if (!keyboardMode) restedAt = lastMouse;
       keyboardMode = true;
     },
@@ -144,6 +147,7 @@ export function useFocusPreview(card: Card, onHover?: (p: HoverPayload | null) =
       if (e.key === 'Escape' && shown.current) {
         e.stopPropagation();
         dismissed.current = true;
+        blockHoverUntilMouseMoves(); // a resting pointer must not bring a hover preview straight back
         hide();
       }
     },
@@ -208,10 +212,12 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
   // Hover zoom is for a mouse; a tap on touch must not open it.
   const trackHover = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < TOUCH_QUIET_MS || keyboardOwnsPreview()) return;
+    if (hoverBlockedAt) return;
     if (enlarge) {
-      if (hoverBlockedAt || grown) return;
+      if (grown) return;
       window.clearTimeout(armTimer.current);
-      armTimer.current = window.setTimeout(grow, ENLARGE_DELAY_MS);
+      const epoch = keyEpoch;
+      armTimer.current = window.setTimeout(() => epoch === keyEpoch && grow(), ENLARGE_DELAY_MS);
       return;
     }
     show({ card, position: { x: e.clientX, y: e.clientY }, rect: e.currentTarget.getBoundingClientRect() });

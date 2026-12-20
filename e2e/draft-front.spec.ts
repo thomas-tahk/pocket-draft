@@ -355,17 +355,17 @@ test.describe('desktop tray, centring, preview size, face contrast', () => {
       const toggle = page.getByRole('button', { name: /^Drafted/ });
       const tray = page.getByTestId('drafted-panel');
       const all = async () => Promise.all((await offers(page).all()).map(box));
-      const centred = async (label: string) => {
+      const centred = async (label: string, tol: number) => {
         const boxes = await all();
         const heading = await box(page.locator('.offer-heading'));
         const bar = await box(page.locator('.screen-toolbar'));
         const floor = (await tray.isVisible()) ? (await box(tray)).y : vp.height - 20; // the page's own bottom padding
         const space = (bar.y + bar.height + floor) / 2;
         const row = (heading.y + Math.max(...boxes.map((o) => o.y + o.height))) / 2;
-        expect(Math.abs(row - space), `${label}: offers centred (row ${row}, space ${space})`).toBeLessThanOrEqual(16);
+        expect(Math.abs(row - space), `${label}: offers centred (row ${row}, space ${space})`).toBeLessThanOrEqual(tol);
       };
       const closed = await all();
-      await centred('closed');
+      await centred('closed', 60); // nudged up just enough to clear the open tray (round 5)
       await toggle.click();
       await expect(tray).toBeVisible();
       const tb = await box(tray);
@@ -374,7 +374,8 @@ test.describe('desktop tray, centring, preview size, face contrast', () => {
       expect(tb.y + tb.height).toBeLessThanOrEqual(vp.height + 1);
       expect(tb.width).toBeGreaterThan(vp.width * 0.9);
       expect(await tray.evaluate((e) => getComputedStyle(e.querySelector('.drafted-row')!).flexWrap)).toBe('nowrap');
-      await centred('open');
+      const r0 = open[0], c0 = closed[0];
+      expect(Math.abs(r0.y - c0.y), 'offers do not move when the tray opens').toBeLessThanOrEqual(2);
       await toggle.click();
       await expect(tray).toBeHidden();
       expect(await all(), 'closing restores the closed layout').toEqual(closed);

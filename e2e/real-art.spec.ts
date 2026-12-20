@@ -2,10 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { draftTwenty } from './helpers/draft';
 
 // Screenshots with the real card art from the CDN (no stubbing). Off by default: needs the network.
-// Run with REAL_ART=1. Writes to verify-evidence/real-art-r4/.
+// Run with REAL_ART=1. Writes to verify-evidence/real-art-r5/.
 test.skip(!process.env.REAL_ART, 'set REAL_ART=1 to load real card art');
 
-const OUT = 'verify-evidence/real-art-r4';
+const OUT = 'verify-evidence/real-art-r5';
 const offers = (page: Page) => page.locator('.offer-grid button');
 const loaded = (page: Page) =>
   expect
@@ -36,6 +36,34 @@ test.describe('desktop', () => {
       await page.screenshot({ path: `${OUT}/${vp.width}x${vp.height}-rest.png` });
     });
   }
+
+  for (const vp of [{ width: 1440, height: 790 }, { width: 1280, height: 800 }, { width: 1280, height: 680 }, { width: 844, height: 390 }]) {
+    test(`tray closed and open ${vp.width}x${vp.height}`, async ({ page }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize(vp);
+      await start(page);
+      for (let n = 2; n <= 8; n++) {
+        await offers(page).first().click();
+        await expect(page.getByText(`Pack ${n} / 20`)).toBeVisible();
+      }
+      await loaded(page);
+      await page.mouse.move(2, 2);
+      await page.screenshot({ path: `${OUT}/${vp.width}x${vp.height}-closed.png` });
+      await page.getByRole('button', { name: /^Drafted/ }).click();
+      await page.mouse.move(2, 2);
+      await page.waitForTimeout(500);
+      await page.screenshot({ path: `${OUT}/${vp.width}x${vp.height}-open.png` });
+    });
+  }
+
+  test('Abandon dialog open at 1440x790 after the mouse touched card 5', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 790 });
+    await start(page);
+    await page.getByRole('button', { name: /^Drafted/ }).click();
+    await page.getByRole('button', { name: 'Abandon draft' }).click();
+    await hoverOffer(page, 4);
+    await page.screenshot({ path: `${OUT}/1440x790-dialog-card5.png` });
+  });
 
   test('draft hover on the middle and last offer at 1440x790', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 790 });
@@ -93,6 +121,20 @@ test.describe('desktop', () => {
     await page.waitForTimeout(4000);
     await page.screenshot({ path: `${OUT}/1440x790-deckbuild.png` });
   });
+});
+
+test('phone closed and open at 390x844', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page);
+  for (let n = 2; n <= 5; n++) {
+    await offers(page).first().click();
+    await expect(page.getByText(`Pack ${n} / 20`)).toBeVisible();
+  }
+  await loaded(page);
+  await page.screenshot({ path: `${OUT}/390x844-closed.png` });
+  await page.getByRole('button', { name: /^Drafted/ }).tap();
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `${OUT}/390x844-open.png` });
 });
 
 test('phone draft and deckbuild at 390x844', async ({ page }) => {

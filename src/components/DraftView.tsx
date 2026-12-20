@@ -53,6 +53,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
       if (grownId || hover) {
         setGrownId(null);
         setHover(null);
+        blockHoverUntilMouseMoves(); // a resting pointer must not enlarge the card again
         return;
       }
       if (!open) return;
@@ -77,7 +78,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
     const row = trayRowRef.current;
     if (!row) return;
     const wheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || row.scrollWidth <= row.clientWidth) return;
+      if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX) || row.scrollWidth <= row.clientWidth) return;
       const before = row.scrollLeft;
       row.scrollLeft += e.deltaY;
       if (row.scrollLeft !== before) e.preventDefault();
