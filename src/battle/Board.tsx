@@ -96,7 +96,7 @@ function deckHint(count: number, mine: boolean): string {
 
 function DeckPile({ count, mine }: { count: number; mine: boolean }) {
   return (
-    <div className="bt-pile" title={deckHint(count, mine)} aria-label={deckHint(count, mine)}>
+    <div className="bt-pile" title={deckHint(count, mine)} aria-label={`deck, ${count} ${count === 1 ? 'card' : 'cards'}`}>
       {count > 0 ? <CardBack width={PILE_W} /> : <EmptySlot width={PILE_W} />}
       <span className="bt-count">{count}</span>
     </div>

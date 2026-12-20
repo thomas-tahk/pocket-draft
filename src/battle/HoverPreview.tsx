@@ -36,7 +36,7 @@ export function useHover(view: GameView, suspended: boolean, readOnly = false): 
   const [hover, setHover] = useState<Hover | null>(null);
   const refresh = useCallback(() => {
     const p = pointer.current;
-    const hit = p && view.phase !== 'over' ? zoomTargetAt(readOnly ? cardBoxAt(p.x, p.y) : topAt(p.x, p.y), view) : null;
+    const hit = p && (readOnly || view.phase !== 'over') ? zoomTargetAt(readOnly ? cardBoxAt(p.x, p.y) : topAt(p.x, p.y), view) : null;
     const next = hit && { ...hit, rect: hit.anchor.getBoundingClientRect() };
     setHover((prev) => (prev && next && prev.anchor === next.anchor && prev.card.id === next.card.id && sameRect(prev.rect, next.rect) ? prev : next));
   }, [view, readOnly]);

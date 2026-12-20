@@ -113,11 +113,37 @@ test('no card or button shines at rest; an ex card sweeps on hover only', async 
   const sheen = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el, '::after').animationName);
   for (const sel of ['[data-testid="my-active"] .bt-card', '[data-testid="hand-card"] .bt-card', '[data-testid="stadium"] .bt-card', '.bt-endturn']) expect(await sheen(sel), sel).not.toBe('card-sheen');
   const ex = page.locator('[data-testid="hand-card"] .bt-card[data-ex]').first();
-  if (await ex.count()) {
-    expect(await sheen('[data-testid="hand-card"] .bt-card[data-ex]')).not.toBe('card-sheen');
-    await ex.hover({ position: { x: 10, y: 20 } });
-    expect(await sheen('[data-testid="hand-card"] .bt-card[data-ex]')).toBe('card-sheen');
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    expect(await sheen('[data-testid="hand-card"] .bt-card[data-ex]')).not.toBe('card-sheen');
-  }
+  // The ex-on-hover sweep itself is driven in battle-readable.spec.ts (a hand with an ex card); here: none at rest.
+  for (const name of await page.locator('[data-testid="hand-card"] .bt-card[data-ex]').evaluateAll((els) => els.map((e) => getComputedStyle(e, '::after').animationName))) expect(name).not.toBe('card-sheen');
+});
+
+// The Stadium and an attached Tool preview on hover, like every other face on the board.
+test.describe('hover previews for the Stadium and a Tool', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test('hovering the Stadium, and a Tool on a Pokémon, previews that card', async ({ page, request }) => {
+    const v = await toBoardWithEveryFace(request);
+    const tool = { id: 'A2-147', name: 'Giant Cape', image: 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket/A2/A2_147_EN_SM.webp', stage: '', isEx: false };
+    await page.route('**/api/state', async (route) => {
+      const body = await (await route.fetch()).json();
+      body.players[0].active.tool = tool; // the one thing not reachable in a real game here: a Tool in play
+      await route.fulfill({ json: body });
+    });
+    await page.goto('/?battle');
+    await expect(page.getByTestId('battle-board')).toBeVisible();
+    await expect(page.getByTestId('turn-banner')).toBeHidden({ timeout: 3000 });
+    const preview = page.getByTestId('hover-preview');
+
+    const st = (await page.getByTestId('stadium').locator('img').boundingBox())!;
+    await page.mouse.move(st.x + st.width / 2, st.y + st.height / 2);
+    await expect(preview.locator('img')).toHaveAttribute('alt', v.stadium!.name);
+    await page.mouse.move(2, 2);
+    await expect(preview).toBeHidden();
+
+    const t = page.getByTestId('my-active').locator('[title^="Tool"]').first();
+    await expect(t).toBeVisible();
+    const tb = (await t.boundingBox())!;
+    await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2);
+    await expect(preview.locator('img')).toHaveAttribute('alt', 'Giant Cape');
+  });
 });

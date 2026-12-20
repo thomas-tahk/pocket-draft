@@ -99,6 +99,22 @@ test('history: the notebook icon lists the last moves in order', async ({ page, 
   await expect(panel).toHaveCount(0);
 });
 
+// A move with no card (attach, end turn) draws no empty thumbnail box; one with a card still shows it.
+test('history: only moves with a card get a thumbnail', async ({ page, request }) => {
+  const view = await playAFewMoves(request);
+  await openHistory(page, view);
+  const entries = page.getByTestId('history-entry');
+  for (const kind of ['attach_energy', 'end_turn']) {
+    const row = entries.and(page.locator(`[data-kind="${kind}"]`)).first();
+    await expect(row, kind).toBeVisible();
+    await expect(row.locator('.hx-thumb'), `${kind} has no empty box`).toHaveCount(0);
+    await expect(row.locator('.hx-head')).toBeVisible();
+  }
+  const withCard = view.actions.filter((a) => a.card?.name).length;
+  expect(withCard).toBeGreaterThan(0);
+  await expect(page.locator('.hx-thumb')).toHaveCount(view.actions.filter((a) => a.card).length);
+});
+
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
 
@@ -117,7 +133,7 @@ test.describe('desktop', () => {
     await page.screenshot({ path: 'test-results/battle-history-1280x800.png' });
   });
 
-  // Closing the docked log is remembered for the battle: a reload does not open it again .
+  // Closing the docked log is remembered for the battle: a reload does not open it again.
   test('history: closed on a desktop, it stays closed after a reload', async ({ page, request }) => {
     const view = await playAFewMoves(request);
     const panel = await openHistory(page, view);
