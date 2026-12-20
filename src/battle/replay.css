@@ -22,8 +22,6 @@
 .rp-msg { padding: 24px; display: flex; gap: 12px; align-items: center; color: var(--on-page); }
 
 @media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {
-  /* the board always leaves the right-hand column free, whether or not the log is open */
-  .rp-root .bt-board, .rp-root .bt-board[data-log] { width: calc(100vw - var(--log-w)); }
   .rp-panel {
     left: auto; right: 16px; bottom: 16px; transform: none; width: calc(var(--log-w) - 32px);
     border-radius: var(--radius-lg); box-shadow: var(--shadow-lg);

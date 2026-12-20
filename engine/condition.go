@@ -88,5 +88,10 @@ func (p *InPlay) Conditions() []Status {
 	return out
 }
 
+// ParalysisEndsThisTurn reports that p is Paralyzed and its owner has already started a turn with it, so the
+// Checkup ending this turn cures it (C7). False when it was paralyzed during its owner's own turn: that cure
+// comes a turn later. Read-only; the view uses it for the marker's text.
+func (p *InPlay) ParalysisEndsThisTurn() bool { return p.Has(Paralyzed) && p.ownTurnParalyzed }
+
 // cantAct reports whether p's condition stops it attacking and retreating (C5).
 func (p *InPlay) cantAct() bool { return p.special == Asleep || p.special == Paralyzed }

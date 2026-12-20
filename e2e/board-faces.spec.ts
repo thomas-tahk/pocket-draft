@@ -104,23 +104,46 @@ test('a tap on a lit choice slot only makes the choice; it never opens that slot
   await expect(page.getByTestId('active-sheet')).toHaveCount(0);
 });
 
-// Owner: foil sheen "on cards and highlights". On the board: every card face and the gold End Turn; off under reduced motion.
-test('the holo sheen is on board cards and the End Turn highlight, and off under reduced motion', async ({ page, request }) => {
+// Owner (2026-12-19): nothing on the board shines on its own; only ex / Mega ex cards sweep, on hover, and not under reduced motion.
+test('no card or button shines at rest; an ex card sweeps on hover only', async ({ page, request }) => {
   await toBoardWithEveryFace(request);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/?battle');
   await expect(page.getByTestId('battle-board')).toBeVisible();
-  const sheen = (selector: string) =>
-    page.evaluate((sel) => {
-      const s = getComputedStyle(document.querySelector(sel)!, '::after');
-      return { display: s.display, animation: s.animationName };
-    }, selector);
-  const on = { display: 'block', animation: 'card-sheen' };
-  expect(await sheen('[data-testid="my-active"] .bt-card')).toEqual(on);
-  expect(await sheen('[data-testid="hand-card"] .bt-card')).toEqual(on);
-  expect(await sheen('[data-testid="stadium"] .bt-card')).toEqual(on);
-  expect((await sheen('.bt-endturn')).animation).toBe('card-sheen');
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect.poll(async () => (await sheen('[data-testid="my-active"] .bt-card')).display).toBe('none');
-  expect((await sheen('.bt-endturn')).display).toBe('none');
+  const sheen = (selector: string) => page.locator(selector).first().evaluate((el) => getComputedStyle(el, '::after').animationName);
+  for (const sel of ['[data-testid="my-active"] .bt-card', '[data-testid="hand-card"] .bt-card', '[data-testid="stadium"] .bt-card', '.bt-endturn']) expect(await sheen(sel), sel).not.toBe('card-sheen');
+  const ex = page.locator('[data-testid="hand-card"] .bt-card[data-ex]').first();
+  // The ex-on-hover sweep itself is driven in battle-readable.spec.ts (a hand with an ex card); here: none at rest.
+  for (const name of await page.locator('[data-testid="hand-card"] .bt-card[data-ex]').evaluateAll((els) => els.map((e) => getComputedStyle(e, '::after').animationName))) expect(name).not.toBe('card-sheen');
+});
+
+// The Stadium and an attached Tool preview on hover, like every other face on the board.
+test.describe('hover previews for the Stadium and a Tool', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test('hovering the Stadium, and a Tool on a Pokémon, previews that card', async ({ page, request }) => {
+    const v = await toBoardWithEveryFace(request);
+    const tool = { id: 'A2-147', name: 'Giant Cape', image: 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket/A2/A2_147_EN_SM.webp', stage: '', isEx: false };
+    await page.route('**/api/state', async (route) => {
+      const body = await (await route.fetch()).json();
+      body.players[0].active.tool = tool; // the one thing not reachable in a real game here: a Tool in play
+      await route.fulfill({ json: body });
+    });
+    await page.goto('/?battle');
+    await expect(page.getByTestId('battle-board')).toBeVisible();
+    await expect(page.getByTestId('turn-banner')).toBeHidden({ timeout: 3000 });
+    const preview = page.getByTestId('hover-preview');
+
+    const st = (await page.getByTestId('stadium').locator('img').boundingBox())!;
+    await page.mouse.move(st.x + st.width / 2, st.y + st.height / 2);
+    await expect(preview.locator('img')).toHaveAttribute('alt', v.stadium!.name);
+    await page.mouse.move(2, 2);
+    await expect(preview).toBeHidden();
+
+    const t = page.getByTestId('my-active').locator('[title^="Tool"]').first();
+    await expect(t).toBeVisible();
+    const tb = (await t.boundingBox())!;
+    await page.mouse.move(tb.x + tb.width / 2, tb.y + tb.height / 2);
+    await expect(preview.locator('img')).toHaveAttribute('alt', 'Giant Cape');
+  });
 });

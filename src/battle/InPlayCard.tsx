@@ -29,12 +29,27 @@ function AttachedEnergy({ energy, size }: { energy: Record<string, number>; size
   );
 }
 
+// What each condition does, from the engine: poison and burn in engine.go checkupPoisonBurn (569-584), sleep in
+// checkupSleep (587-598), paralysis in wearOffParalysis (602-609), confusion in confusionFails (331-337); a sleeping or
+// paralyzed Pokémon can't attack or retreat (legal.go 451, 489). Paralysis ends at the Checkup of its owner's turn once
+// that turn began with it Paralyzed, so mid-turn it is "this turn" only when paralyzedEndsThisTurn says so.
+const CONDITIONS = [
+  { key: 'poisoned', label: 'Poisoned', color: '#8a3cc4', text: 'Poisoned: takes 10 damage between turns' },
+  { key: 'burned', label: 'Burned', color: '#c23a12', text: 'Burned: takes 20 damage between turns, then a coin flip; heads cures it' },
+  { key: 'asleep', label: 'Asleep', color: '#2d5fb8', text: "Asleep: can't attack or retreat. A coin flip between turns; heads wakes it up" },
+  { key: 'paralyzed', label: 'Paralyzed', color: '#8a5a00', text: "Paralyzed: can't attack or retreat. It wears off at the end of its owner's next turn" },
+  { key: 'confused', label: 'Confused', color: '#b02a7a', text: 'Confused: flip a coin when it attacks; tails, the attack fails' },
+] as const;
+
+const conditionText = (c: (typeof CONDITIONS)[number], mon: InPlayView) =>
+  c.key === 'paralyzed' && mon.paralyzedEndsThisTurn ? "Paralyzed: can't attack or retreat. It wears off at the end of this turn" : c.text;
+
 function StatusIcons({ mon }: { mon: InPlayView }) {
-  if (!mon.poisoned && !mon.burned) return null;
+  const shown = CONDITIONS.filter((c) => mon[c.key]);
+  if (shown.length === 0) return null;
   return (
     <div className="bt-status">
-      {mon.poisoned && <span style={{ background: '#8a3cc4' }} title="Poisoned">PSN</span>}
-      {mon.burned && <span style={{ background: '#e2481f' }} title="Burned">BRN</span>}
+      {shown.map((c) => <span key={c.key} data-testid="status" data-status={c.key} style={{ background: c.color }} title={conditionText(c, mon)} aria-label={conditionText(c, mon)}>{c.label}</span>)}
     </div>
   );
 }
@@ -49,7 +64,7 @@ export function InPlayCard({ mon, width, fx, toolFx }: { mon: InPlayView | null;
       <HpBadge mon={mon} />
       <StatusIcons mon={mon} />
       <AttachedEnergy energy={mon.energy} size={width > 90 ? 18 : 14} />
-      {mon.tool && <div className="bt-tool" data-testid="tool" data-fx={toolFx} title={mon.tool.name}>{mon.tool.name}</div>}
+      {mon.tool && <div className="bt-tool" data-testid="tool" data-zoom={mon.tool.id} data-fx={toolFx} title={`Tool: ${mon.tool.name}`}>{mon.tool.name}</div>}
     </div>
   );
 }

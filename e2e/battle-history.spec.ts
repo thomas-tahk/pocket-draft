@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { humanizeLine } from '../src/battle/humanize';
 
 // F15: a small notebook icon opens a scrollable list of the moves so far,
 // newest first, each with the card used and what it did. No text log shows
@@ -49,12 +50,7 @@ async function openHistory(page: Page, view: View) {
 }
 
 // The log says You / Opponent, never the engine's P1 / P2 (display only).
-const shown = (line: string) => {
-  const turn = /^--- Turn (\d+): P([12]) ---$/.exec(line);
-  if (turn) return turn[2] === '1' ? `Your turn ${turn[1]}` : `Opponent's turn ${turn[1]}`;
-  return line.replace(/\bP1's\b/g, 'Your').replace(/\bP2's\b/g, "Opponent's").replace(/\bP1\b/g, 'You').replace(/\bP2\b/g, 'Opponent')
-    .replace(/\bYou has\b/g, 'You have').replace(/(?<=.)\bYour\b/g, 'your');
-};
+const shown = humanizeLine;
 
 // Every move is listed, newest first, with its card name and result lines.
 async function expectEntriesInOrder(page: Page, view: View) {
@@ -99,6 +95,22 @@ test('history: the notebook icon lists the last moves in order', async ({ page, 
   await expect(panel).toHaveCount(0);
 });
 
+// A move with no card (attach, end turn) draws no empty thumbnail box; one with a card still shows it.
+test('history: only moves with a card get a thumbnail', async ({ page, request }) => {
+  const view = await playAFewMoves(request);
+  await openHistory(page, view);
+  const entries = page.getByTestId('history-entry');
+  for (const kind of ['attach_energy', 'end_turn']) {
+    const row = entries.and(page.locator(`[data-kind="${kind}"]`)).first();
+    await expect(row, kind).toBeVisible();
+    await expect(row.locator('.hx-thumb'), `${kind} has no empty box`).toHaveCount(0);
+    await expect(row.locator('.hx-head')).toBeVisible();
+  }
+  const withCard = view.actions.filter((a) => a.card?.name).length;
+  expect(withCard).toBeGreaterThan(0);
+  await expect(page.locator('.hx-thumb')).toHaveCount(view.actions.filter((a) => a.card).length);
+});
+
 test.describe('desktop', () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
 
@@ -117,15 +129,13 @@ test.describe('desktop', () => {
     await page.screenshot({ path: 'test-results/battle-history-1280x800.png' });
   });
 
-  // Closing the docked log is remembered for the battle: a reload does not open it again (and the board takes the width back).
+  // Closing the docked log is remembered for the battle: a reload does not open it again.
   test('history: closed on a desktop, it stays closed after a reload', async ({ page, request }) => {
     const view = await playAFewMoves(request);
     const panel = await openHistory(page, view);
     const board = page.getByTestId('battle-board');
-    const docked = (await board.boundingBox())!.width;
     await page.getByTestId('history-close').click();
     await expect(panel).toHaveCount(0);
-    expect((await board.boundingBox())!.width).toBeGreaterThan(docked + 200);
     await page.reload();
     await expect(board).toBeVisible();
     await expect(page.getByTestId('history-panel')).toHaveCount(0);

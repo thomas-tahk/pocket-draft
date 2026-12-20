@@ -47,6 +47,9 @@ function addAnswer(choice: Choice, move: Move, pick: () => void, labels: string[
   }
 }
 
+// The heading grows upward from the centre line into a gap of fixed height, so a longer title gets a smaller type size.
+const fitOf = (title: string) => (title.length <= 24 ? 'normal' : title.length <= 34 ? 'small' : 'tiny');
+
 export function choiceFor(view: GameView, viewer: number, send: (m: Move) => void): Choice | null {
   const prompt = view.pending;
   if (!prompt || prompt.player !== viewer || prompt.kind === 'setup') return null;
@@ -65,7 +68,7 @@ export function ChoiceOverlay({ choice }: { choice: Choice }) {
     <>
       <div className="bt-dim" data-testid="choice-dim" />
       <div className="bt-prompt">
-        <div data-testid="choice-prompt">{choice.title}</div>
+        <div data-testid="choice-prompt" data-fit={fitOf(choice.title)}>{choice.title}</div>
         {choice.buttons.length > 0 && (
           <div className="bt-prompt-buttons">
             {choice.buttons.map((b) => (

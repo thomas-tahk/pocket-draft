@@ -34,7 +34,7 @@ export function GameMenu({ onConcede, onLeave }: { onConcede: () => void; onLeav
   const [open, setOpen] = useState(false);
   return (
     <div className="bt-menu">
-      <button className="bt-menu-button" aria-label="Menu" data-testid="menu" onClick={() => setOpen(!open)}>☰</button>
+      <button className="bt-menu-button" aria-label="Menu" title="Menu: concede or leave the battle" data-testid="menu" onClick={() => setOpen(!open)}>☰</button>
       {open && (
         <>
           <button className="bt-btn bt-menu-item" data-testid="menu-concede" onClick={() => { setOpen(false); onConcede(); }}>Concede</button>

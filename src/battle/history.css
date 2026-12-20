@@ -41,7 +41,6 @@
 .hx-list { flex: 1; overflow-y: auto; margin: 0; padding: 6px 14px; list-style: none; }
 .hx-entry { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 2px solid var(--rule); font-size: var(--fs-md); }
 .hx-thumb { width: 36px; aspect-ratio: 5 / 7; border-radius: 3px; flex: none; object-fit: cover; border: 1px solid var(--ink); box-sizing: border-box; }
-.hx-thumb-none { background: var(--panel-2); }
 .hx-head { font-weight: var(--fw-bold); }
 .hx-who { font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-button); font-size: var(--fs-sm); }
 .hx-p0 { color: var(--ink); }
