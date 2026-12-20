@@ -834,3 +834,102 @@ test.describe('round 5: the pressed guard', () => {
     await expect(page.getByTestId('hover-preview')).toBeVisible({ timeout: 10000 });
   });
 });
+
+// Every title the engine can send to askChoice (grep askChoice in engine/), plus the kind titles the board words itself.
+const CHOICE_TITLES = [
+  "Choose a Basic Pokémon for your opponent's Bench", // 49 characters, the longest fixed one
+  'Choose a Pokémon to switch with your deck',
+  'Choose a card to shuffle into your deck',
+  'Choose the Stage 2 to evolve into',
+  'Choose the Energy to move',
+  'Choose a Pokémon',
+  'Choose 1',
+  'Discard down to 10 cards',
+  'Top of your deck: Heatran, Torkoal, Entei ex',
+  'Choose your new Active',
+  'Choose energy to discard',
+];
+
+test.describe('round 6: every choice heading fits above the centre line', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  for (const size of FOUR) {
+    test(`at ${size.width}x${size.height}: ${CHOICE_TITLES.length} titles, with lit options and with answer buttons`, async ({ page, request }) => {
+      test.setTimeout(120_000);
+      await page.setViewportSize(size);
+      await toPromotion(request);
+      let mode = { title: '', buttons: false };
+      await page.route('**/api/state', async (route) => {
+        const body = await (await route.fetch()).json();
+        body.pending.title = mode.title;
+        if (mode.buttons) {
+          body.pending.labels = ['Heatran', 'Torkoal', 'Entei ex'];
+          body.players[0].legalMoves = [0, 1, 2].map((index) => ({ type: 'ChooseOption', index }));
+        }
+        await route.fulfill({ json: body });
+      });
+      for (const buttons of [false, true]) {
+        for (const title of CHOICE_TITLES) {
+          mode = { title, buttons };
+          await open(page);
+          const heading = await box(page, '[data-testid="choice-prompt"]');
+          const board = await box(page, '[data-testid="battle-board"]');
+          const u = board.width / 390;
+          const where = `"${title}" (${buttons ? 'buttons' : 'lit'})`;
+          expect(heading.y + heading.height, `${where} above the centre line`).toBeLessThanOrEqual(board.y + 417 * u);
+          for (const sel of ['[data-testid="my-points"] .bt-points', '.bt-endturn', '[data-testid="opp-active"] .bt-card']) {
+            expect(overlapsAny(heading, await box(page, sel)), `${where} over ${sel}`).toBe(false);
+          }
+          const lowest = await page.locator('[data-testid="opp-active"] .bt-energy').evaluateAll((els) => Math.max(0, ...els.map((e) => e.getBoundingClientRect().bottom)));
+          expect(heading.y - lowest, `${where} clear of the Energy icons`).toBeGreaterThanOrEqual(4);
+          const fontPx = await page.locator('[data-testid="choice-prompt"]').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+          expect(fontPx, `${where} stays readable`).toBeGreaterThanOrEqual(7.5 * u);
+          if (buttons) {
+            const mine = await box(page, '[data-testid="my-active"] .bt-card');
+            for (const b of await page.getByTestId('choice-button').all()) {
+              const r = (await b.boundingBox())!;
+              expect(overlapsAny(r, mine), `${where} button on your Active`).toBe(false);
+              expect(r.x, `${where} button inside the board`).toBeGreaterThanOrEqual(board.x);
+              expect(r.height, `${where} button is a tap target`).toBeGreaterThanOrEqual(44 * Math.min(1, u) - 0.5);
+            }
+          }
+          if (title === CHOICE_TITLES[0]) await page.screenshot({ path: `verify-evidence/readable/long-heading-${buttons ? 'buttons' : 'lit'}-${size.width}x${size.height}.png` });
+        }
+      }
+    });
+  }
+});
+
+test.describe('round 6: the preview keeps off the answer buttons', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  for (const size of [{ width: 390, height: 664 }, { width: 700, height: 900 }, { width: 1280, height: 800 }]) {
+    test(`at ${size.width}x${size.height} a hovered card's preview never covers a choice button`, async ({ page, request }) => {
+      await page.setViewportSize(size);
+      await toPromotion(request);
+      await page.route('**/api/state', async (route) => {
+        const body = await (await route.fetch()).json();
+        body.pending.labels = ['Heatran', 'Torkoal', 'Entei ex'];
+        body.players[0].legalMoves = [0, 1, 2].map((index) => ({ type: 'ChooseOption', index }));
+        await route.fulfill({ json: body });
+      });
+      await open(page);
+      const buttons = await rectsOf(page, '[data-testid="choice-button"]');
+      expect(buttons.length).toBe(3);
+      let shown = 0;
+      for (const sel of ['[data-testid="my-active"] .bt-card', '[data-testid="my-bench"] .bt-card:not(.bt-slot-empty)', '[data-testid="opp-active"] .bt-card']) {
+        const els = page.locator(sel);
+        for (let i = 0; i < (await els.count()); i++) {
+          const b = await els.nth(i).boundingBox({ timeout: 2000 }).catch(() => null);
+          if (!b) continue;
+          await page.mouse.move(2, 2);
+          await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+          await page.waitForTimeout(80);
+          if (!(await page.getByTestId('hover-preview').count())) continue;
+          const p = (await box(page, '[data-testid="hover-preview"]'));
+          shown++;
+          expect(overlapsAny(p, ...buttons), `${sel} #${i}: preview over an answer button`).toBe(false);
+        }
+      }
+      expect(shown).toBeGreaterThan(0);
+    });
+  }
+});

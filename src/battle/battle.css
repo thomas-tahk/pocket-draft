@@ -258,12 +258,20 @@
   text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) var(--ink);
   pointer-events: none;
 }
-/* The heading sits in the gap between the YOU pill and End Turn, above the centre line, so none of them cross it. */
-.bt-prompt [data-testid='choice-prompt'] { align-self: flex-start; margin: calc(var(--u) * 2) 0 0 calc(var(--u) * 134); width: calc(var(--u) * 128); text-align: center; font-size: calc(var(--u) * 11); line-height: 1; }
-.bt-prompt-buttons { display: flex; gap: calc(var(--u) * 8); }
+/* The heading sits in the gap between the YOU pill and End Turn with its bottom on the centre line's side (415u), so a long
+   one grows upward, never down onto your Active. Its type steps down with its length so it stays under the opponent
+   Active's Energy icons (393u). The answer buttons stand in a column left of your Active, clear of it. */
+.bt-prompt [data-testid='choice-prompt'] {
+  position: absolute; top: 0; left: calc(var(--u) * 131); width: calc(var(--u) * 134);
+  transform: translateY(calc(var(--u) * 24.5 - 100%));
+  text-align: center; font-size: calc(var(--u) * 11); line-height: 1;
+}
+.bt-prompt [data-testid='choice-prompt'][data-fit='small'] { font-size: calc(var(--u) * 9); letter-spacing: 0.02em; }
+.bt-prompt [data-testid='choice-prompt'][data-fit='tiny'] { font-size: calc(var(--u) * 8); letter-spacing: 0; }
+.bt-prompt-buttons { position: absolute; top: calc(var(--u) * 48); left: calc(var(--u) * 6); width: calc(var(--u) * 129); display: flex; flex-direction: column; gap: calc(var(--u) * 8); }
 .bt-prompt-button {
   all: unset; pointer-events: auto; cursor: pointer;
-  display: flex; align-items: center; gap: calc(var(--u) * 3); min-height: var(--tap-min); box-sizing: border-box; padding: 0 calc(var(--u) * 12);
+  display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 3); min-height: var(--tap-min); box-sizing: border-box; padding: 0 calc(var(--u) * 12);
   border-radius: calc(var(--u) * 10); background: var(--gold); color: var(--ink); border: calc(var(--u) * 2.5) solid var(--ink); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 12);
   text-transform: uppercase; letter-spacing: 0.04em;
 }

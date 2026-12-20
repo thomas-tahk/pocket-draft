@@ -98,9 +98,9 @@ const fitTop = (centre: number, height: number, vh: number) => Math.min(Math.max
 const overlap = (a: Rect, b: Rect) => Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
 const asRect = (b: Box): Rect => ({ left: b.left, top: b.top, right: b.left + b.width, bottom: b.top + heightOf(b.width) });
 
-// What the preview must never hide: the options a choice lights up, the choice's heading, End Turn and the replay controls.
+// What the preview must never hide: the options a choice lights up, the choice's heading and answer buttons, End Turn and the replay controls.
 function mustStayVisible(): Rect[] {
-  const found = document.querySelectorAll('.bt-lit[data-pickable="true"], [data-testid="choice-prompt"], .bt-endturn, .rp-panel');
+  const found = document.querySelectorAll('.bt-lit[data-pickable="true"], [data-testid="choice-prompt"], .bt-endturn, .rp-panel, .bt-prompt-button');
   return [...found].map((el) => el.getBoundingClientRect());
 }
 
