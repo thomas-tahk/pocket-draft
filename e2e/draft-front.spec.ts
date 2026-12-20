@@ -365,7 +365,7 @@ test.describe('desktop tray, centring, preview size, face contrast', () => {
         expect(Math.abs(row - space), `${label}: offers centred (row ${row}, space ${space})`).toBeLessThanOrEqual(tol);
       };
       const closed = await all();
-      await centred('closed', 60); // nudged up just enough to clear the open tray (round 5)
+      await centred('closed', 30); // nudged up just enough to clear the open tray (round 5)
       await toggle.click();
       await expect(tray).toBeVisible();
       const tb = await box(tray);

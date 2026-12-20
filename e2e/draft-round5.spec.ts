@@ -143,21 +143,50 @@ test.describe('desktop', () => {
     await expect(preview).toBeVisible();
   });
 
-  for (const vp of [{ width: 1440, height: 790 }, { width: 1280, height: 800 }, { width: 1024, height: 700 }, { width: 1920, height: 1080 }]) {
+  for (const vp of [{ width: 1440, height: 790 }, { width: 1280, height: 800 }, { width: 1024, height: 700 }, { width: 1920, height: 1080 }, { width: 1440, height: 780 }, { width: 1280, height: 750 }]) {
     test(`opening the tray leaves the heading and offers where they were, and reserves their height, at ${vp.width}x${vp.height}`, async ({ page }) => {
       await startDraft(page, vp);
       await page.mouse.move(2, 2);
       const where = async () => ({ heading: (await box(page.locator('.offer-heading'))).y, grid: await box(page.locator('.offer-grid')), cap: (await box(page.locator('.card-cap').last())) });
+      const blend = vp.height < 790 && vp.width >= 1280 || vp.height === 780; // just past the cutoff the nudge fades out over a few px of height, so the screen never jumps
       const closed = await where();
       await toggle(page).click();
       await expect(page.getByTestId('drafted-panel')).toBeVisible();
       const open = await where(); // before any scrolling
-      expect(Math.abs(open.heading - closed.heading), 'heading moved').toBeLessThanOrEqual(2);
-      expect(Math.abs(open.grid.y - closed.grid.y), 'offers moved').toBeLessThanOrEqual(2);
-      expect(Math.abs(open.grid.width - closed.grid.width), 'offers resized').toBeLessThanOrEqual(1);
+      expect(Math.abs(open.heading - closed.heading), 'heading moved').toBeLessThanOrEqual(blend ? 15 : 2);
+      expect(Math.abs(open.grid.y - closed.grid.y), 'offers moved').toBeLessThanOrEqual(blend ? 15 : 2);
+      expect(Math.abs(open.grid.width - closed.grid.width), 'offers resized').toBeLessThanOrEqual(blend ? 30 : 1);
       const tray = await box(page.getByTestId('drafted-panel'));
       expect(open.cap.y + open.cap.height, 'captions run under the tray').toBeLessThanOrEqual(tray.y);
       expect(closed.heading, 'closed screen top-heavy: heading too near the toolbar').toBeGreaterThan(140);
+    });
+  }
+
+  test('closed heading moves smoothly with window height, 10px steps from 700 to 820', async ({ page }) => {
+    await startDraft(page, { width: 1280, height: 700 });
+    await page.mouse.move(2, 2);
+    let prev = (await box(page.locator('.offer-heading'))).y;
+    for (let h = 710; h <= 820; h += 10) {
+      await page.setViewportSize({ width: 1280, height: h });
+      await page.waitForTimeout(60);
+      const y = (await box(page.locator('.offer-heading'))).y;
+      expect(Math.abs(y - prev), `heading jumped ${prev} to ${y} at height ${h}`).toBeLessThanOrEqual(10);
+      prev = y;
+    }
+  });
+
+  for (const vp of [{ width: 1366, height: 650 }, { width: 1280, height: 680 }, { width: 1280, height: 600 }]) {
+    test(`short window with the tray open: captions end above it, cards keep the 140px floor, at ${vp.width}x${vp.height}`, async ({ page }) => {
+      await startDraft(page, vp);
+      await page.mouse.move(2, 2);
+      await toggle(page).click();
+      await expect(page.getByTestId('drafted-panel')).toBeVisible();
+      const tray = await box(page.getByTestId('drafted-panel'));
+      for (const [i, cap] of (await page.locator('.card-cap').all()).entries()) {
+        const c = await box(cap);
+        expect(c.y + c.height, `caption ${i} runs under the tray`).toBeLessThanOrEqual(tray.y);
+      }
+      for (const [i, o] of (await offers(page).all()).entries()) expect((await box(o)).width, `offer ${i} under the floor`).toBeGreaterThanOrEqual(139);
     });
   }
 

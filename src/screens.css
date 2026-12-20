@@ -381,9 +381,9 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
     --fit-d: calc(var(--w-closed) - var(--w-raw-open));
     --p0: max(0px, calc(2 * (var(--tr) - var(--space-5)) - (100vh - 136px - var(--space-5) - 72px - 1.4 * var(--w-closed))));
   }
-  .screen-draft .offer-stage { padding-bottom: min(var(--p0), max(0px, calc(600px - var(--fit-d) * 5000))); }
+  .screen-draft .offer-stage { padding-bottom: min(var(--p0), max(0px, calc(var(--p0) - var(--fit-d) * 2))); }
   .screen-draft.tray-open { --offer-chrome: calc(244px + var(--tr)); }
-  .screen-draft.tray-open .screen-main { padding-bottom: calc(var(--space-5) + min(var(--tr) - var(--space-5), max(0px, calc(var(--fit-d) * 5000)))); }
+  .screen-draft.tray-open .screen-main { padding-bottom: calc(var(--space-5) + min(var(--tr) - var(--space-5), max(0px, calc(var(--fit-d) * 6)))); }
 }
 /* The phone layout, up to a tablet in portrait: three over two, Abandon below, the tray a dropdown. */
 @media (max-width: 811px) {
