@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import type { ActionView } from '../game/types';
 import { EnergyText } from './energy';
 import { LANDSCAPE } from './wideWindow';
+import { humanizeLine } from './humanize';
 import './history.css';
 
 // History (spec F15): a small Poké Ball notebook icon on the board opens a
@@ -18,14 +19,6 @@ export const KIND_LABEL: Record<string, string> = {
   end_turn: 'Ended turn', promote: 'New Active', concede: 'Conceded',
   play_trainer: 'Played', ability: 'Used ability', choose: 'Chose', discard_fossil: 'Discarded fossil', use_stadium: 'Used Stadium',
 };
-
-// The engine writes "P1" / "P2" and "--- Turn 7: P1 ---"; the log says You / Opponent. Display only: the actions are untouched.
-export function humanizeLine(line: string): string {
-  const turn = /^--- Turn (\d+): P([12]) ---$/.exec(line);
-  if (turn) return turn[2] === '1' ? `Your turn ${turn[1]}` : `Opponent's turn ${turn[1]}`;
-  return line.replace(/\bP1's\b/g, 'Your').replace(/\bP2's\b/g, "Opponent's").replace(/\bP1\b/g, 'You').replace(/\bP2\b/g, 'Opponent')
-    .replace(/\bYou has\b/g, 'You have').replace(/(.)\bYour\b/g, '$1your');
-}
 
 function Entry({ action }: { action: ActionView }) {
   const who = action.player === 0 ? 'You' : 'Opponent';

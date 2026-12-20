@@ -247,8 +247,12 @@ test.describe('hover keeps up with the board', () => {
         expect(p.x + p.width).toBeLessThanOrEqual(width + 1);
         expect(p.y).toBeGreaterThanOrEqual(0);
         expect(p.y + p.height).toBeLessThanOrEqual(845);
-        const covers = p.x < b.x + b.width && b.x < p.x + p.width && p.y < b.y + b.height && b.y < p.y + p.height;
-        expect(covers, `${sel} not covered`).toBe(false);
+        // Wide enough: the hovered card stays fully visible. A phone window has no room for both that and an open choice's
+        // options (which must stay visible, see the choice test), so there at least half of the card stays showing.
+        const ox = Math.max(0, Math.min(p.x + p.width, b.x + b.width) - Math.max(p.x, b.x));
+        const oy = Math.max(0, Math.min(p.y + p.height, b.y + b.height) - Math.max(p.y, b.y));
+        const visible = 1 - (ox * oy) / (b.width * b.height);
+        expect(visible, `${sel} still showing`).toBeGreaterThanOrEqual(width >= 700 ? 1 : 0.45);
         await page.screenshot({ path: `verify-evidence/readable/hover-active-${width}.png` });
         await page.mouse.move(2, 2);
       }
@@ -306,6 +310,7 @@ test.describe('condition markers', () => {
     await open(page);
     const chips = page.getByTestId('my-active').getByTestId('status');
     await expect(chips).toHaveCount(3);
+    await page.screenshot({ path: 'verify-evidence/readable/conditions-round3-390x844.png' });
     const card = (await page.locator('[data-testid="my-active"] .bt-card').first().boundingBox())!;
     const hp = (await page.getByTestId('my-active').locator('.bt-hp').first().boundingBox().catch(() => null));
     const boxes = await chips.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
@@ -370,3 +375,219 @@ for (const size of SIZES) {
     });
   });
 }
+
+// ---- round 3 ----
+
+const ACTIVE_BOT = ['A1-211', 'A1-202', 'B4-015', 'B4-112', 'A3-044', 'A2-112', 'A1-150', 'B4-036', 'P-A-001', 'A4b-373'].flatMap((id) => [id, id]);
+
+// Seed 7 as in active-card.spec.ts: Entei ex Active, Heatran on the Bench, Fire on the Active, so Retreat is legal.
+async function toRetreatTurn(api: APIRequestContext) {
+  const post7 = (url: string, data?: object) => post(api, url, data);
+  const botTurn = async () => { for (let i = 0; i < 40; i++) { const v = await post7('/api/bot'); if (v.phase !== 'main' || (v.pending ? v.pending.player : v.active) === 0) return; } };
+  await post7('/api/new', { seed: 7, bot: ACTIVE_BOT, preset: 'fire' });
+  await post7('/api/move', { type: 'SetupActive', player: 0, cardId: 'B2a-126' });
+  await post7('/api/move', { type: 'SetupBench', player: 0, cardId: 'A4b-076', slot: 0 });
+  await post7('/api/move', { type: 'SetupReady', player: 0 });
+  for (let i = 0; i < 6 && (await post7('/api/bot')).phase === 'setup'; i++);
+  await botTurn();
+  await post7('/api/move', { type: 'AttachEnergy', player: 0, target: 0 });
+  await post7('/api/move', { type: 'EndTurn', player: 0 });
+  await botTurn();
+  await post7('/api/move', { type: 'AttachEnergy', player: 0, target: 0 });
+}
+
+const centre = async (page: Page, sel: string) => { const b = (await page.locator(sel).first().boundingBox())!; return { x: b.x + b.width / 2, y: b.y + b.height / 2, b }; };
+const hitsAny = (p: { x: number; y: number; width: number; height: number }, others: { x: number; y: number; width: number; height: number }[]) =>
+  others.some((b) => p.x < b.x + b.width && b.x < p.x + p.width && p.y < b.y + b.height && b.y < p.y + p.height);
+
+test.describe('round 3: hover follows animation, hides under controls, keeps choices visible', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, reducedMotion: 'no-preference' });
+
+  test('with motion on, a still mouse on your Bench slot follows Retreat to the card that lands there', async ({ page, request }) => {
+    await toRetreatTurn(request);
+    await open(page);
+    await page.getByTestId('active-card').click();
+    await page.getByTestId('active-sheet').getByTestId('sheet-retreat').click();
+    const slot = page.getByTestId('my-bench').locator('[data-slot="left"]');
+    const b = (await slot.boundingBox())!;
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await expect(page.getByTestId('hover-preview').locator('img')).toHaveAttribute('alt', 'Heatran');
+    await page.mouse.click(b.x + b.width / 2, b.y + b.height / 2); // the swap; the mouse now stays still
+    // The cards slide into place after a swap; hold the slot's card away for a while so the look at the moment the
+    // board changes sees it mid-slide, as a slow phone or a long animation would.
+    await page.evaluate(() => { document.querySelector('[data-testid="my-bench"] [data-slot="left"]')!.animate([{ translate: '500px 0' }, { translate: '0 0' }], 900); });
+    await expect(page.getByTestId('my-bench').locator('[data-slot="left"] img')).toHaveAttribute('alt', 'Entei ex');
+    await expect(page.getByTestId('hover-preview').locator('img'), 'preview shows the card now under the mouse').toHaveAttribute('alt', 'Entei ex', { timeout: 5000 });
+    await page.waitForTimeout(1500);
+    await expect(page.getByTestId('hover-preview').locator('img')).toHaveAttribute('alt', 'Entei ex');
+  });
+
+  test('the preview stays out of the docked History, whichever card is pointed at', async ({ page, request }) => {
+    await page.setViewportSize({ width: 960, height: 640 }); // little room beside the board, so the log's column matters
+    await toPromotion(request);
+    await open(page);
+    const log = (await page.getByTestId('history-panel').boundingBox())!;
+    const preview = page.getByTestId('hover-preview');
+    const cards = page.locator('[data-testid="battle-board"] [data-zoom]');
+    const n = await cards.count();
+    expect(n).toBeGreaterThan(3);
+    for (let i = 0; i < n; i++) {
+      const b = await cards.nth(i).boundingBox();
+      if (!b) continue;
+      await page.mouse.move(2, 2);
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      if (!(await preview.isVisible().catch(() => false))) continue;
+      await expect(preview).toBeVisible();
+      expect(hitsAny((await preview.boundingBox())!, [log]), `card ${i}: preview over the History log`).toBe(false);
+    }
+  });
+
+  test('pressing a card hides the preview, and a drag keeps it hidden', async ({ page, request }) => {
+    await toPromotion(request);
+    await open(page);
+    const c = await centre(page, '[data-testid="opp-active"] .bt-card');
+    await page.mouse.move(c.x, c.y);
+    await expect(page.getByTestId('hover-preview')).toBeVisible();
+    await page.mouse.down();
+    await expect(page.getByTestId('hover-preview')).toBeHidden();
+    await page.mouse.move(c.x + 8, c.y + 8);
+    await page.mouse.move(c.x + 16, c.y + 16);
+    await expect(page.getByTestId('hover-preview')).toBeHidden();
+    await page.mouse.up();
+  });
+
+  test('ending the battle with the mouse resting on a card leaves no preview on the end screen', async ({ page, request }) => {
+    await atFirstTurn(request, 7, SQUIRTLE_BOT);
+    await open(page);
+    const c = await centre(page, '[data-testid="opp-active"] .bt-card');
+    await page.mouse.move(c.x, c.y);
+    await expect(page.getByTestId('hover-preview')).toBeVisible();
+    for (const id of ['menu', 'menu-concede', 'confirm-ok']) { // keyboard only: the mouse stays on the card
+      await page.getByTestId(id).focus();
+      await page.keyboard.press('Enter');
+    }
+    await expect(page.getByTestId('end-result')).toBeVisible();
+    await expect(page.getByTestId('hover-preview')).toHaveCount(0);
+  });
+});
+
+test.describe('round 3: a choice stays visible', () => {
+  for (const width of [390, 700]) {
+    test(`at ${width} wide with a mouse, the preview leaves every lit option showing and clickable`, async ({ page, request }) => {
+      await page.setViewportSize({ width, height: 844 });
+      const v = await toPromotion(request);
+      await open(page);
+      const options = v.players[0].legalMoves.filter((m) => m.type === 'ChooseNewActive').map((m) => m.benchIndex as number);
+      expect(options.length).toBeGreaterThan(1);
+      const first = await centre(page, `[data-testid="my-bench"] [data-pos="${options[0] + 1}"]`);
+      await page.mouse.move(first.x, first.y);
+      const preview = page.getByTestId('hover-preview');
+      await expect(preview).toBeVisible();
+      const lit = await page.locator('.bt-lit[data-pickable="true"]').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }));
+      expect(lit.length).toBe(options.length);
+      expect(hitsAny((await preview.boundingBox())!, lit), 'preview hides a lit option').toBe(false);
+      await page.screenshot({ path: `verify-evidence/readable/bench-choice-hover-${width}.png` });
+      const other = await centre(page, `[data-testid="my-bench"] [data-pos="${options[1] + 1}"]`);
+      await page.mouse.click(other.x, other.y);
+      await expect(page.getByTestId('choice-dim')).toHaveCount(0);
+      await expect(page.getByTestId('my-active').locator('[title]').first()).toHaveAttribute('title', v.players[0].bench[options[1]]!.card.name);
+    });
+  }
+});
+
+test.describe('round 3: hover text on the other side of the turn', () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+  const title = (page: Page, sel: string) => page.locator(sel).first().getAttribute('title');
+
+  test("on the opponent's turn your Energy Zone says it is left unattached, theirs says it can be attached", async ({ page, request }) => {
+    await toEnergyTurn(request);
+    await page.route('**/api/bot', () => new Promise(() => {})); // freeze the bot so its turn stays on screen
+    await open(page);
+    await page.locator('.bt-endturn').click();
+    if (await page.getByTestId('confirm-ok').isVisible().catch(() => false)) await page.getByTestId('confirm-ok').click();
+    await expect(page.locator('.bt-endturn')).toBeDisabled();
+    expect(await title(page, '.bt-endturn')).toBe('Wait for your turn');
+    expect(await title(page, '[data-testid="my-energy"] [data-testid="energy-current"]')).toMatch(/^Your Energy Zone: \w+ Energy, left unattached\. It is discarded at the start of your next turn\./);
+    expect(await title(page, '[data-testid="opp-energy"] [data-testid="energy-current"]')).toMatch(/^Opponent's Energy Zone: \w+ Energy to attach this turn\. If left, it is discarded at the start of their next turn\./);
+  });
+
+  test('your own empty deck says so; End Turn says the opponent is choosing', async ({ page, request }) => {
+    await toPromotion(request);
+    await page.route('**/api/bot', () => new Promise(() => {}));
+    await page.route('**/api/state', async (route) => {
+      const body = await (await route.fetch()).json();
+      body.players[0].deckCount = 0;
+      body.pending = { player: 1, kind: 'new_active' };
+      await route.fulfill({ json: body });
+    });
+    await open(page);
+    expect(await title(page, '[data-testid="my-deck"] .bt-pile')).toBe('Your deck: empty');
+    expect(await title(page, '.bt-endturn')).toBe('Waiting for the opponent to choose');
+  });
+
+  test('in setup the player going first is told Energy comes on their second turn; the other, their next', async ({ page, request }) => {
+    const start = (await post(request, '/api/new', { seed: 5, bot: BOT, preset: 'fire' })) as View & { firstPlayer: number };
+    await page.goto('/?battle');
+    await expect(page.getByTestId('battle-board')).toBeVisible();
+    const next = (zone: string) => page.locator(`[data-testid="${zone}"] [data-testid="energy-next"]`).first().getAttribute('title');
+    const [first, second] = start.firstPlayer === 0 ? ['my-energy', 'opp-energy'] : ['opp-energy', 'my-energy'];
+    expect(await next(first)).toMatch(/at the start of (your|their) second turn\./);
+    expect(await next(second)).toMatch(/at the start of (your|their) next turn\./);
+  });
+});
+
+test.describe('round 3: Paralyzed and the other markers', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+
+  test('Paralyzed says when it ends; all five use full words, below the name and clear of HP', async ({ page, request }) => {
+    await atFirstTurn(request, 7, SQUIRTLE_BOT);
+    await page.route('**/api/state', async (route) => {
+      const body = await (await route.fetch()).json();
+      Object.assign(body.players[0].active, { paralyzed: true, paralyzedEndsThisTurn: true, poisoned: true, burned: true });
+      Object.assign(body.players[1].active, { paralyzed: true, paralyzedEndsThisTurn: false });
+      await route.fulfill({ json: body });
+    });
+    await open(page);
+    const mine = page.getByTestId('my-active').getByTestId('status');
+    await expect(mine).toHaveText(['Poisoned', 'Burned', 'Paralyzed']);
+    await expect(page.getByTestId('my-active').locator('[data-status="paralyzed"]')).toHaveAttribute('title', "Paralyzed: can't attack or retreat. It wears off at the end of this turn");
+    await expect(page.getByTestId('opp-active').locator('[data-status="paralyzed"]')).toHaveAttribute('title', "Paralyzed: can't attack or retreat. It wears off at the end of its owner's next turn");
+    await expect(page.getByTestId('opp-active').locator('[data-status="paralyzed"]')).toHaveAttribute('aria-label', "Paralyzed: can't attack or retreat. It wears off at the end of its owner's next turn");
+    await page.screenshot({ path: 'verify-evidence/readable/conditions-round3-390x844.png' });
+    const card = (await page.locator('[data-testid="my-active"] .bt-card').first().boundingBox())!;
+    const hp = (await page.getByTestId('my-active').getByTestId('hp').boundingBox())!;
+    for (const b of await mine.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; }))) {
+      expect(b.y, 'below the name strip').toBeGreaterThanOrEqual(card.y + card.height * 0.1);
+      expect(b.x + b.width, 'inside the card').toBeLessThanOrEqual(card.x + card.width);
+      expect(hitsAny(b, [hp]), 'clear of HP').toBe(false);
+    }
+  });
+
+  for (const [width, height] of [[700, 900], [1280, 800], [1920, 1080]]) {
+    test(`three conditions at once at ${width} wide, for the screenshot`, async ({ page, request }) => {
+      await page.setViewportSize({ width, height });
+      await atFirstTurn(request, 7, SQUIRTLE_BOT);
+      await page.route('**/api/state', async (route) => {
+        const body = await (await route.fetch()).json();
+        Object.assign(body.players[0].active, { paralyzed: true, poisoned: true, burned: true });
+        Object.assign(body.players[1].active, { asleep: true, confused: true, poisoned: true });
+        await route.fulfill({ json: body });
+      });
+      await open(page);
+      await expect(page.getByTestId('my-active').getByTestId('status')).toHaveCount(3);
+      await page.screenshot({ path: `verify-evidence/readable/conditions-round3-${width}x${height}.png` });
+    });
+  }
+
+  test("the opponent's hand count sits on the cards it counts", async ({ page, request }) => {
+    await toPromotion(request);
+    await open(page);
+    const backs = await page.getByTestId('opp-hand').locator('.bt-back').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { left: r.left, right: r.right }; }));
+    const count = (await page.getByTestId('opp-hand').locator('.bt-count').boundingBox())!;
+    expect(backs.length).toBeGreaterThan(0);
+    const last = backs.reduce((a, b) => (b.right > a.right ? b : a));
+    const middle = count.x + count.width / 2;
+    expect(middle, 'count sits on the last card, not in the empty space beside the fan').toBeGreaterThanOrEqual(last.left);
+    expect(middle).toBeLessThanOrEqual(last.right);
+  });
+});

@@ -48,9 +48,11 @@ type inPlayView struct {
 	Burned      bool           `json:"burned"`
 	Asleep      bool           `json:"asleep"`
 	Paralyzed   bool           `json:"paralyzed"`
-	Confused    bool           `json:"confused"`
-	Tool        *cardView      `json:"tool,omitempty"`     // the attached Pokémon Tool
-	FaceDown    bool           `json:"faceDown,omitempty"` // an opponent's setup pick: everything else is blank
+	// ParalyzedEndsThisTurn: it wears off at the Checkup ending this turn, not a turn later.
+	ParalyzedEndsThisTurn bool      `json:"paralyzedEndsThisTurn"`
+	Confused              bool      `json:"confused"`
+	Tool                  *cardView `json:"tool,omitempty"`     // the attached Pokémon Tool
+	FaceDown              bool      `json:"faceDown,omitempty"` // an opponent's setup pick: everything else is blank
 }
 
 type playerView struct {
@@ -336,17 +338,18 @@ func toInPlayView(p *engine.InPlay) *inPlayView {
 		}
 	}
 	return &inPlayView{
-		Card:        toCardView(p.Card),
-		Damage:      p.Damage,
-		RemainingHP: p.Card.HP - p.Damage,
-		Energy:      energy,
-		TotalEnergy: total,
-		Poisoned:    p.Poisoned,
-		Burned:      p.Burned,
-		Asleep:      p.Has(engine.Asleep),
-		Paralyzed:   p.Has(engine.Paralyzed),
-		Confused:    p.Has(engine.Confused),
-		Tool:        optCardView(p.Tool),
+		Card:                  toCardView(p.Card),
+		Damage:                p.Damage,
+		RemainingHP:           p.Card.HP - p.Damage,
+		Energy:                energy,
+		TotalEnergy:           total,
+		Poisoned:              p.Poisoned,
+		Burned:                p.Burned,
+		Asleep:                p.Has(engine.Asleep),
+		Paralyzed:             p.Has(engine.Paralyzed),
+		ParalyzedEndsThisTurn: p.ParalysisEndsThisTurn(),
+		Confused:              p.Has(engine.Confused),
+		Tool:                  optCardView(p.Tool),
 	}
 }
 

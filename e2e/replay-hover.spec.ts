@@ -29,3 +29,37 @@ test('replay: hovering a card previews it, clicking opens nothing', async ({ pag
   await page.mouse.move(2, 2);
   await expect(page.getByTestId('hover-preview')).toBeHidden();
 });
+
+// A narrow replay lays its panel over the board: pointing at a control must not pop up the card hidden under it.
+for (const [width, height] of [[700, 900], [390, 844]]) {
+  test(`replay at ${width}: a mouse on Exit, Back, Play or the caption shows no card`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await draftRealDeck(page);
+    await page.getByRole('button', { name: 'Next battle' }).click();
+    await expect(page.getByTestId('battle-board')).toBeVisible();
+    await page.getByTestId('menu').click();
+    await page.getByTestId('menu-concede').click();
+    await page.getByTestId('confirm-ok').click();
+    await page.getByRole('button', { name: 'Back' }).click();
+    await page.getByRole('button', { name: 'Replay' }).first().click();
+    await expect(page.getByTestId('battle-board')).toBeVisible();
+    for (let i = 0; i < 80 && (await page.getByTestId('replay-forward').isEnabled()); i++) await page.getByTestId('replay-forward').click();
+    const targets = ['replay-exit', 'replay-back', 'replay-play', 'replay-forward', 'replay-step'];
+    for (const id of targets) {
+      const b = await page.getByTestId(id).boundingBox();
+      if (!b) continue;
+      await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+      await page.waitForTimeout(150);
+      await expect(page.getByTestId('hover-preview'), `mouse on ${id}`).toHaveCount(0);
+    }
+    const log = await page.getByTestId('replay-narration').boundingBox();
+    if (log) {
+      await page.mouse.move(log.x + log.width / 2, log.y + log.height / 2);
+      await page.waitForTimeout(150);
+      await expect(page.getByTestId('hover-preview'), 'mouse on the caption').toHaveCount(0);
+    }
+    await page.screenshot({ path: `verify-evidence/readable/replay-exit-hover-${width}.png` });
+  });
+}

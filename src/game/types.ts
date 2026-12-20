@@ -30,6 +30,7 @@ export type InPlayView = {
   burned: boolean;
   asleep: boolean;
   paralyzed: boolean;
+  paralyzedEndsThisTurn: boolean; // it wears off at the Checkup ending this turn, not a turn later
   confused: boolean;
   tool?: CardView; // the attached Pokémon Tool
   faceDown?: boolean; // an opponent's setup pick: the card is hidden until both are Ready

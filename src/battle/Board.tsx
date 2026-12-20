@@ -121,7 +121,7 @@ function pulse(usable = false) {
 // leaves an empty grey circle (owner's L1 answer).
 // What the Energy Zone shows, from the engine (engine.go rollEnergyZone): one Energy per turn for its owner; one left
 // unattached is discarded when that player's next turn starts.
-type ZoneWho = { mine: boolean; ownTurn: boolean };
+type ZoneWho = { mine: boolean; ownTurn: boolean; firstInSetup: boolean }; // firstInSetup: moves first and gets no Energy on turn 1
 function zoneHint(p: PlayerView, who: ZoneWho): string {
   const owner = who.mine ? 'Your' : "Opponent's";
   const next = who.mine ? 'your next turn' : 'their next turn';
@@ -135,7 +135,7 @@ function zoneHint(p: PlayerView, who: ZoneWho): string {
 }
 
 function nextHint(p: PlayerView, who: ZoneWho): string {
-  const next = who.mine ? 'your next turn' : 'their next turn';
+  const next = who.firstInSetup ? (who.mine ? 'your second turn' : 'their second turn') : who.mine ? 'your next turn' : 'their next turn';
   return p.energyNext ? `Next Energy: ${p.energyNext}, it arrives at the start of ${next}.` : 'No Energy is queued for the next turn yet.';
 }
 
@@ -158,6 +158,12 @@ function Points({ name, points }: { name: string; points: number }) {
 }
 
 // A row of overlapping cards inside a fixed width, fanned slightly.
+// Where the right edge of a fan's last card sits, so a count can stay on the cards it counts.
+function fanEnd(count: number, width: number, cardW: number): number {
+  const step = count > 1 ? Math.min(cardW + 4, (width - cardW) / (count - 1)) : 0;
+  return (width - (cardW + step * (count - 1))) / 2 + step * (count - 1) + cardW;
+}
+
 function Fan({ count, width, cardW, render }: { count: number; width: number; cardW: number; render: (i: number) => ReactNode }) {
   const step = count > 1 ? Math.min(cardW + 4, (width - cardW) / (count - 1)) : 0;
   const start = (width - (cardW + step * (count - 1))) / 2;
@@ -175,15 +181,15 @@ function Fan({ count, width, cardW, render }: { count: number; width: number; ca
   );
 }
 
-function OpponentSide({ p, keys, choice, ownTurn }: { p: PlayerView; keys: SideKeys; choice: Choice | null; ownTurn: boolean }) {
+function OpponentSide({ p, keys, choice, ownTurn, firstInSetup }: { p: PlayerView; keys: SideKeys; choice: Choice | null; ownTurn: boolean; firstInSetup: boolean }) {
   return (
     <>
       <Zone id="opp-points"><Points name="Opponent" points={p.points} /></Zone>
       <Zone id="opp-hand" extra={{ 'data-count': p.handCount }}>
         <Fan count={p.handCount} width={150} cardW={50} render={(i) => <div data-fx={keys.hand[i]} style={{ position: 'relative' }}><CardBack width={50} /></div>} />
-        <span className="bt-count" style={{ left: 'auto', right: 0, bottom: 0, transform: 'none' }}>{p.handCount}</span>
+        <span className="bt-count" style={{ left: `calc(var(--u) * ${fanEnd(p.handCount, 150, 50) - 12})`, right: 'auto', bottom: 0, transform: 'none' }}>{p.handCount}</span>
       </Zone>
-      <Zone id="opp-energy"><EnergyZone player={p} scale={0.8} who={{ mine: false, ownTurn }} /></Zone>
+      <Zone id="opp-energy"><EnergyZone player={p} scale={0.8} who={{ mine: false, ownTurn, firstInSetup }} /></Zone>
       <Zone id="opp-bench"><Bench bench={p.bench} keys={keys} mirrored choice={choice} /></Zone>
       <Zone id="opp-discard"><DiscardPile count={p.discardCount} /></Zone>
       <Zone id="opp-deck"><DeckPile count={p.deckCount} mine={false} /></Zone>
@@ -192,7 +198,7 @@ function OpponentSide({ p, keys, choice, ownTurn }: { p: PlayerView; keys: SideK
   );
 }
 
-function YourSide({ p, keys, choice, ownTurn, onTapActive, onTapBench }: { p: PlayerView; keys: SideKeys; choice: Choice | null; ownTurn: boolean; onTapActive: () => void; onTapBench: (slot: number) => void }) {
+function YourSide({ p, keys, choice, ownTurn, firstInSetup, onTapActive, onTapBench }: { p: PlayerView; keys: SideKeys; choice: Choice | null; ownTurn: boolean; firstInSetup: boolean; onTapActive: () => void; onTapBench: (slot: number) => void }) {
   const usable = usableCards(p.legalMoves);
   return (
     <>
@@ -209,7 +215,7 @@ function YourSide({ p, keys, choice, ownTurn, onTapActive, onTapBench }: { p: Pl
           )} />
         </HandSpot>
       </Zone>
-      <Zone id="my-energy" extra={{ 'data-pick': 'energy' }}><EnergyZone player={p} scale={1} who={{ mine: true, ownTurn }} /></Zone>
+      <Zone id="my-energy" extra={{ 'data-pick': 'energy' }}><EnergyZone player={p} scale={1} who={{ mine: true, ownTurn, firstInSetup }} /></Zone>
       <Zone id="my-points"><Points name="You" points={p.points} /></Zone>
     </>
   );
@@ -253,14 +259,14 @@ export function Board({ view, instant = false, onEndTurn, onReady = () => {}, ch
       <PlayContext.Provider value={holding}>
       <div className="bt-grid">
       <TurnBar view={view} />
-      <OpponentSide p={opp} keys={keys[1]} choice={shownChoice} ownTurn={view.phase === 'main' && view.active === 1} />
+      <OpponentSide p={opp} keys={keys[1]} choice={shownChoice} ownTurn={view.phase === 'main' && view.active === 1} firstInSetup={view.phase === 'setup' && view.firstPlayer === 1} />
       <Zone id="stadium"><StadiumSpot card={view.stadium ?? null} fx={stadiumKey(view)} /></Zone>
       <Zone id="end-turn">
         {view.phase === 'setup'
           ? <ReadyButton view={view} onReady={onReady} />
           : <button className={onlyEndTurn ? 'bt-endturn bt-usable' : 'bt-endturn'} title={endTurnHint(view, yourTurn)} disabled={!yourTurn} onClick={onEndTurn}>End Turn</button>}
       </Zone>
-      <YourSide p={you} keys={keys[0]} choice={shownChoice} ownTurn={view.phase === 'main' && view.active === 0} onTapActive={onTapActive} onTapBench={onTapBench} />
+      <YourSide p={you} keys={keys[0]} choice={shownChoice} ownTurn={view.phase === 'main' && view.active === 0} firstInSetup={view.phase === 'setup' && view.firstPlayer === 0} onTapActive={onTapActive} onTapBench={onTapBench} />
       </div>
       </PlayContext.Provider>
       <History actions={view.actions} open={logShown} onToggle={setLogOpen} replay={readOnly} />

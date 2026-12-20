@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { humanizeLine } from '../src/battle/humanize';
 
 // F15: a small notebook icon opens a scrollable list of the moves so far,
 // newest first, each with the card used and what it did. No text log shows
@@ -49,12 +50,7 @@ async function openHistory(page: Page, view: View) {
 }
 
 // The log says You / Opponent, never the engine's P1 / P2 (display only).
-const shown = (line: string) => {
-  const turn = /^--- Turn (\d+): P([12]) ---$/.exec(line);
-  if (turn) return turn[2] === '1' ? `Your turn ${turn[1]}` : `Opponent's turn ${turn[1]}`;
-  return line.replace(/\bP1's\b/g, 'Your').replace(/\bP2's\b/g, "Opponent's").replace(/\bP1\b/g, 'You').replace(/\bP2\b/g, 'Opponent')
-    .replace(/\bYou has\b/g, 'You have').replace(/(?<=.)\bYour\b/g, 'your');
-};
+const shown = humanizeLine;
 
 // Every move is listed, newest first, with its card name and result lines.
 async function expectEntriesInOrder(page: Page, view: View) {
