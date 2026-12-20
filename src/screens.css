@@ -96,14 +96,14 @@
   background: var(--scrim);
 }
 
-.card-zoom img {
+.card-zoom :is(img, .card-face-text) {
   width: min(300px, 80vw);
   border-radius: var(--card-radius);
   box-shadow: var(--shadow-lg);
 }
 
-/* Mouse-hover preview. On the draft it is docked over the side panel, so it never covers the
-   offers (#120); elsewhere it follows the cursor. A phone has no hover; long-press zooms. */
+/* Mouse-hover preview: placed right beside the hovered tile (CardPreview), or by the cursor when
+   there is no room. A phone has no hover; long-press zooms. */
 .card-preview {
   position: fixed;
   width: 260px;
@@ -115,7 +115,20 @@
   background: var(--cream);
 }
 .card-preview img { width: 100%; display: block; }
-.card-preview-dock { right: var(--space-4); top: 56px; }
+.card-preview { aspect-ratio: 5 / 7; }
+.card-preview > img, .card-preview > .card-face-text { width: 100%; height: 100%; display: block; }
+
+/* The text face a card shows when both of its image files fail: its name, readable, same shape. */
+.card-face-text {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
+  box-sizing: border-box; padding: var(--space-2); text-align: center; overflow-wrap: anywhere;
+  aspect-ratio: 5 / 7; background: var(--cream); color: var(--ink); border: var(--card-border); border-radius: var(--card-radius);
+}
+.card-face-name { font-weight: var(--fw-heavy); font-size: var(--fs-md); }
+.card-face-sub { font-size: var(--fs-xs); }
+
+/* .card-img (below) sets the felt background for loading images; a text face keeps its cream card stock. */
+.card-img.card-face-text { background: var(--cream); color: var(--ink); }
 
 /* Card frames: a cream-bordered face. */
 .card-img {
@@ -310,3 +323,76 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .empty-slots i { aspect-ratio: 5 / 7; border: 2px dashed var(--on-page-line); border-radius: 6px; opacity: 0.6; }
 .screen-toolbar .abandon-link { margin-left: auto; }
 @media (max-width: 700px) { .empty-slots { display: none; } }
+
+/* ---------- draft: the offers are the screen ---------- */
+/* --offer-chrome is everything on the page that is not the card image: the header, the toolbar, the heading,
+   the caption and the page padding (measured 224px, 244px leaves room for a three-line caption). */
+.screen-draft { max-width: none; --tray-h: 160px; --offer-chrome: 244px; }
+.screen-draft .screen-main { max-width: 2000px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
+/* The offers sit centred in the free space. The Drafted tray takes room only while it is open. */
+.offer-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.offer-heading { margin: 0 0 var(--space-3); font-size: var(--fs-lg); text-align: center; }
+.draft-foot { display: flex; justify-content: flex-end; padding: var(--space-2) 0 var(--space-4); }
+/* As wide as the window allows, never under 140px (the page scrolls instead), never wider than 5 across fit. */
+.screen-draft .offer-grid {
+  --avail-h: calc(100vh - var(--offer-chrome));
+  --offer-w: min(380px, max(140px, calc(var(--avail-h) * 5 / 7)), calc((100vw - 48px - 4 * var(--space-4)) / 5));
+  grid-template-columns: repeat(5, minmax(0, var(--offer-w)));
+  gap: var(--space-4);
+}
+.card-img-hot { position: absolute; top: 0; left: 0; background: transparent; }
+@media (prefers-reduced-motion: reduce) { .tile-lg { transition: none !important; } }
+.drafted-toggle { min-height: var(--tap-min); padding: 0 var(--space-3); }
+/* Abandon sits in the header on a desktop: a quiet link, its confirm drops below the bar. */
+.screen-header-actions .abandon-link { font-size: var(--fs-xs); opacity: 0.85; }
+.screen-header .run-confirm { position: absolute; top: calc(100% + var(--space-2)); right: var(--bleed); z-index: 30; max-width: 360px; box-sizing: border-box; }
+/* The header (and its dialog) rises above an enlarged card (z-index 40) while the dialog is open. */
+.screen-header:has(.run-confirm) { z-index: 50; }
+/* Desktop: a tray along the bottom edge, one scrolling row of small cards. */
+.drafted-panel {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--tray-h);
+  box-sizing: border-box;
+  padding: var(--space-3) var(--bleed, var(--space-5));
+  z-index: 25;
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  align-items: center;
+}
+.drafted-panel[hidden] { display: none; }
+.drafted-row { display: flex; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; width: 100%; padding: var(--space-2) var(--space-1); }
+.drafted-row > * { flex: none !important; }
+.drafted-row .tile-sm { --tile-w: 84px; }
+.drafted-empty { margin: 0 auto; }
+/* An open tray must not move the offers. Where they fit above it, the closed screen already sits where the open one
+   will: the block (heading, cards, caption) is nudged up only as far as it must be to clear the tray, by the stage's
+   bottom padding (--p0), and the page's bottom padding stays. Where they cannot fit (--fit-d > 0: opening the tray
+   would make the cards smaller) nothing is nudged, and the open tray takes its room as padding and shrinks the cards.
+   Measured: stage top 136px, page padding 24px, heading + caption 72px. */
+@media (min-width: 812px) {
+  .screen-draft {
+    --tr: calc(var(--tray-h) + var(--space-3));
+    --vw-w: calc((100vw - 48px - 4 * var(--space-4)) / 5);
+    --w-closed: min(380px, max(140px, calc((100vh - 244px) * 5 / 7)), var(--vw-w));
+    --w-raw-open: min(380px, calc((100vh - 244px - var(--tr)) * 5 / 7), var(--vw-w));
+    --fit-d: calc(var(--w-closed) - var(--w-raw-open));
+    --p0: max(0px, calc(2 * (var(--tr) - var(--space-5)) - (100vh - 136px - var(--space-5) - 72px - 1.4 * var(--w-closed))));
+  }
+  .screen-draft .offer-stage { padding-bottom: min(var(--p0), max(0px, calc(var(--p0) - var(--fit-d) * 2))); }
+  .screen-draft.tray-open { --offer-chrome: calc(244px + var(--tr)); }
+  .screen-draft.tray-open .screen-main { padding-bottom: calc(var(--space-5) + min(var(--tr) - var(--space-5), max(0px, calc(var(--fit-d) * 6)))); }
+}
+/* The phone layout, up to a tablet in portrait: three over two, Abandon below, the tray a dropdown. */
+@media (max-width: 811px) {
+  .screen-draft .offer-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .screen-draft .offer-grid .tile-lg { --tile-w: max(96px, min(calc((100% - 8px) / 3), calc((100vh - 300px) * 5 / 14))); flex: none; }
+  .screen-draft .screen-main { min-height: 100vh; }
+  .offer-heading { text-align: left; }
+  .drafted-panel { position: absolute; top: 100%; bottom: auto; height: auto; left: var(--bleed); right: var(--bleed); max-height: 60vh; overflow-y: auto; display: block; }
+  .drafted-row { flex-wrap: wrap; overflow-x: visible; }
+  .drafted-row .tile-sm { --tile-w: 72px; }
+  .screen-draft .screen-toolbar { margin-bottom: var(--space-2); }
+}

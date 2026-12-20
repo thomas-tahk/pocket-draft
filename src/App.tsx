@@ -314,7 +314,7 @@ export function App() {
         packIndex={pickIds.length}
         offer={offer}
         picks={picks}
-        onPick={(card) => pick(card.id, pool.draftableCards)}
+        onPick={(card) => pick(card.id, pool.draftableCards, pickIds.length)}
         onCancel={reset}
       />
     ));

@@ -274,44 +274,42 @@ test.describe('screen change motion', () => {
 test.describe('hover on draft offers', () => {
   test.use({ viewport: { width: 1440, height: 900 }, isMobile: false, hasTouch: false });
 
-  test('the preview never covers the other offers', async ({ page }) => {
+  test('the hovered offer grows in place and stays on screen', async ({ page }) => {
     await stubImages(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Start draft' }).click();
     await expect(offers(page)).toHaveCount(5);
     await settled(page);
-    const boxes = await Promise.all((await offers(page).all()).map((o) => o.boundingBox()));
-    const label = (await page.getByText(/^Drafted \(\d+\)$/).boundingBox())!;
-    const preview = page.getByTestId('card-preview');
     for (let i = 0; i < 5; i++) {
+      const rest = (await offers(page).nth(i).boundingBox())!;
       await offers(page).nth(i).hover();
-      await expect(preview).toHaveCount(1);
+      await expect(offers(page).nth(i)).toHaveAttribute('data-grown', 'true');
       await settled(page);
-      const p = (await preview.boundingBox())!;
-      expect(p.y, 'preview starts below the Drafted label').toBeGreaterThanOrEqual(label.y + label.height);
-      boxes.forEach((b, j) => {
-        const overlap = p.x < b!.x + b!.width && p.x + p.width > b!.x && p.y < b!.y + b!.height && p.y + p.height > b!.y;
-        expect(overlap, `hovering offer ${i} covers offer ${j}`).toBe(false);
-      });
+      const g = (await offers(page).nth(i).boundingBox())!;
+      expect(g.width).toBeGreaterThan(rest.width * 1.3);
+      expect(g.x).toBeGreaterThanOrEqual(0);
+      expect(g.y).toBeGreaterThanOrEqual(0);
+      expect(g.x + g.width).toBeLessThanOrEqual(1440);
+      expect(g.y + g.height).toBeLessThanOrEqual(900);
       if (i === 4) await page.screenshot({ path: `${OUT}/draft-hover-1440.png` });
     }
     await page.mouse.move(5, 5);
-    await expect(preview).toHaveCount(0);
+    await expect(page.locator('.offer-grid [data-grown]')).toHaveCount(0);
   });
 });
 
 test.describe('hover at a narrow window', () => {
   test.use({ viewport: { width: 600, height: 900 }, isMobile: false, hasTouch: false });
 
-  test('a mouse still gets the cursor-follow preview, with no side panel to dock to', async ({ page }) => {
+  test('a mouse still grows the offer, inside a narrow window', async ({ page }) => {
     await stubImages(page);
     await page.goto('/');
     await page.getByRole('button', { name: 'Start draft' }).click();
     await expect(offers(page)).toHaveCount(5);
     await offers(page).first().hover();
-    const preview = page.getByTestId('card-preview');
-    await expect(preview).toHaveCount(1);
-    await expect(preview).toBeVisible();
-    await expect(preview).not.toHaveClass(/card-preview-dock/);
+    await expect(offers(page).first()).toHaveAttribute('data-grown', 'true');
+    const g = (await offers(page).first().boundingBox())!;
+    expect(g.x).toBeGreaterThanOrEqual(0);
+    expect(g.x + g.width).toBeLessThanOrEqual(600);
   });
 });

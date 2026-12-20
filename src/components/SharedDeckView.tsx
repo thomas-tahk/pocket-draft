@@ -4,6 +4,7 @@ import type { Card, EnergyType } from '../types/card';
 import type { CardPool } from '../data';
 import type { Decklist } from '../share/deckCode';
 import { tallyTypes } from '../draft/weights';
+import { useStickyHeaderPadding } from './useStickyHeaderPadding';
 import { CardTile } from './CardTile';
 import { CardPreview, type HoverState } from './CardPreview';
 
@@ -17,6 +18,7 @@ type Props = {
 // This is display only — it never writes into the local draft. See ADR 0003.
 export function SharedDeckView({ pool, deck, onExit }: Props) {
   const [hover, setHover] = useState<HoverState>(null);
+  useStickyHeaderPadding();
 
   const idToCard = useMemo(() => {
     const m = new Map<string, Card>();

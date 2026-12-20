@@ -40,7 +40,8 @@ type State = {
 
 type Actions = {
   start: (pool: Card[]) => void;
-  pick: (cardId: string, pool: Card[]) => void;
+  // `atPick` is the pack number the click was made on: a click from an earlier pack is ignored.
+  pick: (cardId: string, pool: Card[], atPick?: number) => void;
   purchase: (cardId: string) => void;
   unpurchase: (cardId: string) => void;
   finalizeShop: () => void;
@@ -113,8 +114,10 @@ export const useDraftStore = create<State & Actions>()(
         set({ ...activeStateInitial, history, offerIds: firstOffer.map((c) => c.id) });
       },
 
-      pick: (cardId, pool) => {
+      pick: (cardId, pool, atPick) => {
         const { pickIds, offerIds, packOffers } = get();
+        // The next pack can offer the very same card: a click made on the old pack must not pick it again.
+        if (atPick !== undefined && atPick !== pickIds.length) return;
         // Only a card of the current pack can be picked: a second click in the same tick, or one that
         // lands on the next pack, names a card that is no longer on offer.
         if (!offerIds.includes(cardId)) return;

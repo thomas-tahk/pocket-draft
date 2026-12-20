@@ -1,9 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { announce } from '../announce';
 import { EmptySlots } from './EmptySlots';
 import { AbandonDraft } from './AbandonDraft';
-import { EnergyIcon, TypeTally } from '../battle/energy';
-import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_TYPES } from '../game/energy';
+import { EnergyIcon } from '../battle/energy';
+import { TypesSoFar } from './TypesSoFar';
+import { useStickyHeaderPadding } from './useStickyHeaderPadding';
+import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_FALLBACK, ZONE_TYPES } from '../game/energy';
 import type { Card, EnergyType } from '../types/card';
 import { DECK_SIZE } from '../stores/draftStore';
 import {
@@ -93,13 +95,8 @@ export function DeckbuildView({
     return out;
   }, [deck, idToCard]);
 
-  const tally = useMemo(() => {
-    const flat: Card[] = [];
-    for (const { card, count } of deckCards) {
-      for (let i = 0; i < count; i++) flat.push(card);
-    }
-    return tallyTypes(flat);
-  }, [deckCards]);
+  // The types you drafted, not of the deck so far (it starts empty).
+  const tally = useMemo(() => tallyTypes(picks), [picks]);
   const sortedTally = (Object.entries(tally) as [EnergyType, number][]).sort(
     (a, b) => b[1] - a[1],
   );
@@ -112,6 +109,9 @@ export function DeckbuildView({
     return defaultZoneTypes(flat);
   }, [deckCards]);
   const zone = energy.length > 0 ? energy : defaultEnergy;
+  // No typed energy yet: an empty deck says so; a deck with only Colorless costs gets Colorless, as the engine does.
+  useStickyHeaderPadding();
+  const zoneText = zone.length > 0 ? zone.join(', ') : deckCards.length === 0 ? 'None yet' : ZONE_FALLBACK;
   const toggleZone = (t: string) => {
     if (zone.includes(t)) {
       if (zone.length > 1) onEnergy(zone.filter((z) => z !== t));
@@ -119,6 +119,16 @@ export function DeckbuildView({
       onEnergy([...zone, t]);
       if (zone.length + 1 === MAX_ZONE_TYPES) announce('Up to 3: deselect one to change.');
     }
+  };
+
+  // The header's energy summary leads to the picker: scroll to it and put the keyboard on a chip.
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const showPicker = () => {
+    const picker = pickerRef.current;
+    if (!picker) return;
+    picker.scrollIntoView({ block: 'center', behavior: 'auto' });
+    const chip = picker.querySelector<HTMLElement>('button[aria-pressed="true"]') ?? picker.querySelector<HTMLElement>('button:not(:disabled)');
+    chip?.focus({ preventScroll: true });
   };
 
   const shopCountById = useMemo(() => {
@@ -208,6 +218,26 @@ export function DeckbuildView({
               <span className="screen-header-note">{finalizeBlocker}</span>
             </div>
             <button
+              type="button"
+              className="energy-summary"
+              data-testid="energy-summary"
+              aria-label={`Energy Zone: ${zoneText}. ${zone.length === 0 ? 'Choose' : 'Change'}`}
+              onClick={showPicker}
+            >
+              <span className="energy-summary-label" aria-hidden="true">Energy</span>
+              {zone.length === 0 ? (
+                <span className="energy-summary-type" aria-hidden="true">{zoneText}</span>
+              ) : (
+                zone.map((t) => (
+                  <span key={t} className="energy-summary-type" aria-hidden="true">
+                    <EnergyIcon type={t} size={20} testId="summary-icon" />
+                    {t}
+                  </span>
+                ))
+              )}
+              <span className="energy-summary-change" aria-hidden="true">{zone.length === 0 ? 'Choose' : 'Change'}</span>
+            </button>
+            <button
               className="btn-primary"
               onClick={() => onFinalize(zone)}
               disabled={finalizeBlocker !== ''}
@@ -219,7 +249,7 @@ export function DeckbuildView({
         </header>
         <div className="screen-toolbar">
           <span className="muted-sm">
-            {sortedTally.length > 0 && <TypeTally entries={sortedTally} />}
+            <TypesSoFar entries={sortedTally} cards={picks} label="Types you drafted" />
           </span>
           <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
         </div>
@@ -229,7 +259,7 @@ export function DeckbuildView({
           your draft and the shop.
         </p>
 
-        <div className="zone-picker" role="group" data-testid="energy-picker" aria-labelledby="zone-title">
+        <div ref={pickerRef} className="zone-picker" role="group" data-testid="energy-picker" aria-labelledby="zone-title">
           <h2 id="zone-title" className="section-title">
             Choose up to {MAX_ZONE_TYPES} energies to use{' '}
             <span data-testid="energy-count" className="muted-xs">
