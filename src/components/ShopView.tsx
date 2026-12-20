@@ -4,6 +4,7 @@ import type { Card } from '../types/card';
 import { SHOP_TICKETS } from '../stores/draftStore';
 import { COPY_CAP_BY_NAME } from '../draft/expansions';
 import { buildShopInventory } from '../shop/inventory';
+import { useStickyHeaderPadding } from './useStickyHeaderPadding';
 import { CardTile, FocusPreview, type HoverPayload } from './CardTile';
 import { CardPreview, type HoverState } from './CardPreview';
 
@@ -27,6 +28,7 @@ export function ShopView({
   onCancel,
 }: Props) {
   const [hover, setHover] = useState<HoverState>(null);
+  useStickyHeaderPadding();
   const handleHover = (p: HoverPayload | null) => setHover(p);
 
   const inventory = useMemo(() => buildShopInventory(picks, fullPool), [picks, fullPool]);

@@ -146,7 +146,7 @@ test.describe('desktop deckbuild', () => {
     const summary = page.getByTestId('energy-summary');
     await expect(summary).toContainText('Choose');
     await expect(summary).not.toContainText('Change');
-    await expect(page.getByTestId('types-so-far')).toContainText('Your types so far');
+    await expect(page.getByTestId('types-so-far')).toContainText('Types you drafted');
     await page.getByTestId('energy-picker').getByRole('button', { name: 'Fire', exact: true }).click();
     await expect(summary).toContainText('Change');
     await page.locator('button[aria-label^="+ Add"]').first().click();
@@ -158,28 +158,6 @@ test.describe('desktop deckbuild', () => {
     const p = await box(preview);
     expect(p.width).toBeGreaterThanOrEqual(280);
     expect(overlaps(p, t)).toBe(false);
-  });
-
-  test('a deck with only Colorless or Trainer cards says Colorless, and the tally says so too', async ({ page }) => {
-    test.setTimeout(150_000);
-    await stub(page);
-    await page.setViewportSize({ width: 1280, height: 800 });
-    await page.goto('/');
-    await page.getByRole('button', { name: 'Start draft' }).click();
-    for (let pack = 1; pack <= 20; pack++) {
-      await expect(page.getByText(`Pack ${pack} / 20`)).toBeVisible();
-      await expect(offers(page)).toHaveCount(5);
-      const plain = offers(page).and(page.locator('[data-type="Colorless"], [data-type="Trainer"]'));
-      await ((await plain.count()) > 0 ? plain.first() : offers(page).first()).click();
-    }
-    await page.getByRole('button', { name: 'Skip shop' }).click();
-    await expect(page.getByRole('heading', { name: 'Deckbuilding' })).toBeVisible();
-    const summary = page.getByTestId('energy-summary');
-    const adds = page.locator('.shelf-grid > *').filter({ has: page.locator('[data-type="Trainer"], [data-type="Colorless"]') }).locator('button[aria-label^="+ Add"]');
-    test.skip((await adds.count()) === 0, 'this draft offered no Trainer or Colorless card');
-    await adds.first().click(); // no zone choice was made: read the summary before touching any chip
-    await expect(summary).toHaveAttribute('aria-label', /^Energy Zone: Colorless\. Choose$/);
-    await expect(page.getByTestId('types-so-far')).toContainText('Colorless only');
   });
 });
 

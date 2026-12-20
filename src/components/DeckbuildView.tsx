@@ -95,13 +95,8 @@ export function DeckbuildView({
     return out;
   }, [deck, idToCard]);
 
-  const tally = useMemo(() => {
-    const flat: Card[] = [];
-    for (const { card, count } of deckCards) {
-      for (let i = 0; i < count; i++) flat.push(card);
-    }
-    return tallyTypes(flat);
-  }, [deckCards]);
+  // The types you drafted, not of the deck so far (it starts empty).
+  const tally = useMemo(() => tallyTypes(picks), [picks]);
   const sortedTally = (Object.entries(tally) as [EnergyType, number][]).sort(
     (a, b) => b[1] - a[1],
   );
@@ -254,7 +249,7 @@ export function DeckbuildView({
         </header>
         <div className="screen-toolbar">
           <span className="muted-sm">
-            <TypesSoFar entries={sortedTally} hasCards={deckCards.length > 0} />
+            <TypesSoFar entries={sortedTally} cards={picks} label="Types you drafted" />
           </span>
           <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
         </div>

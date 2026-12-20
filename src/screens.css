@@ -325,7 +325,9 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 @media (max-width: 700px) { .empty-slots { display: none; } }
 
 /* ---------- draft: the offers are the screen ---------- */
-.screen-draft { max-width: none; --tray-h: 160px; --offer-chrome: 330px; }
+/* --offer-chrome is everything on the page that is not the card image: the header, the toolbar, the heading,
+   the caption and the page padding (measured 224px, 244px leaves room for a three-line caption). */
+.screen-draft { max-width: none; --tray-h: 160px; --offer-chrome: 244px; }
 .screen-draft .screen-main { max-width: 2000px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
 /* The offers sit centred in the free space. The Drafted tray takes room only while it is open. */
 .offer-stage { flex: 1; display: flex; flex-direction: column; justify-content: center; }
@@ -341,6 +343,9 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .card-img-hot { position: absolute; top: 0; left: 0; background: transparent; }
 @media (prefers-reduced-motion: reduce) { .tile-lg { transition: none !important; } }
 .drafted-toggle { min-height: var(--tap-min); padding: 0 var(--space-3); }
+/* Abandon sits in the header on a desktop: a quiet link, its confirm drops below the bar. */
+.screen-header-actions .abandon-link { font-size: var(--fs-xs); opacity: 0.85; }
+.screen-header .run-confirm { position: absolute; top: calc(100% + var(--space-2)); right: var(--bleed); z-index: 30; max-width: 360px; box-sizing: border-box; }
 /* Desktop: a tray along the bottom edge, one scrolling row of small cards. */
 .drafted-panel {
   position: fixed;
@@ -360,16 +365,19 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .drafted-row > * { flex: none !important; }
 .drafted-row .tile-sm { --tile-w: 84px; }
 .drafted-empty { margin: 0 auto; }
-@media (min-width: 701px) {
-  .screen-draft.tray-open { --offer-chrome: calc(330px + var(--tray-h)); }
-  .screen-draft.tray-open .screen-main { padding-bottom: var(--tray-h); }
+/* An open tray costs the offers only the room that is really left: chrome plus tray. */
+@media (min-width: 812px) {
+  .screen-draft.tray-open { --offer-chrome: calc(244px + var(--tray-h) + var(--space-3)); }
+  .screen-draft.tray-open .screen-main { padding-bottom: calc(var(--tray-h) + var(--space-3)); }
 }
-@media (max-width: 700px) {
-  .screen-draft .offer-grid { display: flex; gap: var(--space-2); }
-  .offer-stage { justify-content: flex-start; }
-  .screen-draft .screen-main { min-height: 0; }
+/* The phone layout, up to a tablet in portrait: three over two, Abandon below, the tray a dropdown. */
+@media (max-width: 811px) {
+  .screen-draft .offer-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+  .screen-draft .offer-grid .tile-lg { --tile-w: max(96px, min(calc((100% - 8px) / 3), calc((100vh - 300px) * 5 / 14))); flex: none; }
+  .screen-draft .screen-main { min-height: 100vh; }
   .offer-heading { text-align: left; }
   .drafted-panel { position: absolute; top: 100%; bottom: auto; height: auto; left: var(--bleed); right: var(--bleed); max-height: 60vh; overflow-y: auto; display: block; }
   .drafted-row { flex-wrap: wrap; overflow-x: visible; }
   .drafted-row .tile-sm { --tile-w: 72px; }
+  .screen-draft .screen-toolbar { margin-bottom: var(--space-2); }
 }

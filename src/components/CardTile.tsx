@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import type { Card } from '../types/card';
 import { CardImage } from './CardImage';
 import { cardFacts } from '../data/rarity';
@@ -33,7 +33,10 @@ let restedAt = { x: -1, y: -1 };
 let hoverBlockedAt: { x: number; y: number } | null = null;
 const ENLARGE_DELAY_MS = 150;
 const ENLARGE_SCALE = 1.45;
+const MIN_SCALE = 1.15;
 const WIN_EDGE = 8;
+// A fresh screen (the first pack) starts with no tile enlarged under a mouse that has not moved since.
+export const blockHoverUntilMouseMoves = () => (hoverBlockedAt = { ...lastMouse });
 if (typeof document !== 'undefined') {
   // A mouse that really moves takes the preview back from the keyboard. "Really" is measured from where the pointer
   // rested when the keyboard took over, so slow 1px moves add up; a synthetic move (same spot, e.g. after a scroll or
@@ -83,17 +86,27 @@ type Props = {
   // Load now, not when scrolled near: for the offers, which are the screen.
   eager?: boolean;
   // The draft offers: hover (after a short delay) or keyboard focus grows the tile in place, so a click picks it.
+  // Which tile is grown is the parent's one value (`grown`); the tile asks for it through `onGrow`.
   enlarge?: boolean;
+  grown?: boolean;
+  onGrow?: (on: boolean) => void;
+  // The vertical room a grown tile may use (viewport coordinates), e.g. below the heading and above the footer.
+  bounds?: () => { top: number; bottom: number };
 };
 
-// Where to move a tile scaled about its centre so that it stays inside the window.
-function keepInWindow(r: DOMRect, scale: number) {
+type Lift = { dx: number; dy: number; scale: number };
+
+// How a tile is scaled about its centre and moved so that it stays inside the window and the given vertical room.
+function liftFor(r: DOMRect, room: { top: number; bottom: number }): Lift {
+  const scale = Math.max(MIN_SCALE, Math.min(ENLARGE_SCALE, (room.bottom - room.top) / r.height));
   const w = r.width * scale;
   const h = r.height * scale;
   const cx = r.left + r.width / 2;
   const cy = r.top + r.height / 2;
-  const fit = (lo: number, size: number, max: number) => Math.min(Math.max(lo, WIN_EDGE), Math.max(WIN_EDGE, max - WIN_EDGE - size));
-  return { dx: fit(cx - w / 2, w, window.innerWidth) - (cx - w / 2), dy: fit(cy - h / 2, h, window.innerHeight) - (cy - h / 2) };
+  const fit = (lo: number, size: number, min: number, max: number) => Math.min(Math.max(lo, min), Math.max(min, max - size));
+  const x = fit(cx - w / 2, w, WIN_EDGE, window.innerWidth - WIN_EDGE);
+  const y = fit(cy - h / 2, h, room.top, room.bottom);
+  return { dx: x - (cx - w / 2), dy: y - (cy - h / 2), scale };
 }
 
 // The preview a keyboard user gets when a card's own control takes focus (as a mouse hover gives it).
@@ -147,7 +160,7 @@ export function FocusPreview({ card, onHover, className, children }: { card: Car
   );
 }
 
-export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable, eager, enlarge }: Props) {
+export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable, eager, enlarge, grown, onGrow, bounds }: Props) {
   const Tag = onPick ? 'button' : 'div';
   const holdTimer = useRef<number | undefined>(undefined);
   const clickTimer = useRef<number | undefined>(undefined);
@@ -158,13 +171,22 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
   const showing = useRef(false);
   const hoverRef = useRef(onHover);
   hoverRef.current = onHover;
+  const enlargeRef = useRef(enlarge);
+  enlargeRef.current = enlarge;
+  const onGrowRef = useRef(onGrow);
+  onGrowRef.current = onGrow;
   const tileRef = useRef<HTMLElement | null>(null);
   const armTimer = useRef<number | undefined>(undefined);
-  const [lift, setLift] = useState<{ dx: number; dy: number } | null>(null);
-  const grow = () => {
+  const [lift, setLift] = useState<Lift | null>(null);
+  const grow = () => onGrow?.(true);
+  const shrink = () => onGrow?.(false);
+  // Measured before the tile is scaled (this runs as `grown` turns on), so the box is the tile's own.
+  useLayoutEffect(() => {
     const el = tileRef.current;
-    if (el) setLift(keepInWindow(el.getBoundingClientRect(), ENLARGE_SCALE));
-  };
+    if (!grown || !el) return setLift(null);
+    const room = bounds?.() ?? { top: WIN_EDGE, bottom: window.innerHeight - WIN_EDGE };
+    setLift(liftFor(el.getBoundingClientRect(), room));
+  }, [grown]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const show = (payload: HoverPayload | null) => {
     showing.current = payload !== null;
@@ -178,6 +200,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
       window.clearTimeout(clickTimer.current);
       window.clearTimeout(armTimer.current);
       if (showing.current) hoverRef.current?.(null);
+      if (enlargeRef.current) onGrowRef.current?.(false);
     },
     [],
   );
@@ -186,7 +209,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
   const trackHover = (e: PointerEvent) => {
     if (e.pointerType !== 'mouse' || Date.now() - lastTouchAt < TOUCH_QUIET_MS || keyboardOwnsPreview()) return;
     if (enlarge) {
-      if (hoverBlockedAt || lift) return;
+      if (hoverBlockedAt || grown) return;
       window.clearTimeout(armTimer.current);
       armTimer.current = window.setTimeout(grow, ENLARGE_DELAY_MS);
       return;
@@ -232,7 +255,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
 
   // The tile's own preview state is shared with the hover's (`showing`), so a focus preview is cleaned up with it.
   const focus = useFocusPreview(card, (p) => {
-    if (enlarge) return p ? grow() : setLift(null);
+    if (enlarge) return p ? grow() : shrink();
     return p ? show(p) : showing.current && show(null);
   });
   const facts = cardFacts(card);
@@ -246,7 +269,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
         onPointerLeave: (e: PointerEvent) => {
           if (e.pointerType !== 'mouse') return endPress(e);
           window.clearTimeout(armTimer.current);
-          if (enlarge) return keyboardOwnsPreview() ? undefined : setLift(null);
+          if (enlarge) return keyboardOwnsPreview() ? undefined : shrink();
           if (!keyboardOwnsPreview()) show(null);
         },
         onPointerDown: startPress,
@@ -289,7 +312,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
         textAlign: 'center',
         userSelect: 'none',
         WebkitTouchCallout: 'none',
-        ...(lift && { position: 'relative', zIndex: 40, transform: `translate(${lift.dx}px, ${lift.dy}px) scale(${ENLARGE_SCALE})`, transition: 'transform 120ms ease-out' }),
+        ...(lift && { position: 'relative', zIndex: 40, transform: `translate(${lift.dx}px, ${lift.dy}px) scale(${lift.scale})`, transition: 'transform 120ms ease-out' }),
       }}
     >
       <CardImage key={card.id} card={card} prefer="thumb" alt={onPick ? card.name : ''} className="card-img" eager={eager} />

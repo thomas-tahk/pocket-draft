@@ -1,15 +1,18 @@
 import { TypeTally } from '../battle/energy';
+import type { Card } from '../types/card';
 
-// The Pokémon types picked so far, in plain words. Colorless and Trainer cards add no type, so say so.
-export function TypesSoFar({ entries, hasCards }: { entries: [string, number][]; hasCards: boolean }) {
+// What to say when the picks add no type: Colorless Pokémon and Trainers add none.
+export function noTypeText(cards: Card[]): string {
+  if (cards.length === 0) return 'none yet';
+  return cards.every((c) => c.cardType === 'Trainer') ? 'Trainers only' : 'Colorless only';
+}
+
+// The Pokémon types of a set of cards, in plain words.
+export function TypesSoFar({ entries, cards, label = 'Your types so far' }: { entries: [string, number][]; cards: Card[]; label?: string }) {
   return (
     <span className="types-so-far" data-testid="types-so-far">
-      <span className="types-so-far-label">Your types so far</span>
-      {entries.length > 0 ? (
-        <TypeTally entries={entries} />
-      ) : (
-        <span className="types-so-far-none">{hasCards ? 'Colorless only' : 'none yet'}</span>
-      )}
+      <span className="types-so-far-label">{label}</span>
+      {entries.length > 0 ? <TypeTally entries={entries} /> : <span className="types-so-far-none">{noTypeText(cards)}</span>}
     </span>
   );
 }

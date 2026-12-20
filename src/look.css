@@ -295,12 +295,12 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   aspect-ratio: 5 / 7;
   border-radius: var(--radius-md);
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
+  background: linear-gradient(115deg, transparent 41%, rgba(255, 255, 255, 0.95) 50%, transparent 59%) 0 0 / 300% 100% no-repeat;
   opacity: 0;
 }
 .look .tile-sm[data-ex='true']::after { border-radius: 6px; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .look :is(.tile-lg, .tile-sm)[data-ex='true']:hover::after { opacity: 0.6; animation: ex-sheen 1.2s ease-out 1; }
+  .look :is(.tile-lg, .tile-sm)[data-ex='true']:hover::after { opacity: 1; animation: ex-sheen 1s ease-out 1; }
 }
 @keyframes ex-sheen {
   0% { background-position: 0 0; }

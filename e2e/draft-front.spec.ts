@@ -359,8 +359,8 @@ test.describe('desktop tray, centring, preview size, face contrast', () => {
         const boxes = await all();
         const heading = await box(page.locator('.offer-heading'));
         const bar = await box(page.locator('.screen-toolbar'));
-        const foot = await box(page.locator('.draft-foot'));
-        const space = (bar.y + bar.height + foot.y) / 2;
+        const floor = (await tray.isVisible()) ? (await box(tray)).y : vp.height - 20; // the page's own bottom padding
+        const space = (bar.y + bar.height + floor) / 2;
         const row = (heading.y + Math.max(...boxes.map((o) => o.y + o.height))) / 2;
         expect(Math.abs(row - space), `${label}: offers centred (row ${row}, space ${space})`).toBeLessThanOrEqual(16);
       };

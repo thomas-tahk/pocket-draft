@@ -2,10 +2,10 @@ import { test, expect, type Page } from '@playwright/test';
 import { draftTwenty } from './helpers/draft';
 
 // Screenshots with the real card art from the CDN (no stubbing). Off by default: needs the network.
-// Run with REAL_ART=1. Writes to verify-evidence/real-art/.
+// Run with REAL_ART=1. Writes to verify-evidence/real-art-r4/.
 test.skip(!process.env.REAL_ART, 'set REAL_ART=1 to load real card art');
 
-const OUT = 'verify-evidence/real-art';
+const OUT = 'verify-evidence/real-art-r4';
 const offers = (page: Page) => page.locator('.offer-grid button');
 const loaded = (page: Page) =>
   expect
@@ -28,7 +28,7 @@ async function hoverOffer(page: Page, i: number) {
 test.describe('desktop', () => {
   test.use({ isMobile: false, hasTouch: false, reducedMotion: 'no-preference' });
 
-  for (const vp of [{ width: 1440, height: 790 }, { width: 1280, height: 680 }, { width: 844, height: 390 }]) {
+  for (const vp of [{ width: 1440, height: 790 }, { width: 1280, height: 680 }, { width: 768, height: 1024 }, { width: 844, height: 390 }]) {
     test(`draft at rest ${vp.width}x${vp.height}`, async ({ page }) => {
       await page.setViewportSize(vp);
       await start(page);
@@ -37,10 +37,10 @@ test.describe('desktop', () => {
     });
   }
 
-  test('draft hover on first, middle and last offer at 1440x790', async ({ page }) => {
+  test('draft hover on the middle and last offer at 1440x790', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 790 });
     await start(page);
-    for (const [name, i] of [['first', 0], ['middle', 2], ['last', 4]] as const) {
+    for (const [name, i] of [['middle', 2], ['last', 4]] as const) {
       await hoverOffer(page, i);
       await page.screenshot({ path: `${OUT}/1440x790-hover-${name}.png` });
     }
