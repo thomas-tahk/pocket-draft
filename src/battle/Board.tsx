@@ -231,9 +231,9 @@ function endTurnHint(view: GameView, yourTurn: boolean): string {
   return 'Wait for your turn';
 }
 
-type BoardProps = { view: GameView; instant?: boolean; onEndTurn: () => void; onReady?: () => void; choice?: Choice | null; logKey?: string; readOnly?: boolean; children?: ReactNode };
+type BoardProps = { view: GameView; instant?: boolean; bannerWaits?: boolean; onEndTurn: () => void; onReady?: () => void; choice?: Choice | null; logKey?: string; readOnly?: boolean; children?: ReactNode };
 
-export function Board({ view, instant = false, onEndTurn, onReady = () => {}, choice = null, logKey = 'practice', readOnly = false, children }: BoardProps) {
+export function Board({ view, instant = false, bannerWaits = false, onEndTurn, onReady = () => {}, choice = null, logKey = 'practice', readOnly = false, children }: BoardProps) {
   const [you, opp] = view.players;
   const yourTurn = view.phase === 'main' && view.active === 0 && !view.pending;
   // Nothing to play but End Turn (Concede doesn't count): End Turn glows like any playable target.
@@ -273,7 +273,7 @@ export function Board({ view, instant = false, onEndTurn, onReady = () => {}, ch
       <PlayLayer holding={holding} flash={flash} boardRef={boardRef} />
       <CardZoom card={zoom} />
       <HoverPreview hover={hover} />
-      <TurnBanner view={view} />
+      {!bannerWaits && <TurnBanner view={view} />}
       {activeCard.sheet && <ActiveSheet sheet={activeCard.sheet} />}
       {shownChoice && <ChoiceOverlay choice={shownChoice} />}
       {children}

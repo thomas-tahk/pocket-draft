@@ -22,6 +22,8 @@ type Game struct {
 	dealt int        // the attack damage dealt by the move being applied
 
 	koAttacker *InPlay // the attacking Pokémon while its attack's knockouts resolve; nil otherwise
+
+	probe *flipProbe // set only while CheckFlips replays a move (flipcheck.go)
 }
 
 var errBadPrompt = errors.New("invalid response to the current prompt")
@@ -577,7 +579,8 @@ func (g *Game) checkupPoisonBurn(i int) {
 	}
 	mon.Damage += 20
 	g.narrate("%s's %s took 20 from burn.", side(i), mon.Card.Name)
-	if g.flipCoin(i, true) {
+	heads, flipped := g.checkupFlip(i)
+	if flipped && heads {
 		mon.Cure(Burn)
 		g.narrate("%s's %s recovered from burn.", side(i), mon.Card.Name)
 	}
@@ -589,7 +592,11 @@ func (g *Game) checkupSleep(i int) {
 	if !mon.Has(Asleep) {
 		return
 	}
-	if g.flipCoin(i, true) {
+	heads, flipped := g.checkupFlip(i)
+	if !flipped {
+		return
+	}
+	if heads {
 		mon.Cure(Asleep)
 		g.narrate("%s's %s flipped heads and is no longer Asleep.", side(i), mon.Card.Name)
 		return

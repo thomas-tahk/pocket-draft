@@ -1,8 +1,8 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 
-// F14 at phone size: the bot's turn plays out one action at a time, about
-// 0.5 s each (the target glows, numbers change), with no panel left over the
-// board, and Skip jumps to the end of its whole turn.
+// F14 at phone size: the bot's turn can be followed on the board alone (owner
+// 2026-12-22): each play shows its card, then what it did, nothing is left over
+// the board after, and Skip jumps to the end of its whole turn.
 
 type Card = { id: string; stage: string };
 type View = { phase: string; active: number; turn: number; pending: { player: number } | null; players: { hand: Card[] }[] };
@@ -53,7 +53,7 @@ async function endTurn3(page: Page) {
   return page.evaluate(() => performance.now());
 }
 
-test('the bot turn plays one action about every half second', async ({ page, request }) => {
+test('each bot play shows its card, then what it did, on the board alone', async ({ page, request }) => {
   await reachTurn3(request);
   await page.goto('/?battle');
   const myHp = page.getByTestId('my-active').getByTestId('hp');
@@ -62,24 +62,54 @@ test('the bot turn plays one action about every half second', async ({ page, req
 
   const t0 = await endTurn3(page);
   const root = page.locator('.bt-root');
+  const card = page.getByTestId('bot-card');
+  const line = page.getByTestId('bot-line');
+  await expect(root).toHaveAttribute('data-bot-kind', 'play_basic');
+  await expect(card.locator('img')).toHaveAttribute('alt', 'Sableye');
+  await expect(line).toHaveText('Opponent played Sableye to the bench.');
+  await expect(page.getByTestId('opp-bench').locator('img')).toHaveCount(0); // the board waits for the card
+
   await expect(root).toHaveAttribute('data-bot-kind', 'attack');
-  await expect(page.getByTestId('playback')).toHaveCount(0);
-  await expect(page.locator('.bt-root')).toHaveAttribute('data-flash-zone', 'my-active');
+  await expect(card.locator('img')).toHaveAttribute('alt', 'Tyrogue');
+  await expect(line).toHaveText("Opponent's Tyrogue used Slappy Knuckle.");
+  await expect(myHp).toHaveText(String(hpBefore));
+  await page.screenshot({ path: 'test-results/opponent-turn-card-390x844.png' });
+
+  await expect(card).toHaveCount(0);
+  await expect(line).toHaveText("Opponent's Tyrogue used Slappy Knuckle for 20.");
+  await expect(root).toHaveAttribute('data-flash-zone', 'my-active');
   await expect(myHp).toHaveText(String(hpBefore - 20));
+  await expect(page.getByTestId('turn-banner')).toHaveCount(0); // YOUR TURN must not cover the hit
   await page.screenshot({ path: 'test-results/opponent-turn-390x844.png' });
 
-  // The bot benches a Basic, attaches Energy to its Active, then attacks.
   const log = await page.evaluate(() => (window as unknown as { pbLog: { t: number; kind: string; zone: string }[] }).pbLog);
   expect(log.map((e) => e.kind)).toEqual(['play_basic', 'attach_energy', 'attack']);
   expect(log[1].zone).toBe('opp-active');
-  const gaps = [log[0].t - t0, log[1].t - log[0].t, log[2].t - log[1].t];
-  for (const gap of gaps) {
-    expect(gap).toBeGreaterThan(400);
-    expect(gap).toBeLessThan(1500);
-  }
-  // The last action stays lit for its half second, then the board is yours.
-  await expect(root).not.toHaveAttribute('data-bot-step', /./, { timeout: 2000 });
+  // Long enough to read each one, short enough not to drag.
+  const [start, basic, energy] = [log[0].t - t0, log[1].t - log[0].t, log[2].t - log[1].t];
+  expect(start).toBeLessThan(2500);
+  expect(basic).toBeGreaterThan(1900);
+  expect(basic).toBeLessThan(3500);
+  expect(energy).toBeGreaterThan(850);
+  expect(energy).toBeLessThan(2500);
+  // Then nothing is left over the board and YOUR TURN flashes.
+  await expect(root).not.toHaveAttribute('data-bot-step', /./, { timeout: 3000 });
+  await expect(line).toHaveCount(0);
+  await expect(page.getByTestId('turn-banner')).toHaveText('YOUR TURN');
   expect((await (await request.get('/api/state')).json()).turn).toBe(5);
+});
+
+test('Skip while a card is up drops it at once', async ({ page, request }) => {
+  await reachTurn3(request);
+  await page.goto('/?battle');
+  await endTurn3(page);
+  await expect(page.locator('.bt-root')).toHaveAttribute('data-bot-kind', 'attack');
+  await expect(page.getByTestId('bot-card')).toBeVisible();
+  await page.getByRole('button', { name: 'Skip' }).click();
+  await expect(page.getByTestId('bot-card')).toHaveCount(0, { timeout: 300 });
+  await expect(page.locator('.bt-root')).not.toHaveAttribute('data-bot-step', /./);
+  await expect(page.getByTestId('end-turn').getByRole('button')).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Skip' })).toBeHidden();
 });
 
 test('Skip jumps to the end of the bot turn', async ({ page, request }) => {
@@ -101,4 +131,25 @@ test('Skip jumps to the end of the bot turn', async ({ page, request }) => {
   // Nothing past the moment of Skip was played back.
   const log = await page.evaluate(() => (window as unknown as { pbLog: { kind: string }[] }).pbLog);
   expect(log.map((e) => e.kind)).not.toContain('attack');
+});
+
+test('a knock-out is shown before you are asked for a new Active', async ({ page, request }) => {
+  await reachTurn3(request);
+  // Tyrogue hits for 20 a turn: by turn 9 your Active has 20 HP left.
+  for (let turn = 3; turn < 9; turn += 2) {
+    const v = await (await request.get('/api/state')).json();
+    const basic = v.players[0].legalMoves.find((m: { type: string }) => m.type === 'PlayBasic');
+    if (basic) await post(request, '/api/move', basic);
+    let now = await post(request, '/api/move', { type: 'EndTurn', player: 0 });
+    while (actor(now) === 1) now = await post(request, '/api/bot');
+  }
+  await page.goto('/?battle');
+  await expect(page.getByTestId('my-active').getByTestId('hp')).toHaveText('20');
+  await endTurn3(page);
+
+  const line = page.getByTestId('bot-line');
+  await expect(line).toContainText('was Knocked Out.', { timeout: 15_000 });
+  await expect(page.getByTestId('choice-prompt')).toHaveCount(0); // it dims the board
+  await expect(page.getByTestId('choice-prompt')).toHaveText(/Choose your new Active/, { timeout: 4000 });
+  await expect(line).toHaveCount(0);
 });

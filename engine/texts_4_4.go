@@ -34,23 +34,33 @@ func (g *Game) checkupAbilities() {
 }
 
 func (g *Game) checkupAbility(p, pos int) {
+	a := g.dueAtCheckup(p, pos)
+	if a == nil {
+		return
+	}
+	g.narrate("%s's %s's %s.", side(p), g.holder(p, pos).Card.Name, a.Name)
+	g.runTrigger(p, pos, a.AtCheckup)
+}
+
+// dueAtCheckup is the Ability of player p's Pokémon at pos that runs at this
+// Checkup, or nil.
+func (g *Game) dueAtCheckup(p, pos int) *Ability {
 	at := g.holder(p, pos)
 	if at.InPlay == nil || g.hpLeft(p, pos) <= 0 {
-		return
+		return nil
 	}
 	a := g.abilityOf(at)
 	if a == nil || len(a.AtCheckup) == 0 || abilitySpotOK(a, pos) != nil {
-		return
+		return nil
 	}
 	own := p == g.S.Active
 	if (a.CheckupOf == OwnCheckup && !own) || (a.CheckupOf == OppCheckup && own) {
-		return
+		return nil
 	}
 	if a.When != nil && !a.When(AbilityCheck{Self: at, Game: g}) {
-		return
+		return nil
 	}
-	g.narrate("%s's %s's %s.", side(p), at.Card.Name, a.Name)
-	g.runTrigger(p, pos, a.AtCheckup)
+	return a
 }
 
 // damagedTriggers runs the WhenDamaged Ability of player p's Active after an
