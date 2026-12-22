@@ -295,7 +295,7 @@
   position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; pointer-events: none;
   filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 16) rgba(0, 0, 0, 0.55));
 }
-.bt-botcard > .bt-card { animation: bt-zoom-in 120ms ease-out; }
+.bt-botcard > div { pointer-events: auto; animation: bt-zoom-in 120ms ease-out; }
 .bt-botline {
   position: absolute; z-index: 21; pointer-events: none; box-sizing: border-box;
   left: calc(var(--u) * 104); right: calc(var(--u) * 6); top: calc(var(--u) * 38); min-height: calc(var(--u) * 50);
@@ -304,6 +304,7 @@
   background: var(--felt-3); color: var(--cream); border: calc(var(--u) * 2.5) solid var(--gold);
   font-weight: var(--fw-bold); font-size: calc(var(--u) * 14); line-height: 1.2;
 }
+.bt-botline-long { top: calc(var(--u) * 34); padding-block: calc(var(--u) * 3); gap: calc(var(--u) * 1); font-size: calc(var(--u) * 11); line-height: 1.12; }
 .bt-skip {
   all: unset; cursor: pointer; box-sizing: border-box; position: absolute; z-index: 22;
   right: calc(var(--u) * 10); top: calc(var(--u) * 356);

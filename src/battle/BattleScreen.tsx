@@ -6,7 +6,7 @@ import type { InProgressBattle } from '../stores/run';
 import { Board } from './Board';
 import { ConfirmDialog, EndScreen, GameMenu, endTurnWarning, type Confirm } from './EndControls';
 import { choiceFor } from './Choice';
-import { BotPlay, SkipButton, flashAttrs, useOpponentTurn } from './Playback';
+import { BotPlay, SkipButton, flashAttrs, handsOver, useOpponentTurn } from './Playback';
 import { SetupIntro, useSetupIntro } from './Setup';
 import './battle.css';
 
@@ -75,7 +75,9 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
   const onLeave = async () => {
     await idle(); // a move still on its way to the server must be in the saved log
     const g = useGameStore.getState();
-    if (!practice && deck && g.seed !== null) setInProgress({ ...savedStart(g, deck, energy), log: g.log, leftAt: new Date().toISOString(), closedAt: null });
+    // The game can be over while its last play is still on show: that battle is already recorded.
+    const unfinished = g.seed !== null && g.view?.phase !== 'over';
+    if (!practice && deck && unfinished) setInProgress({ ...savedStart(g, deck, energy), log: g.log, leftAt: new Date().toISOString(), closedAt: null });
     onExit?.();
   };
 
@@ -92,7 +94,7 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
   return (
     // A long press zooms a card; never the browser's image menu (iOS callout in battle.css).
     <div className="bt-root" {...flashAttrs(step)} onContextMenu={(e) => e.preventDefault()}>
-      <Board view={shown} instant={skipping} bannerWaits={!!step && step.action.player !== shown.active} logKey={String(gameSeed)} onEndTurn={onEndTurn} onReady={onReady} choice={step ? null : choiceFor(shown, 0, (m) => void dispatch(m))}>
+      <Board view={shown} instant={skipping} bannerWaits={handsOver(step, shown.active)} cardOnShow={announcing ? step?.action.card : null} logKey={String(gameSeed)} onEndTurn={onEndTurn} onReady={onReady} choice={step ? null : choiceFor(shown, 0, (m) => void dispatch(m))}>
         {shown.phase !== 'over' && <GameMenu onConcede={onConcede} onLeave={onExit && (() => void onLeave())} />}
         <BotPlay step={step} announcing={announcing} />
         {canSkip && <SkipButton onSkip={skip} />}

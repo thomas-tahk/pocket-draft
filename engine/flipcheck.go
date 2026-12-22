@@ -14,41 +14,41 @@ import (
 type FlipCheck struct {
 	Skipped bool // the game doesn't show this flip
 	Matters bool // heads and tails lead to different games
+	Healed  bool // the Pokémon is out of HP, but a heal at this Checkup can save it
 }
 
 // flipProbe watches a replayed move's flips, turning one of them over. With a
 // probe set no flip is skipped, so a skipped one is played out too.
 type flipProbe struct {
 	turnOver int // which flip lands the other way; -1 for none
-	skipped  []bool
+	seen     []FlipCheck
 }
 
-func (p *flipProbe) see(heads, skipped bool) bool {
-	n := len(p.skipped)
-	p.skipped = append(p.skipped, skipped)
+func (p *flipProbe) see(heads bool, f FlipCheck) bool {
+	n := len(p.seen)
+	p.seen = append(p.seen, f)
 	return heads != (n == p.turnOver)
 }
 
 // CheckFlips checks every flip of move n of g both ways.
 func (g *Game) CheckFlips(n int) ([]FlipCheck, error) {
-	base, skipped, err := g.playMove(n, -1)
+	base, out, err := g.playMove(n, -1)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]FlipCheck, len(skipped))
 	for i := range out {
 		other, _, err := g.playMove(n, i)
 		if err != nil {
 			return nil, err
 		}
-		out[i] = FlipCheck{Skipped: skipped[i], Matters: base != other}
+		out[i].Matters = base != other
 	}
 	return out, nil
 }
 
 // playMove replays g up to and including move n with one flip turned over, and
-// returns what the game looks like then and which flips the move had.
-func (g *Game) playMove(n, turnOver int) (string, []bool, error) {
+// returns what the game looks like then and the flips the move had.
+func (g *Game) playMove(n, turnOver int) (string, []FlipCheck, error) {
 	if n < 0 || n >= len(g.Events) {
 		return "", nil, errors.New("no such move")
 	}
@@ -63,7 +63,7 @@ func (g *Game) playMove(n, turnOver int) (string, []bool, error) {
 	if err := again.Submit(g.Events[n]); err != nil {
 		return "", nil, err
 	}
-	return again.fingerprint(), again.probe.skipped, nil
+	return again.fingerprint(), again.probe.seen, nil
 }
 
 func (g *Game) startDecks() [2]Deck {

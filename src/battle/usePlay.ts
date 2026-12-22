@@ -101,7 +101,7 @@ function blockedReason(held: Held, view: GameView): string {
   return reason || 'That card has nowhere to go right now';
 }
 
-export function usePlay(view: GameView) {
+export function usePlay(view: GameView, onShow?: CardView | null) {
   const dispatch = useGameStore((s) => s.dispatch);
   const [holding, setHolding] = useState<Holding | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
@@ -129,7 +129,7 @@ export function usePlay(view: GameView) {
     if (busy.current) return;
     const target = e.target as Element;
     const held = heldAt(target, view);
-    const zoomCard = zoomCardAt(target, view);
+    const zoomCard = zoomCardAt(target, view, onShow);
     if (holding?.mode === 'tap') {
       const move = dropAt(target, holding.moves);
       if (move) return void play(move);

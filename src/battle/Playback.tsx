@@ -15,7 +15,8 @@ const SETUP_MS = 550;
 const TURN_START_MS = 1200; // the OPPONENT'S TURN flash (battle.css) ends first
 const CARD_MS = 1100;
 const LAND_MIN_MS = 900;
-const LAND_MAX_MS = 2200;
+const LAND_MAX_MS = 3500; // only a long result, such as a knock-out with its points, gets this far
+const COMPACT_OVER_CHARS = 60; // a longer result is set smaller, to stay clear of the Bench
 const READ_MS_PER_CHAR = 25;
 const SLOT_NAMES = ['left', 'behind', 'right'];
 const SILENT_KINDS = ['setup', 'setup_return', 'setup_move', 'ready', 'concede']; // nothing to play back
@@ -118,8 +119,17 @@ export function flashAttrs(step: Step | null): Record<string, string> {
   return { ...shown, 'data-flash-zone': `${side}-bench`, 'data-flash-slot': SLOT_NAMES[t.pos - 1] };
 }
 
-// With the card up, only what was played: the damage and the rest come when it lands.
-const headline = (a: ActionView) => (linesOf(a)[0] ?? '').replace(/ for \d+( \(.*\))?\.$/, '.');
+// Whether the play on show gave the turn to the player now active; a choice the bot makes in your turn doesn't.
+export const handsOver = (step: Step | null, active: number) =>
+  !!step && step.action.player !== active && step.action.result.some((l) => l.startsWith('---'));
+
+// With the card up, only what was played: the damage and the rest come when it lands. Another card's
+// effect can come before the attack's own line, and a Confused attacker's tails has no such line.
+function headline(a: ActionView): string {
+  const lines = linesOf(a);
+  const line = a.kind === 'attack' ? lines.find((l) => l.includes(' used ')) ?? `Opponent's ${a.card?.name} attacks.` : lines[0] ?? '';
+  return line.replace(/ for \d+( \(.*\))?\.$/, '.');
+}
 
 export function BotPlay({ step, announcing }: { step: Step | null; announcing: boolean }) {
   if (!step) return null;
@@ -127,8 +137,8 @@ export function BotPlay({ step, announcing }: { step: Step | null; announcing: b
   const lines = announcing ? [headline(action)] : linesOf(action);
   return (
     <>
-      {announcing && action.card && <div className="bt-botcard" data-testid="bot-card"><CardFace card={action.card} width={230} /></div>}
-      <div className="bt-botline" data-testid="bot-line" role="status">
+      {announcing && action.card && <div className="bt-botcard" data-testid="bot-card"><div data-zoom={action.card.id}><CardFace card={action.card} width={230} /></div></div>}
+      <div className={lines.join(' ').length > COMPACT_OVER_CHARS ? 'bt-botline bt-botline-long' : 'bt-botline'} data-testid="bot-line" role="status">
         {lines.map((line, i) => <div key={i}><EnergyText text={line} /></div>)}
       </div>
     </>

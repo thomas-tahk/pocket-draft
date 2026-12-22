@@ -12,6 +12,10 @@ import (
 	"github.com/thomas-tahk/pocket-draft/engine"
 )
 
+// healSeeds are battles where a Pokémon out of HP still gets its flip, because a
+// heal at the same Checkup can save it: too rare to leave to the other seeds.
+var healSeeds = []int{375, 385}
+
 // Every coin flip of real bot battles, played out both ways. A flip the game
 // skips must make no difference; a flip at the end of a turn that makes none
 // must be skipped. Other flips that made none are listed with -v, for a look.
@@ -20,7 +24,11 @@ func TestOnlyPointlessFlipsAreSkipped(t *testing.T) {
 	useRealCards(t)
 	from, n := envInt("PD_FLIPS_FROM", 1), envInt("PD_FLIPS_N", 60)
 	count := flipCount{same: map[string]int{}}
+	seeds := healSeeds
 	for seed := from; seed < from+n; seed++ {
+		seeds = append(seeds, seed)
+	}
+	for _, seed := range seeds {
 		if seed%4 == 0 {
 			botVsBot(t, uint64(seed)) // ordinary drafted decks
 		} else {
@@ -31,7 +39,10 @@ func TestOnlyPointlessFlipsAreSkipped(t *testing.T) {
 	if count.skipped == 0 {
 		t.Error("no battle met a pointless flip, so this proved nothing")
 	}
-	t.Logf("%d battles, %d flips: %d skipped, %d shown", n, count.skipped+count.shown, count.skipped, count.shown)
+	if count.healed == 0 {
+		t.Error("no battle met a flip that a heal makes matter: find new healSeeds")
+	}
+	t.Logf("%d battles, %d flips: %d skipped, %d shown", len(seeds), count.skipped+count.shown, count.skipped, count.shown)
 	for _, line := range count.sameLines() {
 		t.Log(line)
 	}
@@ -132,8 +143,8 @@ func lineIDs(rc rawCard, byName map[string][]rawCard) []string {
 }
 
 type flipCount struct {
-	skipped, shown int
-	same           map[string]int // shown flips that made no difference, by what flipped
+	skipped, shown, healed int
+	same                   map[string]int // shown flips that made no difference, by what flipped
 }
 
 func (c *flipCount) checkGame(t *testing.T, seed int) {
@@ -154,6 +165,9 @@ func (c *flipCount) checkGame(t *testing.T, seed int) {
 
 func (c *flipCount) add(t *testing.T, seed int, act engine.Action, f engine.FlipCheck) {
 	t.Helper()
+	if f.Healed && f.Matters {
+		c.healed++
+	}
 	switch {
 	case f.Skipped && f.Matters:
 		c.skipped++

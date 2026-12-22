@@ -6,14 +6,14 @@ package engine
 // of an effect: it waits for p's tap unless p is the bot. Inside an attack's
 // effect use EffectContext.Flip, which tracks first for you.
 func (g *Game) flipCoin(p int, first bool) bool {
-	return g.recordFlip(p, g.drawFlip(false), first)
+	return g.recordFlip(p, g.drawFlip(FlipCheck{}), first)
 }
 
-// drawFlip draws a flip from the seeded rng. skipped marks one no player sees.
-func (g *Game) drawFlip(skipped bool) bool {
+// drawFlip draws a flip from the seeded rng. f says what is known of it, for CheckFlips.
+func (g *Game) drawFlip(f FlipCheck) bool {
 	heads := g.rng.intn(2) == 0
 	if g.probe != nil {
-		return g.probe.see(heads, skipped)
+		return g.probe.see(heads, f)
 	}
 	return heads
 }
@@ -23,8 +23,9 @@ func (g *Game) drawFlip(skipped bool) bool {
 // flipped (owner 2026-12-22). The draw is still made, so a game saved before
 // this rule plays back the same.
 func (g *Game) checkupFlip(i int) (heads, flipped bool) {
-	skip := g.hpLeft(i, 0)+g.checkupHealing(i) <= 0
-	heads = g.drawFlip(skip)
+	left := g.hpLeft(i, 0)
+	skip := left+g.checkupHealing(i) <= 0
+	heads = g.drawFlip(FlipCheck{Skipped: skip, Healed: left <= 0 && !skip})
 	if skip && g.probe == nil {
 		return false, false
 	}

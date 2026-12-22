@@ -153,3 +153,54 @@ test('a knock-out is shown before you are asked for a new Active', async ({ page
   await expect(page.getByTestId('choice-prompt')).toHaveText(/Choose your new Active/, { timeout: 4000 });
   await expect(line).toHaveCount(0);
 });
+
+// Puts one bot attack with these result lines on the screen, as if it had just been played.
+async function showAttack(page: Page, result: string[]) {
+  await page.waitForLoadState('networkidle'); // the screen's own first load would replace it
+  await page.evaluate(async (lines) => {
+    const { useGameStore } = await import('/src/game/store.ts');
+    const v = useGameStore.getState().view!;
+    const attack = { ...v.actions[v.actions.length - 1], player: 1, kind: 'attack', card: v.players[1].active!.card, target: null, flips: [], result: lines };
+    useGameStore.setState({ view: { ...v, actions: [...v.actions, attack] } as typeof v });
+  }, result);
+}
+
+test('the card up is named by its own attack, whatever else happened first', async ({ page, request }) => {
+  await reachTurn3(request);
+  await page.goto('/?battle');
+  const card = page.getByTestId('bot-card');
+  const line = page.getByTestId('bot-line');
+
+  await showAttack(page, ["P1's Zangoose's Counterattack.", 'Tyrogue took 20 damage.', "P2's Tyrogue used Slappy Knuckle for 20."]);
+  await expect(card).toBeVisible();
+  await expect(line).toHaveText("Opponent's Tyrogue used Slappy Knuckle.");
+  await expect(line).toHaveCount(0, { timeout: 8000 });
+
+  // A Confused attacker's tails is not given away before the play lands.
+  await showAttack(page, ["P2's Tyrogue is Confused: tails, the attack failed."]);
+  await expect(card).toBeVisible();
+  await expect(line).toHaveText("Opponent's Tyrogue attacks.");
+});
+
+test('the card up can be held to read it large', async ({ page, request }) => {
+  await reachTurn3(request);
+  await page.goto('/?battle');
+  await showAttack(page, ["P2's Tyrogue used Slappy Knuckle for 20."]);
+  const box = (await page.getByTestId('bot-card').locator('img').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await expect(page.getByTestId('card-zoom').locator('img')).toHaveAttribute('alt', 'Tyrogue');
+  await page.mouse.up();
+  await expect(page.getByTestId('card-zoom')).toHaveCount(0);
+});
+
+test('a long result stays clear of the Bench', async ({ page, request }) => {
+  await reachTurn3(request);
+  await page.goto('/?battle');
+  await showAttack(page, ["P2's Umbreon ex used Darkness Fang for 100 (+20 weakness).", "P1's Team Rocket's Mr. Mime was Knocked Out.", 'P2 scored 1 (2/3).', "P2's Umbreon ex took 10 from poison."]);
+  const line = page.getByTestId('bot-line');
+  await expect(line).toContainText('from poison', { timeout: 5000 });
+  const box = (await line.boundingBox())!;
+  const bench = (await page.getByTestId('opp-bench').boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(bench.y);
+});

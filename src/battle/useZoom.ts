@@ -11,8 +11,8 @@ export const DRAG_START_PX = 8;
 type Press = { card: CardView; x: number; y: number };
 
 // The card under the pointer, and the element it is drawn in: a hand card (data-pick), or a card in play,
-// an attached Tool or the Stadium (data-zoom).
-export function zoomTargetAt(el: Element | null, view: GameView): { card: CardView; anchor: Element } | null {
+// an attached Tool, the Stadium, or the opponent's card on show (data-zoom).
+export function zoomTargetAt(el: Element | null, view: GameView, onShow?: CardView | null): { card: CardView; anchor: Element } | null {
   const [you, opp] = view.players;
   const handEl = el?.closest('[data-pick^="hand:"]');
   const pick = handEl?.getAttribute('data-pick');
@@ -24,12 +24,13 @@ export function zoomTargetAt(el: Element | null, view: GameView): { card: CardVi
   const id = zoomEl?.getAttribute('data-zoom');
   if (!zoomEl || !id) return null;
   const mons = [you, opp].flatMap((p) => [p.active, ...p.bench]);
-  const card = view.stadium?.id === id ? view.stadium
+  const card = onShow?.id === id ? onShow
+    : view.stadium?.id === id ? view.stadium
     : mons.find((m) => m?.card.id === id)?.card ?? mons.find((m) => m?.tool?.id === id)?.tool;
   return card ? { card, anchor: zoomEl } : null;
 }
 
-export const zoomCardAt = (el: Element | null, view: GameView): CardView | null => zoomTargetAt(el, view)?.card ?? null;
+export const zoomCardAt = (el: Element | null, view: GameView, onShow?: CardView | null): CardView | null => zoomTargetAt(el, view, onShow)?.card ?? null;
 
 export function useZoom() {
   const [press, setPress] = useState<Press | null>(null);
