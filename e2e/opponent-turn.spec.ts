@@ -154,15 +154,16 @@ test('a knock-out is shown before you are asked for a new Active', async ({ page
   await expect(line).toHaveCount(0);
 });
 
-// Puts one bot attack with these result lines on the screen, as if it had just been played.
-async function showAttack(page: Page, result: string[]) {
+// Puts one bot play (an attack unless told otherwise) with these result lines on the screen, as if it had just been played.
+async function showAttack(page: Page, result: string[], { kind = 'attack', confused = false } = {}) {
   await page.waitForLoadState('networkidle'); // the screen's own first load would replace it
-  await page.evaluate(async (lines) => {
+  await page.evaluate(async ({ lines, kind, confused }) => {
     const { useGameStore } = await import('/src/game/store.ts');
     const v = useGameStore.getState().view!;
-    const attack = { ...v.actions[v.actions.length - 1], player: 1, kind: 'attack', card: v.players[1].active!.card, target: null, flips: [], result: lines };
+    const attack = { ...v.actions[v.actions.length - 1], player: 1, kind, card: v.players[1].active!.card, target: null, flips: [], result: lines };
+    v.players[1].active!.confused = confused;
     useGameStore.setState({ view: { ...v, actions: [...v.actions, attack] } as typeof v });
-  }, result);
+  }, { lines: result, kind, confused });
 }
 
 test('the card up is named by its own attack, whatever else happened first', async ({ page, request }) => {
@@ -176,10 +177,19 @@ test('the card up is named by its own attack, whatever else happened first', asy
   await expect(line).toHaveText("Opponent's Tyrogue used Slappy Knuckle.");
   await expect(line).toHaveCount(0, { timeout: 8000 });
 
-  // A Confused attacker's tails is not given away before the play lands.
-  await showAttack(page, ["P2's Tyrogue is Confused: tails, the attack failed."]);
+  // A Stadium that replaces another: the old one's discard is told first.
+  await showAttack(page, ['Arena of Antiquity was discarded.', 'P2 played Mesagoza.'], { kind: 'play_trainer' });
   await expect(card).toBeVisible();
-  await expect(line).toHaveText("Opponent's Tyrogue attacks.");
+  await expect(line).toHaveText('Opponent played Mesagoza.');
+  await expect(line).toHaveCount(0, { timeout: 8000 });
+
+  // A Confused attacker's flip is not given away before the play lands: heads and tails read the same.
+  for (const result of ["P2's Tyrogue is Confused: tails, the attack failed.", "P2's Tyrogue used Slappy Knuckle for 20."]) {
+    await showAttack(page, [result], { confused: true });
+    await expect(card).toBeVisible();
+    await expect(line).toHaveText("Opponent's Tyrogue attacks.");
+    await expect(line).toHaveCount(0, { timeout: 8000 });
+  }
 });
 
 test('the card up can be held to read it large', async ({ page, request }) => {

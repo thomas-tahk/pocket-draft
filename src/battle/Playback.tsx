@@ -123,18 +123,22 @@ export function flashAttrs(step: Step | null): Record<string, string> {
 export const handsOver = (step: Step | null, active: number) =>
   !!step && step.action.player !== active && step.action.result.some((l) => l.startsWith('---'));
 
-// With the card up, only what was played: the damage and the rest come when it lands. Another card's
-// effect can come before the attack's own line, and a Confused attacker's tails has no such line.
-function headline(a: ActionView): string {
+// The words that mark a play's own line, where another card's effect can be told before it.
+const OWN_LINE: Record<string, string> = { attack: ' used ', play_trainer: ' played ' };
+
+// With the card up, only what was played: the damage and the rest come when it lands.
+// A Confused attacker's line would give its flip away, so it reads the same either way.
+function headline(a: ActionView, confused: boolean): string {
+  if (a.kind === 'attack' && confused) return `Opponent's ${a.card?.name} attacks.`;
   const lines = linesOf(a);
-  const line = a.kind === 'attack' ? lines.find((l) => l.includes(' used ')) ?? `Opponent's ${a.card?.name} attacks.` : lines[0] ?? '';
+  const line = lines.find((l) => l.includes(OWN_LINE[a.kind] ?? '')) ?? lines[0] ?? '';
   return line.replace(/ for \d+( \(.*\))?\.$/, '.');
 }
 
-export function BotPlay({ step, announcing }: { step: Step | null; announcing: boolean }) {
+export function BotPlay({ step, announcing, confused }: { step: Step | null; announcing: boolean; confused: boolean }) {
   if (!step) return null;
   const { action } = step;
-  const lines = announcing ? [headline(action)] : linesOf(action);
+  const lines = announcing ? [headline(action, confused)] : linesOf(action);
   return (
     <>
       {announcing && action.card && <div className="bt-botcard" data-testid="bot-card"><div data-zoom={action.card.id}><CardFace card={action.card} width={230} /></div></div>}

@@ -96,7 +96,7 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
     <div className="bt-root" {...flashAttrs(step)} onContextMenu={(e) => e.preventDefault()}>
       <Board view={shown} instant={skipping} bannerWaits={handsOver(step, shown.active)} cardOnShow={announcing ? step?.action.card : null} logKey={String(gameSeed)} onEndTurn={onEndTurn} onReady={onReady} choice={step ? null : choiceFor(shown, 0, (m) => void dispatch(m))}>
         {shown.phase !== 'over' && <GameMenu onConcede={onConcede} onLeave={onExit && (() => void onLeave())} />}
-        <BotPlay step={step} announcing={announcing} />
+        <BotPlay step={step} announcing={announcing} confused={!!shown.players[1].active?.confused} />
         {canSkip && <SkipButton onSkip={skip} />}
         {intro.show && <SetupIntro view={shown} onDone={intro.finish} />}
         {confirm && <ConfirmDialog confirm={confirm} onClose={() => setConfirm(null)} />}
