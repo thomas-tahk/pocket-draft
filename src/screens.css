@@ -396,3 +396,34 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
   .drafted-row .tile-sm { --tile-w: 72px; }
   .screen-draft .screen-toolbar { margin-bottom: var(--space-2); }
 }
+
+/* Deckbuild: cards that can't be played, their fixes, and choosing what comes out. */
+.look .deck-status .dead-count { padding: 0; text-align: left; text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); }
+.deck-tile.is-dead .card-img { border: 3px solid var(--red); }
+.dead-flag { display: block; margin-top: 2px; padding: 2px 4px; border-radius: var(--radius-sm); background: var(--red); color: var(--white); font-size: var(--fs-xs); line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.look .dead-list { margin-bottom: var(--space-3); padding: var(--space-3); }
+.look .dead-list .section-title { margin: 0 0 var(--space-2); }
+.dead-list ul { list-style: none; margin: 0; padding: 0; }
+.look .dead-row button { padding: var(--space-2) var(--space-3); line-height: 1.2; }
+.dead-row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; }
+.dead-row + .dead-row { border-top: 2px solid var(--rule); }
+.dead-row p { margin: 0; }
+.dead-nofix { display: block; font-size: var(--fs-sm); }
+.needed-note { font-size: var(--fs-xs); text-align: center; }
+.look .deck-notice { position: fixed; z-index: 30; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 2px solid var(--ink); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.deck-notice p { margin: 0; flex: 1; font-size: var(--fs-sm); }
+.screen.has-notice { padding-bottom: 112px; }
+.look .swap-dialog { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-sizing: border-box; padding: 0; border: 3px solid var(--ink); border-radius: var(--radius-lg); background: var(--panel); color: var(--ink); --t-fg: var(--ink); --t-line: var(--ink); --t-focus: var(--ink); --t-off: var(--disabled-ink); --t-off-line: var(--disabled-line); --t-hover: var(--hover-panel); --t-label: var(--red); }
+.swap-dialog::backdrop { background: var(--scrim); }
+.swap-head, .swap-actions { position: sticky; background: var(--panel); padding: var(--space-3); z-index: 2; }
+.swap-head { top: 0; }
+.swap-head h2 { margin: 0 0 var(--space-1); font-size: var(--fs-lg); }
+.swap-head h2:focus { outline: none; }
+.swap-head p { margin: 0; }
+.swap-actions { bottom: 0; display: flex; gap: var(--space-2); justify-content: flex-end; align-items: center; }
+.swap-actions span { margin-right: auto; }
+.swap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--space-2); padding: var(--space-1) var(--space-3); }
+.swap-grid .tile-sm { --tile-w: 100%; }
+.swap-cell { padding: 3px; border-radius: var(--radius-md); border: 3px solid transparent; }
+.swap-cell.is-out { border-color: var(--red); background: var(--red); }
+.swap-cell.is-out .card-img { opacity: 0.45; }

@@ -1,4 +1,5 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { fillFrom } from './helpers/draft';
 import { readFileSync } from 'node:fs';
 import type { GameView, Move } from '../src/game/types';
 import { animationsSoFar, logAnimations, settled } from './fx-log';
@@ -366,10 +367,7 @@ async function draftAndBuild(page: Page) {
   }
   await page.getByRole('button', { name: 'Skip shop' }).click();
   await expect(page.getByRole('heading', { name: 'Deckbuilding' })).toBeVisible();
-  const plus = page.locator('section', { has: page.getByRole('heading', { name: /^Your draft/ }) }).getByRole('button', { name: '+' });
-  for (let i = 0; i < (await plus.count()); i++) {
-    for (let copy = 0; copy < 2 && (await plus.nth(i).isEnabled()); copy++) await plus.nth(i).click();
-  }
+  await fillFrom(page.locator('section', { has: page.getByRole('heading', { name: /^Your draft/ }) }));
   await expect(page.getByText('Deck: 20 / 20')).toBeVisible();
   await page.getByRole('button', { name: 'Finalize deck' }).click();
 }

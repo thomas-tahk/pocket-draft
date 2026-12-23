@@ -45,7 +45,7 @@ type Actions = {
   purchase: (cardId: string) => void;
   unpurchase: (cardId: string) => void;
   finalizeShop: () => void;
-  addToDeck: (cardId: string) => void;
+  setDeck: (deck: Record<string, number>) => void; // one change of several cards, and its undo
   removeFromDeck: (cardId: string) => void;
   setEnergy: (types: string[]) => void;
   finalizeDeck: (energy?: string[]) => void;
@@ -166,11 +166,7 @@ export const useDraftStore = create<State & Actions>()(
 
       finalizeShop: () => set({ shopFinalized: true }),
 
-      addToDeck: (cardId) => {
-        const { deck } = get();
-        const current = deck[cardId] ?? 0;
-        set({ deck: { ...deck, [cardId]: current + 1 } });
-      },
+      setDeck: (deck) => set({ deck }),
 
       removeFromDeck: (cardId) => {
         const { deck } = get();

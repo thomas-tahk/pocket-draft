@@ -139,7 +139,7 @@ export function App() {
     purchase,
     unpurchase,
     finalizeShop,
-    addToDeck,
+    setDeck,
     removeFromDeck,
     setEnergy,
     finalizeDeck,
@@ -344,7 +344,7 @@ export function App() {
         deck={deck}
         energy={energy ?? []}
         onEnergy={setEnergy}
-        onAdd={addToDeck}
+        onDeck={setDeck}
         onRemove={removeFromDeck}
         onFinalize={finalizeDeck}
         onCancel={reset}

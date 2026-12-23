@@ -8,6 +8,10 @@ import { useStickyHeaderPadding } from './useStickyHeaderPadding';
 import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_FALLBACK, ZONE_TYPES } from '../game/energy';
 import type { Card, EnergyType } from '../types/card';
 import { DECK_SIZE } from '../stores/draftStore';
+import { deadCards, fixAllAdds, lineContext, lowerStages, type Deck } from '../draft/evolutionLines';
+import { ChangeNotice, DeadCount, DeadList, FinalizeConfirm } from './EvolutionHelp';
+import { SwapDialog } from './SwapDialog';
+import { nameList, useDeckChanges } from './useDeckChanges';
 import {
   buildCollection,
   COPY_CAP_BY_NAME,
@@ -28,7 +32,7 @@ type Props = {
   deck: Record<string, number>;
   energy: string[]; // the player's Energy Zone choice; [] until they touch it
   onEnergy: (types: string[]) => void;
-  onAdd: (cardId: string) => void;
+  onDeck: (deck: Deck) => void;
   onRemove: (cardId: string) => void;
   onFinalize: (energy: string[]) => void;
   onCancel: () => void;
@@ -50,7 +54,7 @@ export function DeckbuildView({
   deck,
   energy,
   onEnergy,
-  onAdd,
+  onDeck,
   onRemove,
   onFinalize,
   onCancel,
@@ -95,6 +99,40 @@ export function DeckbuildView({
     return out;
   }, [deck, idToCard]);
 
+  const shopCountById = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const p of purchases) m.set(p.id, (m.get(p.id) ?? 0) + 1);
+    return m;
+  }, [purchases]);
+
+  // Shop entries cap their deck contribution at the per-card ticket count
+  // (so 1 Erika ticket = max 1 Erika in deck, not 2). Other sources just
+  // observe the global 2x-by-name cap.
+  const capFor = (entry: CollectionEntry): number => {
+    if (entry.source === 'shop') {
+      return Math.min(COPY_CAP_BY_NAME, shopCountById.get(entry.card.id) ?? 0);
+    }
+    return COPY_CAP_BY_NAME;
+  };
+
+  // Which cards can't be played, what would fix them, and every add.
+  const lines = useMemo(() => lineContext(idToCard, collection.map((e) => e.card)), [idToCard, collection]);
+  const dead = useMemo(() => deadCards(deck, lines), [deck, lines]);
+  const allFixes = useMemo(() => fixAllAdds(deck, lines), [deck, lines]);
+  const needed = new Set(allFixes.map((c) => c.id));
+  const changes = useDeckChanges(deck, lines, onDeck);
+  const full = size >= DECK_SIZE;
+  const [confirming, setConfirming] = useState(false);
+  const addCard = (card: Card) =>
+    changes.request({ adds: [...lowerStages(card, deck, lines), card], tapped: card, fix: needed.has(card.id) });
+  const removeAll = (id: string) => {
+    const next = { ...deck };
+    delete next[id];
+    onDeck(next);
+    announce(`Removed ${idToCard.get(id)?.name}.`);
+  };
+  const finalize = () => (dead.length > 0 ? setConfirming(true) : onFinalize(zone));
+
   // The types you drafted, not of the deck so far (it starts empty).
   const tally = useMemo(() => tallyTypes(picks), [picks]);
   const sortedTally = (Object.entries(tally) as [EnergyType, number][]).sort(
@@ -131,26 +169,13 @@ export function DeckbuildView({
     chip?.focus({ preventScroll: true });
   };
 
-  const shopCountById = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const p of purchases) m.set(p.id, (m.get(p.id) ?? 0) + 1);
-    return m;
-  }, [purchases]);
-
-  // Shop entries cap their deck contribution at the per-card ticket count
-  // (so 1 Erika ticket = max 1 Erika in deck, not 2). Other sources just
-  // observe the global 2x-by-name cap.
-  const capFor = (entry: CollectionEntry): number => {
-    if (entry.source === 'shop') {
-      return Math.min(COPY_CAP_BY_NAME, shopCountById.get(entry.card.id) ?? 0);
-    }
-    return COPY_CAP_BY_NAME;
-  };
-
   const canAddEntry = (entry: CollectionEntry) => {
-    if (size >= DECK_SIZE) return false;
+    if (full && !needed.has(entry.card.id)) return false;
     return deckCountByName(deck, idToCard, entry.card.name) < capFor(entry);
   };
+
+  const fixedBy = (id: string) =>
+    nameList([...new Set(dead.filter((d) => d.fix?.some((c) => c.id === id)).map((d) => d.card.name))]);
 
   const renderEntry = (entry: CollectionEntry) => {
     const inDeck = deck[entry.card.id] ?? 0;
@@ -180,7 +205,7 @@ export function DeckbuildView({
           </span>
           <span className="sr-only">{nameTotal} of {cap} copies</span>
           <button
-            onClick={() => onAdd(entry.card.id)}
+            onClick={() => addCard(entry.card)}
             disabled={addDisabled}
             className="btn-step"
             aria-label={`+ Add ${entry.card.name}`}
@@ -188,17 +213,28 @@ export function DeckbuildView({
             +
           </button>
         </div>
+        {needed.has(entry.card.id) && <span className="needed-note">Fixes {fixedBy(entry.card.id)}</span>}
       </FocusPreview>
     );
   };
 
-  const renderSection = (source: CollectionSource) => {
-    const entries = grouped[source];
+  const renderDeckTile = (card: Card, copy: number) => {
+    const stuck = dead.find((d) => d.card.id === card.id);
+    const why = stuck ? `. Can't be played: ${stuck.reason}` : '';
+    return (
+      <div key={`${card.id}-${copy}`} className={stuck ? 'deck-tile is-dead' : 'deck-tile'}>
+        <CardTile card={card} size="sm" label={`Remove ${card.name} from deck${why}`} onPick={() => onRemove(card.id)} onHover={handleHover} />
+        {stuck && <span className="dead-flag" aria-hidden="true">{stuck.reason}</span>}
+      </div>
+    );
+  };
+
+  const renderSection = (key: string, title: string, entries: CollectionEntry[]) => {
     if (entries.length === 0) return null;
     return (
-      <section key={source} style={{ marginTop: 16 }}>
+      <section key={key} style={{ marginTop: 16 }}>
         <h2 className="section-title">
-          {SOURCE_LABEL[source]} ({entries.length})
+          {title} ({entries.length})
         </h2>
         <div className="shelf-grid">
           {entries.map(renderEntry)}
@@ -208,14 +244,17 @@ export function DeckbuildView({
   };
 
   return (
-    <div className="screen">
+    <div className={changes.notice ? 'screen has-notice' : 'screen'}>
       <main className="screen-main">
         <header className="screen-header">
           <h1 className="screen-title">Deckbuilding</h1>
           <div className="screen-header-actions">
-            <div role="status" className="muted deck-status">
-              <span>Deck: {size} / {DECK_SIZE}</span>
-              <span className="screen-header-note">{finalizeBlocker}</span>
+            <div className="deck-status">
+              <div role="status" className="muted deck-status">
+                <span>Deck: {size} / {DECK_SIZE}</span>
+                <span className="screen-header-note">{finalizeBlocker}</span>
+              </div>
+              <DeadCount dead={dead} />
             </div>
             <button
               type="button"
@@ -237,14 +276,23 @@ export function DeckbuildView({
               )}
               <span className="energy-summary-change" aria-hidden="true">{zone.length === 0 ? 'Choose' : 'Change'}</span>
             </button>
+            {allFixes.length > 0 && (
+              <button type="button" className="btn-primary" onClick={() => changes.request({ adds: allFixes, fix: true })}>
+                Fix all
+              </button>
+            )}
             <button
-              className="btn-primary"
-              onClick={() => onFinalize(zone)}
+              id="finalize-open"
+              className={dead.length > 0 ? undefined : 'btn-primary'}
+              onClick={finalize}
               disabled={finalizeBlocker !== ''}
               title={finalizeBlocker}
             >
-              Finalize deck
+              {dead.length > 0 && finalizeBlocker === '' ? 'Finalize anyway' : 'Finalize deck'}
             </button>
+            {confirming && dead.length > 0 && (
+              <FinalizeConfirm dead={dead} onConfirm={() => onFinalize(zone)} onCancel={() => setConfirming(false)} />
+            )}
           </div>
         </header>
         <div className="screen-toolbar">
@@ -258,6 +306,8 @@ export function DeckbuildView({
           unlock their under-evolutions (all functional variants) for free. Trainers come only from
           your draft and the shop.
         </p>
+
+        {renderSection('needed', 'Your deck needs', collection.filter((e) => needed.has(e.card.id)))}
 
         <div ref={pickerRef} className="zone-picker" role="group" data-testid="energy-picker" aria-labelledby="zone-title">
           <h2 id="zone-title" className="section-title">
@@ -289,13 +339,16 @@ export function DeckbuildView({
           </div>
         </div>
 
-        {SOURCE_ORDER.map(renderSection)}
+        {SOURCE_ORDER.map((source) =>
+          renderSection(source, SOURCE_LABEL[source], grouped[source].filter((e) => !needed.has(e.card.id))),
+        )}
       </main>
 
       <aside className="screen-aside" aria-labelledby="deck-aside-title">
         <h2 id="deck-aside-title" className="aside-title">
           Deck ({size} / {DECK_SIZE})
         </h2>
+        <DeadList dead={dead} full={full} onFix={(adds) => changes.request({ adds, fix: true })} onDrop={(d) => removeAll(d.card.id)} />
         {deckCards.length === 0 ? (
           <>
             <p className="muted-xs">No cards yet.</p>
@@ -304,21 +357,22 @@ export function DeckbuildView({
         ) : (
           <div className="tile-grid-sm" role="group" aria-labelledby="deck-aside-title">
             {deckCards.map(({ card, count }) =>
-              Array.from({ length: count }).map((_, i) => (
-                <CardTile
-                  key={`${card.id}-${i}`}
-                  card={card}
-                  size="sm"
-                  label={`Remove ${card.name} from deck`}
-                  onPick={() => onRemove(card.id)}
-                  onHover={handleHover}
-                />
-              )),
+              Array.from({ length: count }).map((_, i) => renderDeckTile(card, i)),
             )}
           </div>
         )}
       </aside>
 
+      {changes.notice && <ChangeNotice notice={changes.notice} onUndo={changes.undo} onDismiss={changes.dismiss} />}
+      {changes.pending && changes.needOut > 0 && (
+        <SwapDialog
+          copies={deckCards.flatMap(({ card, count }) => Array<Card>(count).fill(card))}
+          adds={changes.pending.adds}
+          needOut={changes.needOut}
+          onConfirm={changes.confirm}
+          onCancel={changes.cancel}
+        />
+      )}
       <CardPreview hover={hover} />
     </div>
   );
