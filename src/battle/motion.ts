@@ -88,16 +88,25 @@ const cardOf = (key: string) => key.slice(0, key.indexOf('#'));
 
 // A card has one key in the hand and another in play. Between the two it is the
 // same card, so its old spot is filed under its new key and it slides from there.
-export function followHandCards(was: Map<string, Snap>, after: Map<string, Snap>): Map<string, Snap> {
+// drewOver: a card new in the hand was drawn, so it is not the one that left play.
+export function followHandCards(was: Map<string, Snap>, after: Map<string, Snap>, drewOver: boolean): Map<string, Snap> {
   const out = new Map(was);
   for (const [key, snap] of after) {
-    if (was.has(key) || !key.includes('#')) continue;
+    if (was.has(key) || !key.includes('#') || (drewOver && snap.zone === 'hand')) continue;
     const moved = [...out].find(([k, s]) => !after.has(k) && cardOf(k) === cardOf(key) && (s.zone === 'hand') !== (snap.zone === 'hand'));
     if (!moved) continue;
     out.delete(moved[0]);
     out.set(key, moved[1]);
   }
   return out;
+}
+
+// Your Pokémon was knocked out and every card your hand gained came off the
+// deck. Rescue Scarf also gives up a point, but its card comes on top of the draw.
+export function drewAfterKnockout(before: GameView, now: GameView): boolean {
+  const [you, wasYou] = [now.players[0], before.players[0]];
+  const lostOne = now.players[1].points > before.players[1].points;
+  return lostOne && you.handCount - wasYou.handCount <= wasYou.deckCount - you.deckCount;
 }
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -1,8 +1,8 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { animationsSoFar, logAnimations, settled } from './fx-log';
 
-// The board follows cards by a key made from their card id and copy number
-// (src/battle/motion.ts). A card in play must keep its key when another copy
+// The board follows cards by a key made from their card id and, in play, the
+// Pokémon's own number (src/battle/motion.ts). A card in play must keep its key when another copy
 // of it enters or leaves the hand, or the wrong card moves: the Active would
 // fly in from the hand when its twin is benched.
 
