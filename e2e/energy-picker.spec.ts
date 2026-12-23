@@ -102,7 +102,9 @@ test('the Energy Zone picker reaches every battle: only Water or Fire show', asy
 
   const seen = new Set<string>();
   let turns = 0;
-  for (let round = 0; round < 60 && turns < 6; round++) {
+  // By the clock, not by rounds: the opponent's turn plays out on the board and can take many polls.
+  const deadline = Date.now() + 90_000;
+  while (turns < 6 && Date.now() < deadline) {
     const state = await page.evaluate(async () => {
       const { useGameStore } = await import('/src/game/store.ts');
       const g = useGameStore.getState();
@@ -120,8 +122,8 @@ test('the Energy Zone picker reaches every battle: only Water or Fire show', asy
     if (state.over) {
       // A short game: Rematch keeps the run's types, and play on until enough turns are seen.
       const rematch = page.getByTestId('end-screen').getByRole('button', { name: 'Rematch' });
-      if (turns >= 4 || !(await rematch.isVisible())) break;
-      await rematch.click();
+      if (turns >= 4) break;
+      await rematch.click({ timeout: 20_000 }); // the end screen waits for the last play to be shown
       await expect(page.getByTestId('setup-intro')).toHaveCount(0, { timeout: 10_000 });
       await setUp();
       continue;
