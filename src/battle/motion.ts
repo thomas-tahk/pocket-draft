@@ -103,6 +103,8 @@ export function followHandCards(was: Map<string, Snap>, after: Map<string, Snap>
 
 // Your Pokémon was knocked out and every card your hand gained came off the
 // deck. Rescue Scarf also gives up a point, but its card comes on top of the draw.
+// Breaks once an attack can also discard from your deck or hand as it knocks out
+// a Scarf holder: then the engine should say which Pokémon went back to the hand.
 export function drewAfterKnockout(before: GameView, now: GameView): boolean {
   const [you, wasYou] = [now.players[0], before.players[0]];
   const lostOne = now.players[1].points > before.players[1].points;
