@@ -193,7 +193,7 @@ func (g *Game) validateAndApply(ev Event) error {
 func (g *Game) applySetupActive(e SetupActive) {
 	pl := &g.S.Players[e.Player]
 	idx := indexInHand(pl.Hand, e.CardID)
-	pl.Active = newInPlay(pl.Hand[idx], 0)
+	pl.Active = g.enterPlay(pl.Hand[idx], 0)
 	pl.Hand = removeAt(pl.Hand, idx)
 	g.narrate("%s placed an Active.", side(e.Player))
 }
@@ -201,7 +201,7 @@ func (g *Game) applySetupActive(e SetupActive) {
 func (g *Game) applySetupBench(e SetupBench) {
 	pl := &g.S.Players[e.Player]
 	idx := indexInHand(pl.Hand, e.CardID)
-	pl.Bench[e.Slot] = newInPlay(pl.Hand[idx], 0)
+	pl.Bench[e.Slot] = g.enterPlay(pl.Hand[idx], 0)
 	pl.Hand = removeAt(pl.Hand, idx)
 	g.narrate("%s placed a Pokémon on the bench.", side(e.Player))
 }
@@ -239,7 +239,7 @@ func (g *Game) applyPlayBasic(e PlayBasic) {
 	idx := indexInHand(pl.Hand, e.CardID)
 	c := pl.Hand[idx]
 	pl.Hand = removeAt(pl.Hand, idx)
-	pl.Bench[e.Slot] = newInPlay(c, g.S.Turn)
+	pl.Bench[e.Slot] = g.enterPlay(c, g.S.Turn)
 	g.narrate("%s played %s to the bench.", side(e.Player), c.Name)
 }
 
@@ -710,6 +710,14 @@ func ReplayDecks(seed uint64, decks [2]Deck, events []Event) (*Game, error) {
 
 func newInPlay(c Card, placedTurn int) *InPlay {
 	return &InPlay{Card: c, Energy: map[Energy]int{}, PlacedTurn: placedTurn}
+}
+
+// enterPlay is a newInPlay with the game's next Pokémon number.
+func (g *Game) enterPlay(c Card, placedTurn int) *InPlay {
+	g.S.placed++
+	mon := newInPlay(c, placedTurn)
+	mon.ID = g.S.placed
+	return mon
 }
 
 func targetMon(pl *Player, target int) *InPlay {

@@ -3,6 +3,7 @@ package engine
 // InPlay is a Pokémon on the board: its current card (which changes on
 // evolution), accumulated damage, attached energy, and status conditions.
 type InPlay struct {
+	ID         int // its number in the order Pokémon entered play; evolving keeps it
 	Card       Card
 	Damage     int
 	Energy     map[Energy]int
@@ -128,6 +129,7 @@ type State struct {
 	Pending      *Prompt
 	Winner       int            // -1 until the game ends, and on a tie
 	Reason       EndReason      // why the game ended; NoReason until it does
+	placed       int            // how many Pokémon have entered play (InPlay.ID)
 	Mode         Mode           // who the game is against; set before the first event
 	Stadium      *Card          // the Stadium in play, shared by both players (spec A6); nil when none
 	StadiumOwner int            // who played the Stadium in play; its discard takes it when it goes

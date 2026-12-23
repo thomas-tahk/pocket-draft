@@ -20,7 +20,7 @@ func fossilTargets(g *Game, p int) []Spot {
 }
 
 func (g *Game) playFossil(p int, c Card, at Spot) {
-	g.S.Players[p].Bench[at.Pos-1] = newInPlay(c, g.S.Turn)
+	g.S.Players[p].Bench[at.Pos-1] = g.enterPlay(c, g.S.Turn)
 	g.narrate("%s put %s on the Bench.", side(p), c.Name)
 }
 

@@ -4,11 +4,11 @@ import type { ActionView, GameView, InPlayView, PlayerView } from '../game/types
 // changed place slides from where it was to where it is now (FLIP, with the
 // Web Animations API); a card that just appeared comes from its origin (the
 // deck, the opponent's hand); a played Trainer shows in the middle on its way
-// to the discard; a knocked-out Pokémon fades toward the discard. The engine
-// sends no per-card instance id, so a card's key is made here: player + card
-// id + its count among that player's visible copies. Two copies of one card
-// look the same, so which copy "moved" is never visible. Look and timing are
-// placeholders for the owner (docs/questions/M3.md).
+// to the discard; a knocked-out Pokémon fades toward the discard. A Pokémon's
+// key is player + card id + its own number from the engine, so a twin never
+// takes its place. Hand cards have no number: theirs is their count among that
+// hand's copies, which look the same, so which copy "moved" is never visible.
+// Look and timing are placeholders for the owner (docs/questions/M3.md).
 
 export const FLIP_MS = 220; // owner: each animation 400 ms at most, "doesn't have to be fancy"
 const TRAINER_MS = 400;
@@ -28,11 +28,10 @@ function counter(side: number) {
 }
 
 // Face-down cards (an opponent's hand, a hidden setup pick) have no identity; they are keyed by place.
-// Cards in play are counted before the hand, so a copy drawn or played never shifts the key of one in play.
 export function sideKeys(side: number, p: PlayerView): SideKeys {
   const next = counter(side);
-  const mon = (m: InPlayView | null, at: string) => (!m ? '' : m.faceDown ? `p${side}:down:${at}` : next(m.card.id));
-  const tool = (m: InPlayView | null) => (m?.tool ? next(m.tool.id) : '');
+  const mon = (m: InPlayView | null, at: string) => (!m ? '' : m.faceDown ? `p${side}:down:${at}` : `p${side}:${m.card.id}#m${m.id}`);
+  const tool = (m: InPlayView | null) => (m?.tool ? `p${side}:${m.tool.id}#t${m.id}` : '');
   const active = mon(p.active, 'a');
   const activeTool = tool(p.active);
   const bench = p.bench.map((m, i) => mon(m, `b${i}`));
@@ -82,6 +81,22 @@ export function snapshot(root: HTMLElement): Map<string, Snap> {
     const energy = energyIcons(el).map((i) => ({ ...boxOf(i), type: i.dataset.energy!, clone: copyOf(i) }));
     out.set(el.dataset.fx!, { ...boxOf(el), clone: copyOf(el), owner: ownerOf(el), zone: zoneOf(el), energy });
   });
+  return out;
+}
+
+const cardOf = (key: string) => key.slice(0, key.indexOf('#'));
+
+// A card has one key in the hand and another in play. Between the two it is the
+// same card, so its old spot is filed under its new key and it slides from there.
+export function followHandCards(was: Map<string, Snap>, after: Map<string, Snap>): Map<string, Snap> {
+  const out = new Map(was);
+  for (const [key, snap] of after) {
+    if (was.has(key) || !key.includes('#')) continue;
+    const moved = [...out].find(([k, s]) => !after.has(k) && cardOf(k) === cardOf(key) && (s.zone === 'hand') !== (snap.zone === 'hand'));
+    if (!moved) continue;
+    out.delete(moved[0]);
+    out.set(key, moved[1]);
+  }
   return out;
 }
 

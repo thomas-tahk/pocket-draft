@@ -39,6 +39,7 @@ type cardView struct {
 }
 
 type inPlayView struct {
+	ID          int            `json:"id"` // tells two copies of a card apart (engine.InPlay.ID)
 	Card        cardView       `json:"card"`
 	Damage      int            `json:"damage"`
 	RemainingHP int            `json:"remainingHp"`
@@ -338,6 +339,7 @@ func toInPlayView(p *engine.InPlay) *inPlayView {
 		}
 	}
 	return &inPlayView{
+		ID:                    p.ID,
 		Card:                  toCardView(p.Card),
 		Damage:                p.Damage,
 		RemainingHP:           p.Card.HP - p.Damage,

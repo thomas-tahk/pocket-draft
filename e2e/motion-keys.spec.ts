@@ -35,3 +35,42 @@ test('benching a copy of your Active moves only the benched card', async ({ page
   expect(log.some((a) => a.zone === 'my-bench' && a.key !== ''), 'the benched card slides in').toBe(true);
   expect(log.filter((a) => a.zone === 'my-active'), 'the Active stays put').toEqual([]);
 });
+
+type View = { phase: string; active: number; pending: { player: number } | null };
+
+async function botPlaysUntilYou(api: APIRequestContext) {
+  for (let i = 0; i < 60; i++) {
+    const v: View = await (await api.get('/api/state')).json();
+    if (v.phase === 'main' && (v.pending ? v.pending.player : v.active) === 0) return;
+    await api.post('/api/bot');
+  }
+}
+
+// Seed 19: the bot's second turn knocks out your Active (50 HP left) and its undamaged twin steps up from the Bench.
+test('a twin that steps up for a knocked-out Active is not shown healing', async ({ page, request }) => {
+  test.setTimeout(60_000);
+  const twin = 'A1-062';
+  await request.post('/api/new', { data: { seed: 19, you: DECK, bot: DECK } });
+  await request.post('/api/move', { data: { type: 'SetupActive', player: 0, cardId: twin } });
+  await request.post('/api/move', { data: { type: 'SetupBench', player: 0, cardId: twin, slot: 0 } });
+  await request.post('/api/move', { data: { type: 'SetupReady', player: 0 } });
+  await botPlaysUntilYou(request);
+  await request.post('/api/move', { data: { type: 'EndTurn', player: 0 } });
+  await botPlaysUntilYou(request);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await logAnimations(page);
+  await page.goto('/?battle');
+  await expect(page.getByTestId('turn-banner')).toBeHidden({ timeout: 3000 });
+  await settled(page);
+  await expect(page.getByTestId('my-active').getByTestId('hp')).toHaveText('50');
+
+  await page.getByTestId('end-turn').getByRole('button').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'End Turn' }).click(); // unused Energy
+  await expect(page.getByTestId('my-bench').locator('img'), 'the twin left the Bench').toHaveCount(0, { timeout: 30_000 });
+  await settled(page);
+
+  const log = await animationsSoFar(page);
+  expect(log.filter((a) => a.text.startsWith('+')), 'nothing healed').toEqual([]);
+  expect(log.filter((a) => a.text.startsWith('-')), 'the hit that knocked it out').toHaveLength(1);
+  expect(log.some((a) => a.zone === 'my-active' && a.key !== '' && a.props.includes('translate') && a.stops === 2), 'the twin slides in').toBe(true);
+});

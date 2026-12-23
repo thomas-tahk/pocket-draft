@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { GameView } from '../game/types';
-import { moveCards, popNewPips, reducedMotion, removedCards, settle, snapshot, type Snap } from './motion';
+import { followHandCards, moveCards, popNewPips, reducedMotion, removedCards, settle, snapshot, type Snap } from './motion';
 import { resultsLand } from './results';
 
 // Runs every board animation when the view changes (motion.ts: where cards
@@ -22,7 +22,7 @@ export function useBoardMotion(root: RefObject<HTMLElement | null>, view: GameVi
     last.current = { snaps: after, view };
     const newGame = !prev || view.actions.length < prev.view.actions.length;
     if (newGame || prev.view === view || skip.current || reducedMotion()) return;
-    const change = { root: el, was: prev.snaps, after, before: prev.view, now: view };
+    const change = { root: el, was: followHandCards(prev.snaps, after), after, before: prev.view, now: view };
     moveCards(change);
     removedCards(change);
     resultsLand(change);
