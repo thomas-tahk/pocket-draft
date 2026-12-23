@@ -247,7 +247,7 @@ func (BenchOppBasicFromDiscard) Apply(ctx *EffectContext) {
 		pl.Discard = removeAt(pl.Discard, idx[i])
 		for slot := range pl.Bench {
 			if pl.Bench[slot] == nil {
-				pl.Bench[slot] = newInPlay(c, g.S.Turn)
+				pl.Bench[slot] = g.enterPlay(c, g.S.Turn)
 				break
 			}
 		}

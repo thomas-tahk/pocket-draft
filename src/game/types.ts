@@ -21,6 +21,7 @@ export type CardView = {
 };
 
 export type InPlayView = {
+  id: number; // this Pokémon's own number: two copies of a card differ, evolving keeps it
   card: CardView;
   damage: number;
   remainingHp: number;

@@ -395,7 +395,7 @@ func (BenchOppBasics) Apply(ctx *EffectContext) {
 			keep = append(keep, c)
 			continue
 		}
-		pl.Bench[slot] = newInPlay(c, ctx.g.S.Turn)
+		pl.Bench[slot] = ctx.g.enterPlay(c, ctx.g.S.Turn)
 		ctx.g.narrate("%s's %s was put onto the Bench.", side(opp), c.Name)
 	}
 	pl.Hand = keep
