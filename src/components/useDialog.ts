@@ -29,3 +29,12 @@ export const onEscape = (cancel: () => void) => (e: { key: string; stopPropagati
     cancel();
   }
 };
+
+// Clicking the page behind a dialog drops focus out of it: Escape must still close it.
+export function useEscapeAnywhere(cancel: () => void) {
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => e.key === 'Escape' && cancel();
+    document.addEventListener('keydown', close);
+    return () => document.removeEventListener('keydown', close);
+  }, [cancel]);
+}

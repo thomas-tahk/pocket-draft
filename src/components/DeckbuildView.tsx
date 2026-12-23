@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { announce } from '../announce';
 import { EmptySlots } from './EmptySlots';
 import { AbandonDraft } from './AbandonDraft';
@@ -8,7 +8,7 @@ import { useStickyHeaderPadding } from './useStickyHeaderPadding';
 import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_FALLBACK, ZONE_TYPES } from '../game/energy';
 import type { Card, EnergyType } from '../types/card';
 import { DECK_SIZE } from '../stores/draftStore';
-import { deadCards, fixAllAdds, lineContext, lowerStages, type Deck } from '../draft/evolutionLines';
+import { deadCards, fixAllAdds, lineContext, lowerStages, swapMarks, type Deck } from '../draft/evolutionLines';
 import { ChangeNotice, DeadCount, DeadList, FinalizeConfirm } from './EvolutionHelp';
 import { SwapDialog } from './SwapDialog';
 import { nameList, useDeckChanges } from './useDeckChanges';
@@ -122,15 +122,12 @@ export function DeckbuildView({
   const needed = new Set(allFixes.map((c) => c.id));
   const changes = useDeckChanges(deck, lines, onDeck);
   const full = size >= DECK_SIZE;
+  // A Fix all needs its adds plus a copy of each card it fixes; past that it can't work.
+  const fixAllFits = allFixes.length + dead.filter((d) => d.fix).length <= DECK_SIZE;
   const [confirming, setConfirming] = useState(false);
+  useEffect(() => setConfirming(false), [deck]); // it spoke about the deck as it was
   const addCard = (card: Card) =>
     changes.request({ adds: [...lowerStages(card, deck, lines), card], tapped: card, fix: needed.has(card.id) });
-  const removeAll = (id: string) => {
-    const next = { ...deck };
-    delete next[id];
-    onDeck(next);
-    announce(`Removed ${idToCard.get(id)?.name}.`);
-  };
   const finalize = () => (dead.length > 0 ? setConfirming(true) : onFinalize(zone));
 
   // The types you drafted, not of the deck so far (it starts empty).
@@ -170,7 +167,6 @@ export function DeckbuildView({
   };
 
   const canAddEntry = (entry: CollectionEntry) => {
-    if (full && !needed.has(entry.card.id)) return false;
     return deckCountByName(deck, idToCard, entry.card.name) < capFor(entry);
   };
 
@@ -276,7 +272,7 @@ export function DeckbuildView({
               )}
               <span className="energy-summary-change" aria-hidden="true">{zone.length === 0 ? 'Choose' : 'Change'}</span>
             </button>
-            {allFixes.length > 0 && (
+            {allFixes.length > 0 && fixAllFits && (
               <button type="button" className="btn-primary" onClick={() => changes.request({ adds: allFixes, fix: true })}>
                 Fix all
               </button>
@@ -290,7 +286,7 @@ export function DeckbuildView({
             >
               {dead.length > 0 && finalizeBlocker === '' ? 'Finalize anyway' : 'Finalize deck'}
             </button>
-            {confirming && dead.length > 0 && (
+            {confirming && dead.length > 0 && finalizeBlocker === '' && (
               <FinalizeConfirm dead={dead} onConfirm={() => onFinalize(zone)} onCancel={() => setConfirming(false)} />
             )}
           </div>
@@ -348,7 +344,7 @@ export function DeckbuildView({
         <h2 id="deck-aside-title" className="aside-title">
           Deck ({size} / {DECK_SIZE})
         </h2>
-        <DeadList dead={dead} full={full} onFix={(adds) => changes.request({ adds, fix: true })} onDrop={(d) => removeAll(d.card.id)} />
+        <DeadList dead={dead} full={full} tooMany={!fixAllFits} onFix={(adds) => changes.request({ adds, fix: true })} onDrop={(d) => changes.drop(d.card.id)} />
         {deckCards.length === 0 ? (
           <>
             <p className="muted-xs">No cards yet.</p>
@@ -368,6 +364,7 @@ export function DeckbuildView({
         <SwapDialog
           copies={deckCards.flatMap(({ card, count }) => Array<Card>(count).fill(card))}
           adds={changes.pending.adds}
+          marks={swapMarks(deck, changes.pending.adds, lines)}
           needOut={changes.needOut}
           onConfirm={changes.confirm}
           onCancel={changes.cancel}

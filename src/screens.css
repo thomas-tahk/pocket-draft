@@ -408,6 +408,7 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .dead-row { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; }
 .dead-row + .dead-row { border-top: 2px solid var(--rule); }
 .dead-row p { margin: 0; }
+.look .dead-too-many { margin: 0 0 var(--space-2); font-size: var(--fs-sm); }
 .dead-nofix { display: block; font-size: var(--fs-sm); }
 .needed-note { font-size: var(--fs-xs); text-align: center; }
 .look .deck-notice { position: fixed; z-index: 30; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 2px solid var(--ink); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }

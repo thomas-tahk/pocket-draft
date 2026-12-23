@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
+import type { SwapMark } from '../draft/evolutionLines';
 import type { Card } from '../types/card';
 import { CardPreview, type HoverState } from './CardPreview';
 import { CardTile } from './CardTile';
@@ -7,6 +8,7 @@ import { nameList } from './useDeckChanges';
 type Props = {
   copies: Card[]; // the deck, one entry per copy
   adds: Card[];
+  marks: ReadonlyMap<string, SwapMark>; // by card id
   needOut: number;
   onConfirm: (removedIds: string[]) => void;
   onCancel: () => void;
@@ -32,15 +34,41 @@ function useChosen(limit: number) {
   return { chosen, toggle };
 }
 
-const copyLabel = (copies: Card[], i: number) => {
+const MARK_TEXT: Record<SwapMark, string> = { cant: "Can't play", fixing: 'Being fixed' };
+
+function copyLabel(copies: Card[], i: number, mark?: SwapMark) {
   const card = copies[i];
   const same = copies.filter((c) => c.id === card.id).length;
   const nth = copies.slice(0, i + 1).filter((c) => c.id === card.id).length;
-  return same > 1 ? `Take out ${card.name}, copy ${nth}` : `Take out ${card.name}`;
+  const which = same > 1 ? `, copy ${nth}` : '';
+  const note = mark ? ` (${MARK_TEXT[mark].toLowerCase()})` : '';
+  return `Take out ${card.name}${which}${note}`;
+}
+
+type ChoicesProps = Pick<Props, 'copies' | 'marks'> & {
+  chosen: number[];
+  onToggle: (i: number) => void;
+  onHover: (hover: HoverState) => void;
 };
 
+function SwapChoices({ copies, marks, chosen, onToggle, onHover }: ChoicesProps) {
+  return (
+    <div className="swap-grid">
+      {copies.map((card, i) => {
+        const mark = marks.get(card.id);
+        return (
+          <div key={`${card.id}-${i}`} className={chosen.includes(i) ? 'swap-cell is-out' : 'swap-cell'}>
+            <CardTile card={card} size="sm" label={copyLabel(copies, i, mark)} pressed={chosen.includes(i)} onPick={() => onToggle(i)} onHover={onHover} />
+            {mark && <span className="dead-flag" aria-hidden="true">{MARK_TEXT[mark]}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 // The deck is full: the player picks what leaves. Nothing is picked for them.
-export function SwapDialog({ copies, adds, needOut, onConfirm, onCancel }: Props) {
+export function SwapDialog({ copies, adds, marks, needOut, onConfirm, onCancel }: Props) {
   const ref = useModal();
   const { chosen, toggle } = useChosen(needOut);
   const [hover, setHover] = useState<HoverState>(null);
@@ -52,13 +80,7 @@ export function SwapDialog({ copies, adds, needOut, onConfirm, onCancel }: Props
           Adding {nameList(adds.map((c) => c.name))}. Choose {needOut} {needOut === 1 ? 'card' : 'cards'} to take out.
         </p>
       </div>
-      <div className="swap-grid">
-        {copies.map((card, i) => (
-          <div key={`${card.id}-${i}`} className={chosen.includes(i) ? 'swap-cell is-out' : 'swap-cell'}>
-            <CardTile card={card} size="sm" label={copyLabel(copies, i)} pressed={chosen.includes(i)} onPick={() => toggle(i)} onHover={setHover} />
-          </div>
-        ))}
-      </div>
+      <SwapChoices copies={copies} marks={marks} chosen={chosen} onToggle={toggle} onHover={setHover} />
       <div className="swap-actions">
         <span aria-hidden="true">{chosen.length} / {needOut}</span>
         <button type="button" onClick={onCancel}>Cancel</button>

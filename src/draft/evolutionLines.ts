@@ -106,6 +106,14 @@ export function fixAllAdds(deck: Deck, ctx: LineContext): Card[] {
   return adds;
 }
 
+export type SwapMark = 'cant' | 'fixing';
+
+// For choosing what comes out: deck cards these adds would fix, and those that stay unplayable.
+export function swapMarks(deck: Deck, adds: Card[], ctx: LineContext): Map<string, SwapMark> {
+  const stillDead = new Set(deadCards(applyChange(deck, adds, []), ctx).map((d) => d.card.id));
+  return new Map(deadCards(deck, ctx).map((d) => [d.card.id, stillDead.has(d.card.id) ? 'cant' : 'fixing']));
+}
+
 export function applyChange(deck: Deck, adds: Card[], removedIds: string[]): Deck {
   const next = { ...deck };
   for (const id of removedIds) {

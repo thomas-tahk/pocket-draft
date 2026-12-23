@@ -38,11 +38,13 @@ export async function buildFromDraft(page: Page) {
 
 // Adds up to two copies of every card in the section, in order, until 20.
 // An evolution brings its lower stages; one that no longer fits asks what to take out, so back out.
+// At 20 every "+" still works (it asks what to take out), so the count is what ends the loop.
 export async function fillFrom(section: Locator) {
   const plus = section.getByRole('button', { name: '+' });
   const full = section.page().getByRole('dialog', { name: 'Deck is full' });
   for (let i = 0; i < (await plus.count()); i++) {
     for (let copy = 0; copy < 2 && (await plus.nth(i).isEnabled()); copy++) {
+      if (await section.page().getByText('Deck: 20 / 20').isVisible()) return;
       await plus.nth(i).click();
       if (!(await full.isVisible())) continue;
       await full.getByRole('button', { name: 'Cancel' }).click();

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { DeadCard } from '../draft/evolutionLines';
 import type { Card } from '../types/card';
-import { onEscape, useDialog } from './useDialog';
+import { onEscape, useDialog, useEscapeAnywhere } from './useDialog';
 import { nameList, type DeckNotice } from './useDeckChanges';
 
 const DEAD_LIST_ID = 'dead-cards-title';
@@ -40,17 +40,18 @@ function DeadRow({ dead, full, onFix, onDrop }: RowProps & { dead: DeadCard }) {
           {full ? 'Swap in' : 'Add'} {nameList(fix.map((c) => c.name))}
         </button>
       ) : (
-        <button type="button" onClick={() => onDrop(dead)}>Remove {card.name}</button>
+        <button type="button" onClick={() => onDrop(dead)}>Remove {card.name}{count > 1 ? ` ×${count}` : ''}</button>
       )}
     </li>
   );
 }
 
-export function DeadList({ dead, ...rowProps }: RowProps & { dead: DeadCard[] }) {
+export function DeadList({ dead, tooMany, ...rowProps }: RowProps & { dead: DeadCard[]; tooMany: boolean }) {
   if (dead.length === 0) return null;
   return (
     <section className="panel dead-list" aria-labelledby={DEAD_LIST_ID}>
       <h3 id={DEAD_LIST_ID} tabIndex={-1} className="section-title">Can't be played</h3>
+      {tooMany && <p className="dead-too-many">Too many to fix at once. Fix them one at a time.</p>}
       <ul>
         {dead.map((d) => <DeadRow key={d.card.id} dead={d} {...rowProps} />)}
       </ul>
@@ -61,6 +62,7 @@ export function DeadList({ dead, ...rowProps }: RowProps & { dead: DeadCard[] })
 // Finalizing with stuck cards is allowed, after saying which they are.
 export function FinalizeConfirm({ dead, onConfirm, onCancel }: { dead: DeadCard[]; onConfirm: () => void; onCancel: () => void }) {
   const ref = useDialog('finalize-open');
+  useEscapeAnywhere(onCancel);
   const list = nameList(dead.map((d) => (d.count > 1 ? `${d.card.name} ×${d.count}` : d.card.name)));
   return (
     <div ref={ref} role="alertdialog" aria-label="Finalize deck" aria-describedby="finalize-msg" className="run-confirm" onKeyDown={onEscape(onCancel)}>
