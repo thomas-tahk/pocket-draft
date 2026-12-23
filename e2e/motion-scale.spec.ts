@@ -56,6 +56,7 @@ test("the opponent's played cards start at hand-card size", async ({ page, reque
   const oppPlays = starts.filter((s) => s.zone === 'opp-bench' || s.zone === 'opp-active');
   expect(oppPlays.length, 'the bot played onto its board').toBeGreaterThan(0);
   const fromShow = starts.filter((s) => s.zone === 'board' && s.inPlace && s.scale > 1.5);
+  expect(fromShow.length, 'a Trainer left from the card on show').toBeGreaterThan(0);
   for (const s of fromShow) expect(Math.abs(s.width - shown), `leaves at ${s.width}px, was shown at ${shown}px`).toBeLessThanOrEqual(2);
   const others = starts.filter((s) => !fromShow.includes(s));
   expect(Math.max(...others.map((s) => s.scale)), JSON.stringify(others)).toBeLessThanOrEqual(1.5);
