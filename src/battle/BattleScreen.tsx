@@ -6,7 +6,7 @@ import type { InProgressBattle } from '../stores/run';
 import { Board } from './Board';
 import { ConfirmDialog, EndScreen, GameMenu, endTurnWarning, type Confirm } from './EndControls';
 import { choiceFor } from './Choice';
-import { SkipButton, flashAttrs, useOpponentTurn } from './Playback';
+import { BotPlay, SkipButton, flashAttrs, handsOver, useOpponentTurn } from './Playback';
 import { SetupIntro, useSetupIntro } from './Setup';
 import './battle.css';
 
@@ -59,13 +59,15 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
 
 
   // The bot (seat 1) plays whenever it is its move, one step at a time (F14).
-  const { step, canSkip, skip, skipping } = useOpponentTurn(view, botStuck, runBot);
-  const intro = useSetupIntro(view);
+  // The screen draws `shown`, which waits behind the store's view while the bot's card is up.
+  // Your next choice waits for the play on show too, or its dimmed board would hide what hit you.
+  const { shown, step, announcing, canSkip, skip, skipping } = useOpponentTurn(view, botStuck, runBot);
+  const intro = useSetupIntro(shown);
 
   if (!view && resume && error) {
     return <ResumeFailed onRetry={() => void resumeGame(resume)} onStartOver={() => { setInProgress(undefined); void startGame(deck ?? resume.yourDeck, { seed, energy: energy ?? resume.energy, bot: bot ?? resume.bot }); }} />;
   }
-  if (!view) {
+  if (!shown) {
     return <div className="bt-root"><div style={{ color: 'var(--on-page)' }}>{error ? `Couldn't reach the game server: ${error}` : 'Loading game…'}</div></div>;
   }
 
@@ -73,13 +75,15 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
   const onLeave = async () => {
     await idle(); // a move still on its way to the server must be in the saved log
     const g = useGameStore.getState();
-    if (!practice && deck && g.seed !== null) setInProgress({ ...savedStart(g, deck, energy), log: g.log, leftAt: new Date().toISOString(), closedAt: null });
+    // The game can be over while its last play is still on show: that battle is already recorded.
+    const unfinished = g.seed !== null && g.view?.phase !== 'over';
+    if (!practice && deck && unfinished) setInProgress({ ...savedStart(g, deck, energy), log: g.log, leftAt: new Date().toISOString(), closedAt: null });
     onExit?.();
   };
 
   const endTurn = () => void dispatch({ type: 'EndTurn', player: 0 });
   const onEndTurn = () => {
-    const warning = endTurnWarning(view);
+    const warning = endTurnWarning(shown);
     if (warning) setConfirm({ text: warning, okLabel: 'End Turn', onOk: endTurn });
     else endTurn();
   };
@@ -90,12 +94,13 @@ export function BattleScreen({ deck, energy, bot, seed, sink = draftSink, onExit
   return (
     // A long press zooms a card; never the browser's image menu (iOS callout in battle.css).
     <div className="bt-root" {...flashAttrs(step)} onContextMenu={(e) => e.preventDefault()}>
-      <Board view={view} instant={skipping} logKey={String(gameSeed)} onEndTurn={onEndTurn} onReady={onReady} choice={choiceFor(view, 0, (m) => void dispatch(m))}>
-        {view.phase !== 'over' && <GameMenu onConcede={onConcede} onLeave={onExit && (() => void onLeave())} />}
+      <Board view={shown} instant={skipping} bannerWaits={handsOver(step, shown.active)} cardOnShow={announcing ? step?.action.card : null} logKey={String(gameSeed)} onEndTurn={onEndTurn} onReady={onReady} choice={step ? null : choiceFor(shown, 0, (m) => void dispatch(m))}>
+        {shown.phase !== 'over' && <GameMenu onConcede={onConcede} onLeave={onExit && (() => void onLeave())} />}
+        <BotPlay step={step} announcing={announcing} confused={!!shown.players[1].active?.confused} />
         {canSkip && <SkipButton onSkip={skip} />}
-        {intro.show && <SetupIntro view={view} onDone={intro.finish} />}
+        {intro.show && <SetupIntro view={shown} onDone={intro.finish} />}
         {confirm && <ConfirmDialog confirm={confirm} onClose={() => setConfirm(null)} />}
-        {view.phase === 'over' && <EndScreen view={view} canRematch={!deck || runOpen} onRematch={() => void restart()} onBack={onExit ?? (() => window.location.assign('/'))} />}
+        {shown.phase === 'over' && !step && <EndScreen view={shown} canRematch={!deck || runOpen} onRematch={() => void restart()} onBack={onExit ?? (() => window.location.assign('/'))} />}
       </Board>
     </div>
   );

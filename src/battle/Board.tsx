@@ -231,15 +231,15 @@ function endTurnHint(view: GameView, yourTurn: boolean): string {
   return 'Wait for your turn';
 }
 
-type BoardProps = { view: GameView; instant?: boolean; onEndTurn: () => void; onReady?: () => void; choice?: Choice | null; logKey?: string; readOnly?: boolean; children?: ReactNode };
+type BoardProps = { view: GameView; instant?: boolean; bannerWaits?: boolean; cardOnShow?: CardView | null; onEndTurn: () => void; onReady?: () => void; choice?: Choice | null; logKey?: string; readOnly?: boolean; children?: ReactNode };
 
-export function Board({ view, instant = false, onEndTurn, onReady = () => {}, choice = null, logKey = 'practice', readOnly = false, children }: BoardProps) {
+export function Board({ view, instant = false, bannerWaits = false, cardOnShow, onEndTurn, onReady = () => {}, choice = null, logKey = 'practice', readOnly = false, children }: BoardProps) {
   const [you, opp] = view.players;
   const yourTurn = view.phase === 'main' && view.active === 0 && !view.pending;
   // Nothing to play but End Turn (Concede doesn't count): End Turn glows like any playable target.
   const onlyEndTurn = yourTurn && !offersPlay(you.legalMoves);
   const boardRef = useRef<HTMLDivElement>(null);
-  const { holding, flash, zoom, zoomOpened, onPointerDown } = usePlay(view);
+  const { holding, flash, zoom, zoomOpened, onPointerDown } = usePlay(view, cardOnShow);
   const activeCard = useActiveCard(view);
   const hover = useHover(view, (!!holding && holding.mode !== 'tap') || !!zoom, readOnly);
   const [logOpen, setLogOpen] = useLogOpen(logKey);
@@ -273,7 +273,7 @@ export function Board({ view, instant = false, onEndTurn, onReady = () => {}, ch
       <PlayLayer holding={holding} flash={flash} boardRef={boardRef} />
       <CardZoom card={zoom} />
       <HoverPreview hover={hover} />
-      <TurnBanner view={view} />
+      {!bannerWaits && <TurnBanner view={view} />}
       {activeCard.sheet && <ActiveSheet sheet={activeCard.sheet} />}
       {shownChoice && <ChoiceOverlay choice={shownChoice} />}
       {children}

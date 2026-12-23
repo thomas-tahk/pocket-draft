@@ -15,8 +15,10 @@ const GAP = 12;
 const EDGE = 8;
 
 // The topmost thing under the pointer, looking through a choice's dim layer so dimmed cards stay readable.
+// The opponent's card on show is large already.
 function topAt(x: number, y: number): Element | null {
-  return document.elementsFromPoint(x, y).find((el) => !el.classList.contains('bt-dim')) ?? null;
+  const top = document.elementsFromPoint(x, y).find((el) => !el.classList.contains('bt-dim'));
+  return top && !top.closest('.bt-botcard') ? top : null;
 }
 
 // A replay's zones take no pointer (they must not be clickable), so find the card by its place on screen instead.

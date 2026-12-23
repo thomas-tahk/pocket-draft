@@ -342,3 +342,24 @@ test('reopened at 89 s with a slow resume: the expiry firing mid-resume records 
   expect(run.battles).toHaveLength(0);
   expect(run.inProgress).toBeTruthy();
 });
+
+// The board waits while the bot's card is up, so the menu is still there after the store's game has ended.
+test('leaving while the winning card is up keeps the finished battle finished', async ({ page, request }) => {
+  await intoBattle(page, request);
+  await page.evaluate(async () => {
+    const { useGameStore } = await import('/src/game/store.ts');
+    const g = useGameStore.getState();
+    const v = g.view!;
+    const card = v.players[1].active!.card;
+    const attack = { ...v.actions[v.actions.length - 1], player: 1, kind: 'attack', card, target: null, flips: [], result: [`P2's ${card.name} used Tackle for 20.`, 'Game over — P2 wins 3-0.'] };
+    const record = { ...v.record, seed: g.seed!, you: g.deck!, bot: g.deck!, actions: [] };
+    useGameStore.setState({ view: { ...v, phase: 'over', outcome: 'loss', actions: [...v.actions, attack], record } as unknown as typeof v });
+  });
+  await expect(page.getByTestId('bot-card')).toBeVisible();
+  await page.getByTestId('menu').click();
+  await page.getByTestId('menu-leave').click();
+
+  await expect(page.getByTestId('run-record')).toBeVisible();
+  await expect(page.getByTestId('leave-countdown')).toHaveCount(0);
+  expect(await page.evaluate((key) => JSON.parse(localStorage.getItem(key)!).state.run.inProgress ?? null, KEY)).toBeNull();
+});

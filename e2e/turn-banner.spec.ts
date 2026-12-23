@@ -100,3 +100,22 @@ test('turn banner flashes on each turn change; only legal cards pulse', async ({
   await expectBanner(page, 'you', 'YOUR TURN');
   await expectPulseMatchesLegal(page, request);
 });
+
+test('a bot choice in the middle of your turn does not flash YOUR TURN again', async ({ page, request }) => {
+  await setupToYourFirstTurn(request);
+  await page.goto('/?battle');
+  const banner = page.getByTestId('turn-banner');
+  await expect(banner).toHaveAttribute('data-side', 'you');
+  await banner.evaluate((el) => el.setAttribute('data-first-flash', 'yes'));
+
+  await page.evaluate(async () => {
+    const { useGameStore } = await import('/src/game/store.ts');
+    const v = useGameStore.getState().view!;
+    const promote = { ...v.actions[v.actions.length - 1], player: 1, kind: 'promote', card: v.players[1].active!.card, target: null, flips: [], result: ['P2 promoted Vulpix to Active.'] };
+    useGameStore.setState({ view: { ...v, actions: [...v.actions, promote] } as typeof v });
+  });
+  const line = page.getByTestId('bot-line');
+  await expect(line).toHaveText('Opponent promoted Vulpix to Active.');
+  await expect(line).toHaveCount(0, { timeout: 5000 });
+  await expect(banner).toHaveAttribute('data-first-flash', 'yes'); // still the same flash, not a new one
+});

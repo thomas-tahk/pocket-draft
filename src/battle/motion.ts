@@ -184,6 +184,10 @@ function showTrainer(root: HTMLElement, action: ActionView, from: Box | null) {
   const start = from ?? handOrigin(root, action.player === 0 ? 'my' : 'opp');
   if (!ghost || !pile || !start) return;
   const c = ghost.at;
+  if (action.player === 1) { // its card was just on show there (Playback.tsx)
+    launch(root, ghost, [frame(c, c, 2.4, { opacity: 1 }), frame(c, pile, pile.w / c.w, { opacity: 0.8 })], FLIP_MS);
+    return;
+  }
   launch(root, ghost, [
     frame(c, start, start.w / c.w, { opacity: 0.6, offset: 0 }),
     frame(c, c, 1, { opacity: 1, offset: 0.3 }),

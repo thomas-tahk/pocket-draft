@@ -250,6 +250,8 @@ async function waitForYou(ctx: Ctx, skip: boolean): Promise<GameView> {
     await ctx.page.waitForTimeout(200);
     v = await state(ctx.api);
   }
+  // The screen shows the bot's last play before it hands over.
+  await expect(ctx.page.locator('.bt-root[data-bot-step]')).toHaveCount(0, { timeout: 15_000 });
   return v;
 }
 
