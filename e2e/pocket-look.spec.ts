@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { buildFromDraft, draftTwenty } from './helpers/draft';
+import { useTheme } from './helpers/theme';
 import { encodeDeck } from '../src/share/deckCode';
 
 // #120: one Pocket-style look across every screen. This spec
@@ -155,23 +156,23 @@ for (const vp of [
       await shot(page, 'battle');
     });
 
-    // The same three screens in a dark system setting.
-    test.describe('dark', () => {
-      test.use({ colorScheme: 'dark' });
+    // The same three screens in Daylight Sky, the other theme.
+    test.describe('daylight', () => {
       test('home, draft and deckbuild', async ({ page }) => {
         test.setTimeout(120_000);
+        await useTheme(page, 'daylight');
         await stubImages(page);
         await page.goto('/');
         await expect(page.getByRole('button', { name: 'Start draft' })).toBeVisible();
-        await shot(page, 'home-dark');
+        await shot(page, 'home-daylight');
         await page.getByRole('button', { name: 'Start draft' }).click();
         await expect(offers(page)).toHaveCount(5);
-        await shot(page, 'draft-dark');
+        await shot(page, 'draft-daylight');
         await draftTwenty(page);
         await page.getByRole('button', { name: 'Skip shop' }).click();
         await expect(page.getByRole('heading', { name: 'Deckbuilding' })).toBeVisible();
         await expect(page.getByTestId('energy-picker')).toBeInViewport();
-        await shot(page, 'deckbuild-dark');
+        await shot(page, 'deckbuild-daylight');
       });
     });
   });
@@ -197,24 +198,34 @@ async function toYourSecondTurn(api: APIRequestContext) {
   }
 }
 
-test.describe('dark colour scheme', () => {
-  test.use({ colorScheme: 'dark' });
-  test('the page is dark with light text', async ({ page }) => {
-    await page.goto('/');
-    await expect(page.getByRole('button', { name: 'Start draft' })).toBeVisible();
-    const { bg, fg } = await page.evaluate(() => {
-      const lum = (css: string) => {
-        const [r, g, b] = css.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
-          const c = Number(v) / 255;
-          return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-        });
-        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-      };
-      const st = getComputedStyle(document.body);
-      return { bg: lum(st.backgroundColor), fg: lum(st.color) };
-    });
+const bodyLuminance = async (page: Page) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: 'Start draft' })).toBeVisible();
+  return page.evaluate(() => {
+    const lum = (css: string) => {
+      const [r, g, b] = css.match(/[\d.]+/g)!.slice(0, 3).map((v) => {
+        const c = Number(v) / 255;
+        return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const st = getComputedStyle(document.body);
+    return { bg: lum(st.backgroundColor), fg: lum(st.color) };
+  });
+};
+
+test.describe('themes', () => {
+  test.use({ colorScheme: 'light' });
+  test('the default page is dark with light text, even on a light system', async ({ page }) => {
+    const { bg, fg } = await bodyLuminance(page);
     expect(bg).toBeLessThan(0.05);
     expect(fg).toBeGreaterThan(0.6);
+  });
+  test('Daylight Sky is a light page with dark text', async ({ page }) => {
+    await useTheme(page, 'daylight');
+    const { bg, fg } = await bodyLuminance(page);
+    expect(bg).toBeGreaterThan(0.8);
+    expect(fg).toBeLessThan(0.1);
   });
 });
 

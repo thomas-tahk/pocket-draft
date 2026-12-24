@@ -1,16 +1,17 @@
 import { test, expect, type Page } from '@playwright/test';
 
-// #131: dark is an option, never forced. Auto follows the phone (prefers-color-scheme); the toggle on
-// Home (Auto / Light / Dark) overrides it via data-theme on <html> and survives a reload.
+// Two named themes (owner, 2026-12-20): Midnight Arena is the default for everyone, whatever the system
+// setting says; Daylight Sky is the choice on Home. The choice is kept and set before the first paint.
 
-const LIGHT_PAGE = '#ecd9a6'; // parchment table
-const DARK_PAGE = '#430819'; // oxblood felt
+const MIDNIGHT = { page: '#161b57', chrome: '#080c2e' };
+const DAYLIGHT = { page: '#e8f6ff', chrome: '#8fd0ff' };
+const KEY = 'pocket-draft-theme';
 
-// The page colour token the blended look is drawn with right now.
 const pageColour = (page: Page) =>
   page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--page-solid').trim());
 const themeAttr = (page: Page) => page.evaluate(() => document.documentElement.getAttribute('data-theme'));
-const option = (page: Page, name: 'Auto' | 'Light' | 'Dark') =>
+const chrome = (page: Page) => page.locator('meta[name="theme-color"]').getAttribute('content');
+const option = (page: Page, name: 'Midnight Arena' | 'Daylight Sky') =>
   page.getByRole('group', { name: 'Theme' }).getByRole('button', { name, exact: true });
 
 async function home(page: Page) {
@@ -18,59 +19,52 @@ async function home(page: Page) {
   await expect(page.getByRole('button', { name: 'Start draft' })).toBeVisible();
 }
 
-test('Auto follows the emulated colour scheme', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light' });
-  await home(page);
-  await expect(option(page, 'Auto')).toHaveAttribute('aria-pressed', 'true');
-  expect(await themeAttr(page)).toBeNull();
-  expect(await pageColour(page)).toBe(LIGHT_PAGE);
+async function expectTheme(page: Page, id: 'midnight' | 'daylight') {
+  const colours = id === 'midnight' ? MIDNIGHT : DAYLIGHT;
+  expect(await themeAttr(page)).toBe(id);
+  expect(await pageColour(page)).toBe(colours.page);
+  expect(await chrome(page)).toBe(colours.chrome);
+}
 
+for (const scheme of ['light', 'dark'] as const) {
+  test(`Midnight Arena is the default on a ${scheme} system`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await home(page);
+    await expect(option(page, 'Midnight Arena')).toHaveAttribute('aria-pressed', 'true');
+    await expect(option(page, 'Daylight Sky')).toHaveAttribute('aria-pressed', 'false');
+    await expectTheme(page, 'midnight');
+    await expect(page.getByRole('group', { name: 'Theme' }).getByRole('button')).toHaveCount(2);
+  });
+}
+
+test('Daylight Sky can be chosen, holds on other screens and survives a reload', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  await expect.poll(() => pageColour(page)).toBe(DARK_PAGE);
-  // Dark body: near-black background, light text (the same check as pocket-look's dark test).
-  const bodyBg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bodyBg).toBe('rgb(67, 8, 25)');
-});
-
-test('the toggle overrides the phone setting and survives a reload', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'dark' });
   await home(page);
-  expect(await pageColour(page)).toBe(DARK_PAGE);
-
-  // Light on a dark phone.
-  await option(page, 'Light').click();
-  await expect(option(page, 'Light')).toHaveAttribute('aria-pressed', 'true');
-  await expect(option(page, 'Auto')).toHaveAttribute('aria-pressed', 'false');
-  expect(await themeAttr(page)).toBe('light');
-  expect(await pageColour(page)).toBe(LIGHT_PAGE);
+  await option(page, 'Daylight Sky').click();
+  await expect(option(page, 'Daylight Sky')).toHaveAttribute('aria-pressed', 'true');
+  await expectTheme(page, 'daylight');
   await page.reload();
-  await expect(option(page, 'Light')).toHaveAttribute('aria-pressed', 'true');
-  expect(await themeAttr(page)).toBe('light');
-  expect(await pageColour(page)).toBe(LIGHT_PAGE);
-
-  // Dark on a light phone, and it holds on other screens too.
-  await page.emulateMedia({ colorScheme: 'light' });
-  await option(page, 'Dark').click();
-  expect(await pageColour(page)).toBe(DARK_PAGE);
-  await page.reload();
-  await expect(option(page, 'Dark')).toHaveAttribute('aria-pressed', 'true');
-  expect(await pageColour(page)).toBe(DARK_PAGE);
+  await expect(option(page, 'Daylight Sky')).toHaveAttribute('aria-pressed', 'true');
+  await expectTheme(page, 'daylight');
   await page.getByRole('button', { name: /Past runs/ }).click();
   await expect(page.getByRole('heading', { name: 'Draft history' })).toBeVisible();
-  expect(await pageColour(page)).toBe(DARK_PAGE);
+  await expectTheme(page, 'daylight');
   await page.getByRole('button', { name: 'Back' }).click();
-
-  // Back to Auto: the override and its saved value are gone; the phone (light) decides again.
-  await option(page, 'Auto').click();
-  expect(await themeAttr(page)).toBeNull();
-  expect(await pageColour(page)).toBe(LIGHT_PAGE);
-  expect(await page.evaluate(() => localStorage.getItem('pocket-draft-theme'))).toBeNull();
+  await option(page, 'Midnight Arena').click();
+  await expectTheme(page, 'midnight');
   await page.reload();
-  await expect(option(page, 'Auto')).toHaveAttribute('aria-pressed', 'true');
-  expect(await pageColour(page)).toBe(LIGHT_PAGE);
+  await expectTheme(page, 'midnight');
 });
 
-test('a page whose storage is blocked still opens, on Auto, and the toggle still works', async ({ page }) => {
+for (const [saved, id] of [['light', 'daylight'], ['dark', 'midnight'], ['auto', 'midnight'], ['junk', 'midnight']] as const) {
+  test(`an old saved value "${saved}" opens in ${id}`, async ({ page }) => {
+    await page.addInitScript(([k, v]) => localStorage.setItem(k, v), [KEY, saved]);
+    await home(page);
+    await expectTheme(page, id);
+  });
+}
+
+test('a page whose storage is blocked opens on Midnight Arena and can still switch', async ({ page }) => {
   await page.addInitScript(() => {
     const block = () => {
       throw new DOMException('blocked', 'SecurityError');
@@ -80,19 +74,24 @@ test('a page whose storage is blocked still opens, on Auto, and the toggle still
     Storage.prototype.getItem = function (k: string) { return k === 'pocket-draft-theme' ? block() : real.get.call(this, k); };
     Storage.prototype.setItem = function (k: string, v: string) { return k === 'pocket-draft-theme' ? block() : real.set.call(this, k, v); };
   });
-  await page.emulateMedia({ colorScheme: 'light' });
   await home(page);
-  await expect(option(page, 'Auto')).toHaveAttribute('aria-pressed', 'true');
-  await option(page, 'Dark').click();
-  expect(await pageColour(page)).toBe(DARK_PAGE);
+  await expectTheme(page, 'midnight');
+  await option(page, 'Daylight Sky').click();
+  await expectTheme(page, 'daylight');
 });
 
-test('a saved choice is set by index.html before any app script runs', async ({ page }) => {
-  await page.emulateMedia({ colorScheme: 'light' });
-  await page.addInitScript(() => localStorage.setItem('pocket-draft-theme', 'dark'));
-  await page.route('**/src/main.tsx*', (r) => r.abort()); // no app code at all
+test('no flash: index.html sets the theme and its background before any app script runs', async ({ page }) => {
+  await page.route('**/src/main.tsx*', (r) => r.abort()); // no app code, so no stylesheet either
+  const paint = () => page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
   await page.goto('/');
-  expect(await themeAttr(page)).toBe('dark');
+  expect(await themeAttr(page)).toBe('midnight');
+  expect(await chrome(page)).toBe(MIDNIGHT.chrome);
+  expect(await paint()).toBe('rgb(8, 12, 46)');
+  await page.evaluate((k) => localStorage.setItem(k, 'light'), KEY);
+  await page.reload();
+  expect(await themeAttr(page)).toBe('daylight');
+  expect(await chrome(page)).toBe(DAYLIGHT.chrome);
+  expect(await paint()).toBe('rgb(143, 208, 255)');
 });
 
 // Owner 2026-12: no constant shine on tiles, buttons or panels. Only ex / Mega ex tiles sweep, on hover, with motion allowed.

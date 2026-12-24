@@ -5,9 +5,9 @@ import { CardBack, CardFace, EmptySlot, EnergyIcon } from './pieces';
 // attached energy as type icons along the bottom, status icons.
 
 function hpColor(fraction: number): string {
-  if (fraction > 0.5) return '#2fbf4a';
-  if (fraction > 0.25) return '#f0a020';
-  return '#e33a2a';
+  if (fraction > 0.5) return 'var(--hp-high)';
+  if (fraction > 0.25) return 'var(--hp-mid)';
+  return 'var(--hp-low)';
 }
 
 function HpBadge({ mon }: { mon: InPlayView }) {
@@ -34,11 +34,11 @@ function AttachedEnergy({ energy, size }: { energy: Record<string, number>; size
 // paralyzed Pokémon can't attack or retreat (legal.go 451, 489). Paralysis ends at the Checkup of its owner's turn once
 // that turn began with it Paralyzed, so mid-turn it is "this turn" only when paralyzedEndsThisTurn says so.
 const CONDITIONS = [
-  { key: 'poisoned', label: 'Poisoned', color: '#8a3cc4', text: 'Poisoned: takes 10 damage between turns' },
-  { key: 'burned', label: 'Burned', color: '#c23a12', text: 'Burned: takes 20 damage between turns, then a coin flip; heads cures it' },
-  { key: 'asleep', label: 'Asleep', color: '#2d5fb8', text: "Asleep: can't attack or retreat. A coin flip between turns; heads wakes it up" },
-  { key: 'paralyzed', label: 'Paralyzed', color: '#8a5a00', text: "Paralyzed: can't attack or retreat. It wears off at the end of its owner's next turn" },
-  { key: 'confused', label: 'Confused', color: '#b02a7a', text: 'Confused: flip a coin when it attacks; tails, the attack fails' },
+  { key: 'poisoned', label: 'Poisoned', color: 'var(--status-poisoned)', text: 'Poisoned: takes 10 damage between turns' },
+  { key: 'burned', label: 'Burned', color: 'var(--status-burned)', text: 'Burned: takes 20 damage between turns, then a coin flip; heads cures it' },
+  { key: 'asleep', label: 'Asleep', color: 'var(--status-asleep)', text: "Asleep: can't attack or retreat. A coin flip between turns; heads wakes it up" },
+  { key: 'paralyzed', label: 'Paralyzed', color: 'var(--status-paralyzed)', text: "Paralyzed: can't attack or retreat. It wears off at the end of its owner's next turn" },
+  { key: 'confused', label: 'Confused', color: 'var(--status-confused)', text: 'Confused: flip a coin when it attacks; tails, the attack fails' },
 ] as const;
 
 const conditionText = (c: (typeof CONDITIONS)[number], mon: InPlayView) =>

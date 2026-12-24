@@ -1,59 +1,96 @@
-/* Design tokens: the whole look is set here and nowhere else. ONE system: Playmat v2
-   (docs/chief/look/m5/playmat-v2/): felt table, card-stock panels with plum ink, solid gold buttons
-   with a plum border, heavy uppercase headings.
+/* Design tokens: every colour in the app is written here and nowhere else (src/tokens.spec.ts checks
+   that, and the contrast of every text pair).
 
-   Two themes, both from this file (owner, docs/decisions/2026-10-28-m4-review-answers.md: dark is an
-   option, never forced; follow the phone, plus a manual toggle):
-     Light  parchment table, white card stock, plum ink  (the default, and Auto on a light phone)
-     Dark   oxblood felt, cream card stock, plum ink     (Auto on a dark phone, or data-theme="dark")
-   A screen reads only the role tokens (--page-bg, --on-page, --panel ...) so it never branches on theme.
-   Every text pair is 4.5:1 or better on its surface. */
+   Two named themes (owner, 2026-12-20; docs/chief/look/m6/palettes/):
+     Midnight Arena  deep indigo night, electric blue hero, gold buttons. :root, the default for everyone.
+     Daylight Sky    bright sky blue, navy ink, sunny yellow buttons. data-theme="daylight", chosen on Home.
+   The system colour scheme is not followed. A screen reads only role tokens, so it never branches on theme. */
 
 :root {
-  /* ---------- palette (theme-independent) ---------- */
-  --felt: #8a1538;
-  --felt-2: #5a0b24;
-  --felt-3: #430819;
-  --parch: #fff8e6;
-  --parch-2: #f6e8c4;
-  --parch-3: #ecd9a6;
-  --stock: #ffffff;
-  --stock-2: #f1e8d0;
-  --gold: #ffc400;
-  --gold-hover: #ffd23f;
-  --ink: #2b0713;
-  --panel-edge: var(--ink);  /* the plum outline on a panel: light theme only */
-  --ink-muted: #6b2a37;
-  --cream: #fff1d0;
-  --cream-2: #ffe3a3;
-  --rule: #d8b66a;           /* hairlines inside a panel */
-  --white: #ffffff;
-  --red: #a50d1f;
-  --win: #0b6b32;
-  --disabled-ink: #6b4a1a;   /* disabled text on a panel */
-  --disabled-line: rgba(43, 7, 19, 0.35);
-  --hover-panel: rgba(43, 7, 19, 0.1);
-  --hover-gold: rgba(43, 7, 19, 0.12);
-  --scrim: rgba(43, 7, 19, 0.85);
+  color-scheme: dark;
 
-  /* ---------- role tokens, light (the default) ---------- */
-  color-scheme: light;
-  --page-bg: radial-gradient(ellipse at 50% 35%, var(--parch) 0, var(--parch-2) 65%, var(--parch-3) 100%) no-repeat;
-  --page-solid: var(--parch-3);
-  --on-page: var(--ink);
-  --on-page-label: var(--felt);
-  --on-page-line: var(--ink);
-  --panel: var(--stock);
-  --panel-2: var(--stock-2);
-  --bar-bg: var(--parch-3);
-  --bar-edge: 3px solid var(--ink);
-  --focus: #0a3fd1;
-  --hover-page: rgba(43, 7, 19, 0.08);
-  --seg-off: var(--stock);
-  --seg-line: var(--ink);
-  --card-edge: var(--ink-muted);
-  --off-ink: #6b4a1a;
-  --off-line: rgba(43, 7, 19, 0.4);
+  /* ---------- page ---------- */
+  --page-a: #080c2e;
+  --page-b: #161b57;
+  --page-bg: linear-gradient(180deg, var(--page-a), var(--page-b)) fixed;
+  --page-solid: var(--page-b);
+  --on-page: #f2f4ff;
+  --on-page-label: #b9c1f7;
+
+  /* ---------- panels: tiles, dialogs, trays ---------- */
+  --panel: #1b2268;
+  --panel-2: #242d85;
+  --panel-ink: #ffffff;
+  --panel-mute: #c0c7fa;
+  --panel-edge: #5a66e6;
+  --rule: #3d47a8;
+
+  /* ---------- outlined buttons and control edges ---------- */
+  --chip-bg: #1e2576;
+  --chip-ink: #ffffff;
+  --chip-hover: #2b3494;
+  --edge: #6f7bf5;
+
+  /* ---------- hero panel ---------- */
+  --hero-a: #3d4bff;
+  --hero-b: #1f27b0;
+  --hero-ink: #ffffff;
+  --hero-edge: #090d55;
+  --hero-ring: rgba(255, 255, 255, 0.19);
+  --pill: #0b1070;
+
+  /* ---------- gold: main buttons, picked cells, points, glows ---------- */
+  --gold-top: #ffe98a;
+  --gold: #ffc61f;
+  --gold-edge: #8f5f00;
+  --on-gold: #2e1c00;
+  --gold-fill: linear-gradient(180deg, var(--gold-top), var(--gold));
+  --gold-shine: rgba(255, 255, 255, 0.67);
+  --sel: #ffe98a;            /* the ring on a chosen or hovered card */
+
+  /* ---------- dark strip: opponent's turn, captions, hints, counters ---------- */
+  --strip: #0b1070;
+  --strip-ink: #ffffff;
+  --strip-mark: #ffc61f;
+
+  /* ---------- results and warnings ---------- */
+  --danger: #c0182f;         /* a fill */
+  --danger-on: #ffffff;
+  --danger-ink: #ff9ca0;     /* text and edges on the page or a panel */
+  --win: #0b7a3c;
+  --win-on: #ffffff;
+  --win-ink: #7ee2a0;
+
+  /* ---------- disabled, focus, dim ---------- */
+  --off-ink: #a9b0e0;
+  --off-line: rgba(185, 193, 247, 0.4);
+  --focus: #ffd23f;
+  --focus-hero: #ffd23f;
+  --scrim: rgba(3, 5, 22, 0.85);
+  --scrim-solid: #030516;
+  --on-scrim: #ffffff;
+  --white: #ffffff;
+
+  /* ---------- cards and game pieces (the same in both themes unless overridden) ---------- */
+  --card-edge: rgba(0, 0, 0, 0.3);
+  --card-back: radial-gradient(circle at 50% 50%, #ffffff 0 7%, #1b1f33 8% 11%, #ee3b3b 12% 24%, #ffffff 25% 27%, #2f6fe8 28% 55%, #1648b8 56%);
+  --ball-red: #ee3b3b;
+  --ball-ink: #1b1f33;
+  --sheen: rgba(255, 255, 255, 0.95);
+  --sheen-soft: rgba(255, 255, 255, 0.55);
+  --drop: rgba(0, 0, 0, 0.55);
+  --drop-soft: rgba(0, 0, 0, 0.4);
+  --hp-pill: #1b1410;
+  --hp-ink: #fff8e8;
+  --hp-high: #2fbf4a;
+  --hp-mid: #f0a020;
+  --hp-low: #e33a2a;
+  --status-ink: #ffffff;
+  --status-poisoned: #8a3cc4;
+  --status-burned: #c23a12;
+  --status-asleep: #2d5fb8;
+  --status-paralyzed: #8a5a00;
+  --status-confused: #b02a7a;
 
   /* Type: Avenir Next / Futura from the system, no web font. Headings are heavy, uppercase, tracked. */
   --font-ui: 'Avenir Next', 'Futura', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -71,14 +108,14 @@
   --track-label: 0.16em;
   --track-button: 0.08em;
 
-  /* Shape: panels 16, buttons 10, cards 5%. No glow; shadows are plain drops. */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  /* Shape and depth: rounded panels and buttons, soft drops under cards. */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
   --radius-pill: 999px;
-  --shadow-sm: 0 2px 5px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 3px 8px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.6);
+  --shadow-sm: 0 4px 10px rgba(0, 0, 0, 0.45);
+  --shadow-md: 0 8px 16px rgba(0, 0, 0, 0.5);
+  --shadow-lg: 0 14px 28px rgba(0, 0, 0, 0.6);
   --card-radius: 5%;
   --card-border: 2px solid var(--card-edge);
   --card-shadow: var(--shadow-sm);
@@ -106,63 +143,64 @@
   --type-lightning: #e8b800;
   --type-psychic: #9a4fc6;
   --type-fighting: #b8611f;
-  --type-darkness: #2c3646;
+  --type-darkness: #56668a;
   --type-metal: #7f8d9b;
   --type-dragon: #a88a1c;
   --type-colorless: #9da3ad;
-  --type-trainer: #5b6b8c;
+  --type-trainer: #8a9bc0;
   --type-spent: #b9bcc8;
 }
 
-/* ---------- role tokens, dark ----------
-   Dark follows the phone (prefers-color-scheme) unless the toggle on Home sets data-theme on <html>.
-   Written twice (system setting, then the manual override) because CSS has no mixin. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    color-scheme: dark;
-    --page-bg: radial-gradient(ellipse at 50% 35%, var(--felt) 0, var(--felt-2) 65%, var(--felt-3) 100%) no-repeat;
-    --page-solid: var(--felt-3);
-    --on-page: var(--white);
-    --on-page-label: var(--gold);
-    --on-page-line: var(--cream);
-    --panel: var(--cream);
-    --panel-edge: transparent;
-    --panel-2: var(--cream-2);
-    --bar-bg: var(--felt-3);
-    --bar-edge: 3px solid var(--gold);
-    --focus: #ffe600;
-    --hover-page: rgba(255, 241, 208, 0.14);
-    --seg-off: var(--felt-2);
-    --seg-line: var(--cream);
-    --card-edge: var(--cream);
-    --off-ink: #e8c9b8;
-    --off-line: rgba(255, 241, 208, 0.45);
+/* ---------- Daylight Sky ---------- */
+:root[data-theme='daylight'] {
+  color-scheme: light;
 
-    --type-darkness: #56668a;
-    --type-trainer: #8a9bc0;
-  }
-}
-:root[data-theme='dark'] {
-  color-scheme: dark;
-  --page-bg: radial-gradient(ellipse at 50% 35%, var(--felt) 0, var(--felt-2) 65%, var(--felt-3) 100%) no-repeat;
-  --page-solid: var(--felt-3);
-  --on-page: var(--white);
-  --on-page-label: var(--gold);
-  --on-page-line: var(--cream);
-  --panel: var(--cream);
-  --panel-edge: transparent;
-  --panel-2: var(--cream-2);
-  --bar-bg: var(--felt-3);
-  --bar-edge: 3px solid var(--gold);
-  --focus: #ffe600;
-  --hover-page: rgba(255, 241, 208, 0.14);
-  --seg-off: var(--felt-2);
-  --seg-line: var(--cream);
-  --card-edge: var(--cream);
-  --off-ink: #e8c9b8;
-  --off-line: rgba(255, 241, 208, 0.45);
+  --page-a: #8fd0ff;
+  --page-b: #e8f6ff;
+  --on-page: #0f2a5e;
+  --on-page-label: #243f76;
 
-  --type-darkness: #56668a;
-  --type-trainer: #8a9bc0;
+  --panel: #ffffff;
+  --panel-2: #e8f3ff;
+  --panel-ink: #0f2a5e;
+  --panel-mute: #2a4580;
+  --panel-edge: #4a86d0;
+  --rule: #b8d6f5;
+
+  --chip-bg: #ffffff;
+  --chip-ink: #0f2a5e;
+  --chip-hover: #e0f0ff;
+  --edge: #2a62a8;
+
+  --hero-a: #1b63e0;
+  --hero-b: #1450c8;
+  --hero-edge: #0a2f88;
+  --pill: #0a2f88;
+
+  --gold-top: #ffe27a;
+  --gold: #ffc928;
+  --gold-edge: #8a5200;
+  --on-gold: #3d2400;
+  --sel: #0f2a5e;
+
+  --strip: #0a2f88;
+  --strip-mark: #ffc928;
+
+  --danger: #a50d1f;
+  --danger-ink: #a50d1f;
+  --win: #157a30;
+  --win-ink: #0b6b32;
+
+  --off-ink: #2a4580;
+  --off-line: rgba(15, 42, 94, 0.35);
+  --focus: #0f2a5e;
+  --scrim: rgba(8, 24, 60, 0.85);
+  --scrim-solid: #08183c;
+
+  --shadow-sm: 0 4px 10px rgba(15, 42, 94, 0.3);
+  --shadow-md: 0 8px 16px rgba(15, 42, 94, 0.35);
+  --shadow-lg: 0 14px 28px rgba(15, 42, 94, 0.4);
+
+  --type-darkness: #2c3646;
+  --type-trainer: #5b6b8c;
 }
-:root[data-theme='light'] { color-scheme: light; }

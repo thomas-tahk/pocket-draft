@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { readTheme, saveTheme, THEME_CHOICES, type ThemeChoice } from '../theme';
 
-const LABEL: Record<ThemeChoice, string> = { auto: 'Auto', light: 'Light', dark: 'Dark' };
+const LABEL: Record<ThemeChoice, string> = { midnight: 'Midnight Arena', daylight: 'Daylight Sky' };
 
-// Auto / Light / Dark. Self-contained (its own styles in look.css, gold for the chosen option, the
-// surrounding text colour for the rest), so it can sit in any header or panel.
+// Midnight Arena / Daylight Sky. Self-contained (its own styles in look.css, gold for the chosen option),
+// so it can sit in any header or panel.
 export function ThemeToggle() {
   const [choice, setChoice] = useState<ThemeChoice>(readTheme);
   return (
