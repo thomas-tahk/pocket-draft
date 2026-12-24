@@ -29,7 +29,7 @@ const HERO = [
 const DRAFT_ART = 'https://limitlesstcg.nyc3.cdn.digitaloceanspaces.com/pocket/A1/A1_129_EN_SM.webp';
 
 
-// The Gauntlet is the front door: a cream panel with its two rules and one gold button (the Draft panel below it is the quiet way in).
+// The Gauntlet is the front door: a blue panel with its two rules and one gold button (the Draft panel below it is the quiet way in).
 function GauntletPanel(p: Props) {
   const [confirming, setConfirming] = useState(false);
   return (

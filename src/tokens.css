@@ -37,7 +37,6 @@
   --hero-ink: #ffffff;
   --hero-edge: #090d55;
   --hero-ring: rgba(255, 255, 255, 0.19);
-  --pill: #0b1070;
 
   /* ---------- gold: main buttons, picked cells, points, glows ---------- */
   --gold-top: #ffe98a;
@@ -175,7 +174,6 @@
   --hero-a: #1b63e0;
   --hero-b: #1450c8;
   --hero-edge: #0a2f88;
-  --pill: #0a2f88;
 
   --gold-top: #ffe27a;
   --gold: #ffc928;

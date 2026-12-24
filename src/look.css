@@ -1,5 +1,5 @@
 /* Playmat v2 for every screen outside the battle board (App.tsx puts `.look` on the root of each).
-   Colours are role tokens from tokens.css, so the same rules serve the light and the dark table.
+   Colours are role tokens from tokens.css, so the same rules serve both themes.
    Surfaces set text colours as custom properties that children inherit:
      page  (behind everything, and the sticky bar): --on-page text
      panel (panels, trays, cells):                  --panel-ink text
@@ -150,6 +150,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   color: var(--panel-ink);
 }
 .look textarea { min-height: 0; }
+.look ::placeholder { color: var(--panel-mute); opacity: 1; }
 
 /* ---------- header bar ---------- */
 

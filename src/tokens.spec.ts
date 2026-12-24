@@ -43,9 +43,10 @@ const GOLD = ['--gold-top', '--gold'];
 // [foregrounds, backgrounds, minimum]
 const PAIRS: [string[], string[], number][] = [
   [['--on-page', '--on-page-label', '--danger-ink'], PAGE, 4.5],
-  [['--panel-ink', '--panel-mute', '--danger-ink', '--win-ink'], PANEL, 4.5],
+  [['--panel-ink', '--panel-mute', '--danger-ink', '--win-ink', '--off-ink'], PANEL, 4.5],
   [['--chip-ink'], ['--chip-bg', '--chip-hover'], 4.5],
-  [['--hero-ink'], [...HERO, '--pill'], 4.5],
+  [['--danger-ink'], ['--chip-bg'], 4.5],
+  [['--hero-ink'], HERO, 4.5],
   [['--on-gold'], GOLD, 4.5],
   [['--strip-ink', '--strip-mark'], ['--strip'], 4.5],
   [['--danger-on'], ['--danger'], 4.5],
@@ -102,4 +103,11 @@ test('colours are written in tokens.css only', () => {
         .map((line) => `${f}: ${line.trim().slice(0, 80)}`),
     );
   assert.deepEqual(found, []);
+});
+
+test('every var() without a fallback is defined somewhere', () => {
+  const texts = sources('src').map((f) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''));
+  const defined = new Set(texts.flatMap((t) => [...t.matchAll(/(--[\w-]+)['"]?\]?\s*:/g)].map((m) => m[1])));
+  const used = new Set(texts.flatMap((t) => [...t.matchAll(/var\((--[\w-]+)\s*\)/g)].map((m) => m[1])));
+  assert.deepEqual([...used].filter((name) => !defined.has(name)), []);
 });
