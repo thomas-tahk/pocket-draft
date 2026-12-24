@@ -1,0 +1,73 @@
+/* Wide windows (owner 2026-12-24): the phone board's arrangement, the same order top to bottom, spread over the
+   window. Cards are sized by the window's height on a board 776 units tall. The left strip (--info) holds the turn,
+   the menu and card info; piles, Energy, points and turn controls move out to the sides of the field. The docked
+   History column (history.css) and the replay panel (replay.css) take the right-hand strip. The query is wideWindow.ts's. */
+@media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {
+  :root { --log-w: clamp(270px, 22vw, 340px); }
+  .bt-root:has(.bt-board[data-log='open']), .rp-root { box-sizing: border-box; padding-right: var(--log-w); }
+
+  .bt-board {
+    --info: clamp(220px, 24cqw, 340px);
+    --u: min(calc(100cqh / 776), calc((100cqw - var(--info)) / 500));
+    --half: calc((100cqw - var(--info)) / 2); /* half the field */
+    --cx: calc(var(--info) + var(--half)); /* its middle, from the board's left */
+    --side: min(calc(var(--half) - 8px), calc(var(--u) * 390)); /* from the middle out to the side zones' outer edge */
+    width: 100%; height: 100%; aspect-ratio: auto; box-shadow: none;
+  }
+  .bt-board::before {
+    left: var(--info);
+    background:
+      linear-gradient(var(--on-page-label), var(--on-page-label)) 0 calc(var(--u) * 353) / 100% calc(var(--u) * 3) no-repeat,
+      linear-gradient(var(--on-page-label), var(--on-page-label)) 0 calc(var(--u) * 653) / 100% calc(var(--u) * 2) no-repeat;
+  }
+
+  /* the middle column: hand, Bench, Active; Active, Bench, hand */
+  .bt-zone[data-testid='opp-hand'] { --card: 34; --fan: min(calc(var(--side) * 2 - var(--u) * 140), calc(var(--u) * 420)); top: calc(var(--u) * 4); left: calc(var(--cx) - var(--fan) / 2); width: var(--fan); height: calc(var(--u) * 48); }
+  .bt-zone[data-testid='opp-hand'] .bt-back { width: calc(var(--u) * 34); }
+  .bt-zone[data-testid='my-hand'] { --fan: min(calc(var(--side) * 2 - var(--u) * 140), calc(var(--u) * 860)); top: calc(var(--u) * 658); left: calc(var(--cx) - var(--fan) / 2); width: var(--fan); }
+  .bt-hand-card { transform: none; }
+  .bt-bench { --gap: clamp(calc(var(--u) * 8), calc(var(--half) - var(--u) * 205), calc(var(--u) * 48)); gap: var(--gap); }
+  .bt-zone[data-testid='opp-bench'], .bt-zone[data-testid='my-bench'] { left: var(--cx); transform: translateX(-50%); width: max-content; }
+  .bt-zone[data-testid='opp-bench'] { top: calc(var(--u) * 64); }
+  .bt-zone[data-testid='my-bench'] { top: calc(var(--u) * 543); }
+  .bt-zone[data-testid='opp-active'], .bt-zone[data-testid='my-active'] { left: calc(var(--cx) - var(--u) * 54); }
+  .bt-zone[data-testid='opp-active'] { top: calc(var(--u) * 180); }
+  .bt-zone[data-testid='my-active'] { top: calc(var(--u) * 377); }
+
+  /* the sides: the opponent's piles and the Stadium left, yours right */
+  .bt-zone[data-testid='opp-energy'] { top: calc(var(--u) * 74); left: calc(var(--cx) - var(--side)); }
+  .bt-zone[data-testid='opp-discard'] { top: calc(var(--u) * 152); left: calc(var(--cx) - var(--side)); }
+  .bt-zone[data-testid='opp-deck'] { top: calc(var(--u) * 244); left: calc(var(--cx) - var(--side)); }
+  .bt-zone[data-testid='my-points'] { top: calc(var(--u) * 339); left: calc(var(--cx) - var(--side) - var(--u) * 6); }
+  .bt-zone[data-testid='stadium'] { top: calc(var(--u) * 386); left: calc(var(--cx) - var(--side)); }
+  .bt-zone[data-testid='opp-points'] { top: calc(var(--u) * 194); right: calc(var(--half) - var(--side) - var(--u) * 6); }
+  .bt-zone[data-testid='end-turn'] { top: calc(var(--u) * 335); right: calc(var(--half) - var(--side)); }
+  .bt-zone[data-testid='my-deck'] { top: calc(var(--u) * 396); right: calc(var(--half) - var(--side)); }
+  .bt-zone[data-testid='my-discard'] { top: calc(var(--u) * 494); right: calc(var(--half) - var(--side)); }
+  .bt-zone[data-testid='my-energy'] { top: calc(var(--u) * 668); left: calc(var(--cx) + var(--side) - var(--u) * 66); }
+
+  /* the left strip: turn, menu and History at the top; below them the opponent's plays and card info */
+  .bt-turnbar { top: 8px; left: 8px; right: auto; width: calc(var(--info) - 16px); padding: 0 10px; border-radius: 10px; }
+  .bt-turnbar[data-side='you'] { border: 2px solid var(--ink); }
+  .bt-turnbar[data-side='opponent'] { border: 2px solid var(--gold); }
+  .bt-menu { top: calc(var(--u) * 34 + 16px); left: 8px; }
+  .bt-board .hx-icon { top: calc(var(--u) * 34 + 16px); left: calc(var(--u) * 50 + 8px); }
+  .bt-info { display: block; position: absolute; left: 12px; top: calc(var(--u) * 92 + 16px); width: calc(var(--info) - 24px); bottom: 12px; pointer-events: none; }
+  .bt-botline, .bt-botline-long { left: 8px; right: auto; width: calc(var(--info) - 16px); top: calc(var(--u) * 92 + 16px); font-size: calc(var(--u) * 14); line-height: 1.3; padding-block: calc(var(--u) * 8); }
+  .bt-hint { left: 8px; right: auto; width: calc(var(--info) - 16px); bottom: 12px; border: calc(var(--u) * 2) solid var(--gold); border-radius: calc(var(--u) * 10); }
+
+  /* what floats over the board, centred on the field */
+  .bt-botcard, .bt-zoom { left: var(--info); }
+  .bt-overlay, .bt-sheet-backdrop { box-sizing: border-box; padding-left: var(--info); } /* the scrim still covers it all */
+  .bt-skip { top: calc(var(--u) * 288); right: calc(var(--half) - var(--side)); }
+  .bt-reason { left: var(--cx); top: calc(var(--u) * 338); }
+  .bt-board-glow { left: var(--info); top: calc(var(--u) * 58); height: calc(var(--u) * 594); }
+  .bt-prompt { top: calc(var(--u) * 353); }
+  .bt-prompt [data-testid='choice-prompt'] {
+    --w: min(calc(var(--side) * 2 - var(--u) * 250), calc(var(--u) * 440));
+    left: calc(var(--cx) - var(--w) / 2); width: var(--w); font-size: calc(var(--u) * 14); transform: translateY(calc(var(--u) * 22 - 100%));
+  }
+  .bt-prompt [data-testid='choice-prompt'][data-fit='small'] { font-size: calc(var(--u) * 12); }
+  .bt-prompt [data-testid='choice-prompt'][data-fit='tiny'] { font-size: calc(var(--u) * 11); }
+  .bt-prompt-buttons { top: calc(var(--u) * 33); left: calc(var(--cx) - var(--u) * 188); width: calc(var(--u) * 124); }
+}

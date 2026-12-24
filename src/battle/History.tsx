@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, type PointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import type { ActionView } from '../game/types';
+import type { ActionView, CardView } from '../game/types';
 import { EnergyText } from './energy';
 import { LANDSCAPE } from './wideWindow';
 import { humanizeLine } from './humanize';
+import { useZoom } from './useZoom';
 import './history.css';
 
 // History (spec F15): a small Poké Ball notebook icon on the board opens a
@@ -20,10 +21,10 @@ export const KIND_LABEL: Record<string, string> = {
   play_trainer: 'Played', ability: 'Used ability', choose: 'Chose', discard_fossil: 'Discarded fossil', use_stadium: 'Used Stadium',
 };
 
-function Entry({ action }: { action: ActionView }) {
+function Entry({ action, index }: { action: ActionView; index: number }) {
   const who = action.player === 0 ? 'You' : 'Opponent';
   return (
-    <li className="hx-entry" data-testid="history-entry" data-kind={action.kind} data-player={action.player}>
+    <li className="hx-entry" data-history-card={action.card ? index : undefined} data-testid="history-entry" data-kind={action.kind} data-player={action.player}>
       {action.card?.image && <img className="hx-thumb" src={action.card.image} alt="" />}
       <div>
         <div className="hx-head">
@@ -36,17 +37,38 @@ function Entry({ action }: { action: ActionView }) {
   );
 }
 
+// Press and hold an entry to see its card large, like a card on the board.
+function useEntryZoom(actions: ActionView[]) {
+  const { zoom, startPress } = useZoom();
+  const onPointerDown = (e: PointerEvent) => {
+    const at = (e.target as Element).closest('[data-history-card]')?.getAttribute('data-history-card');
+    const card = at == null ? null : actions[Number(at)]?.card;
+    startPress(card ? { card, x: e.clientX, y: e.clientY } : null);
+  };
+  return { zoom, onPointerDown };
+}
+
+function EntryZoom({ card }: { card: CardView | null }) {
+  if (!card) return null;
+  return createPortal(
+    <div className="hx-zoom" data-testid="card-zoom">{card.image ? <img src={card.image} alt={card.name} /> : <span>{card.name}</span>}</div>,
+    document.body,
+  );
+}
+
 function Panel({ actions, replay, onClose }: { actions: ActionView[]; replay: boolean; onClose: () => void }) {
+  const { zoom, onPointerDown } = useEntryZoom(actions);
   return (
     <section className="hx-panel" data-testid="history-panel" data-replay={replay || undefined} aria-label="History">
       <header className="hx-bar">
         History
         <button className="hx-close" data-testid="history-close" onClick={onClose} aria-label="Close history">×</button>
       </header>
-      <ol className="hx-list" data-testid="history-list">
+      <ol className="hx-list" data-testid="history-list" onPointerDown={onPointerDown}>
         {actions.length === 0 && <li className="hx-empty">No moves yet.</li>}
-        {[...actions].reverse().map((a, i) => <Entry key={actions.length - i} action={a} />)}
+        {[...actions].reverse().map((a, i) => <Entry key={actions.length - i} action={a} index={actions.length - 1 - i} />)}
       </ol>
+      <EntryZoom card={zoom} />
     </section>
   );
 }

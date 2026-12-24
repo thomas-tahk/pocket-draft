@@ -1,6 +1,7 @@
 /* The battle board is drawn on a fixed 390 × 844 grid (a phone in portrait,
    spec L7) and scaled to fit any screen. --u is one grid unit; every position
-   and size below is a multiple of it, measured from the owner's screenshot. */
+   and size below is a multiple of it, measured from the owner's screenshot.
+   A wide window keeps the arrangement and spreads it out: wide.css. */
 
 .bt-root {
   width: 100vw;
@@ -38,7 +39,6 @@
 @media (min-width: 700px) {
   .bt-board { box-shadow: 0 0 0 2px var(--on-page-label); }
 }
-:root { --log-w: min(340px, 30vw); } /* the docked History column on a wide window */
 
 /* The zones sit in .bt-grid, which fills the board. Each zone is placed by its test id on the 390 × 844 grid. */
 .bt-grid { position: absolute; inset: 0; }
@@ -183,7 +183,21 @@
 .bt-endturn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .bt-endturn:disabled { cursor: default; background: var(--cream); border-color: var(--off-line); color: var(--off-ink); }
 
-.bt-hand-card { position: absolute; transform-origin: 50% 120%; }
+/* ---- hands: cards --card wide in a row --fan wide, overlapped only as far as they must be (--gaps is cards - 1) ---- */
+.bt-zone[data-testid='my-hand'] { --card: 80; --fan: calc(var(--u) * 274); }
+.bt-zone[data-testid='opp-hand'] { --card: 50; --fan: calc(var(--u) * 150); }
+.bt-hand-card, .bt-fan-count {
+  position: absolute;
+  --step: min(calc(var(--u) * (var(--card) + 4)), calc((var(--fan) - var(--u) * var(--card)) / max(1, var(--gaps))));
+  --start: calc((var(--fan) - var(--u) * var(--card) - var(--step) * var(--gaps)) / 2);
+}
+.bt-hand-card { top: 0; left: calc(var(--start) + var(--step) * var(--i)); transform: rotate(var(--tilt)); transform-origin: 50% 120%; }
+/* the opponent's count sits on the fan's last card */
+.bt-fan-count.bt-count { left: calc(var(--start) + var(--step) * var(--gaps) + var(--u) * (var(--card) - 12)); bottom: 0; transform: none; }
+.bt-bench { display: flex; gap: calc(var(--u) * 8); }
+/* one board unit as an element, for motion.ts; the card info slot exists only on a wide window (wide.css) */
+.bt-unit { position: absolute; width: calc(var(--u) * 100); height: 0; visibility: hidden; }
+.bt-info { display: none; }
 
 /* ---- menu, confirm and end screen (F12, F18, F19) ---- */
 .bt-menu { position: absolute; top: calc(var(--u) * 38); left: calc(var(--u) * 6); z-index: 35; display: flex; flex-direction: column; gap: calc(var(--u) * 4); align-items: flex-start; }
@@ -413,14 +427,6 @@
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .bt-card[data-ex]:hover::after { opacity: 0.45; animation: card-sheen 1.2s ease-out 1; }
-}
-
-/* ================= wide windows =================
-   The board is the same portrait board at every size, scaled to the window height and centred. On a wide window
-   the docked History column (history.css) and the replay panel (replay.css) take the right-hand strip, so the board
-   centres in what is left. */
-@media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {
-  .bt-root:has(.bt-board[data-log='open']), .rp-root { box-sizing: border-box; padding-right: var(--log-w); }
 }
 
 /* ---- hover preview (mouse): the card large beside the hovered one; it never takes the pointer ---- */

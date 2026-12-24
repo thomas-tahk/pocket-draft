@@ -48,6 +48,12 @@
 .hx-line { color: var(--ink-muted); margin-top: 2px; font-size: var(--fs-sm); font-weight: var(--fw-regular); }
 .hx-empty { color: var(--ink-muted); padding: 10px 0; }
 
+/* A held entry's card, large over everything (the board's own zoom is in board units, which the log is outside). */
+.hx-entry[data-history-card] { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.hx-zoom { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; pointer-events: none; }
+.hx-zoom > * { width: min(320px, 82vw); border-radius: 14px; filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55)); }
+.hx-zoom > span { background: var(--felt-2); color: var(--cream); padding: 24px; text-align: center; }
+
 /* Landscape: docked in a column to the right of the board, full height. The board gives it the room (--log-w). */
 @media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {
   .hx-panel {

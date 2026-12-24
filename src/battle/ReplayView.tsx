@@ -5,6 +5,7 @@ import { Board } from './Board';
 import { captionFor } from './replayCaption';
 import { buildReplayViews } from './replayViews';
 import './battle.css';
+import './wide.css';
 import './replay.css';
 
 const PLAY_MS = 700; // pace of Play; the owner's to tune
