@@ -3,7 +3,6 @@ package main
 import (
 	"fmt"
 
-	"github.com/thomas-tahk/pocket-draft/engine"
 	"os"
 	"regexp"
 	"sort"
@@ -146,50 +145,6 @@ func metricsPicksInDeck(t *testing.T, poolByID map[string]draftCard) {
 			100*float64(slotPicked)/totalSlots, 100*float64(slotFree)/totalSlots, 100*float64(slotOther)/totalSlots)
 		t.Logf("decks holding a Stage 2 card: %d of %d (%.1f%%)", decksWithStage2, metricsDrafts, 100*float64(decksWithStage2)/metricsDrafts)
 	}
-	metricsOneCopyPerPick(t, poolByID)
-}
-
-// metricsOneCopyPerPick is a what-if, not a rule: the same bot drafts, but the
-// deck may hold only 1 copy of each picked name (under-evolutions still free,
-// at 1 copy each), every pick tried in pick order.
-func metricsOneCopyPerPick(t *testing.T, poolByID map[string]draftCard) {
-	byName := nameIndex()
-	var shares []float64
-	full := 0
-	for _, seed := range metricsSeeds(0) {
-		pickIDs, _, err := draftBotIDs(seed)
-		if err != nil {
-			t.Fatal(err)
-		}
-		picks := make([]draftCard, len(pickIDs))
-		for i, id := range pickIDs {
-			picks[i] = poolByID[id]
-		}
-		b := &botDeckBuilder{count: map[string]int{}, types: typeSet{}, byName: byName, limit: botMaxAttackTypes}
-		b.addGroups(groupPicks(picks), 1)
-		if len(b.ids) < draftDeckSize {
-			b.limit = int(engine.Metal) + 1
-			b.addGroups(groupPicks(picks), 1)
-		}
-		if len(b.ids) == draftDeckSize {
-			full++
-		}
-		in := 0
-		for _, p := range picks {
-			if b.count[p.Name] > 0 {
-				in++
-			}
-		}
-		shares = append(shares, float64(in)/float64(len(picks)))
-	}
-	sort.Float64s(shares)
-	mean := 0.0
-	for _, s := range shares {
-		mean += s
-	}
-	mean /= float64(len(shares))
-	t.Logf("(a) what-if 1 copy per pick (same bot drafts, seed n): picks in deck mean %.1f%%, median %.1f%%, min %.0f%%, max %.0f%%; decks that reach 20 cards from picks + free under-evolutions: %d of %d",
-		100*mean, 100*median(shares), 100*shares[0], 100*shares[len(shares)-1], full, metricsDrafts)
 }
 
 func median(sorted []float64) float64 {
@@ -390,7 +345,7 @@ func sortedKeys[V any](m map[string]V) []string {
 }
 
 // staplesShelf mirrors src/shop/staples.ts (there is no Go twin of the shop).
-var staplesShelf = []string{"A2-150", "A1-225", "A3a-064", "B1-225", "A1-223", "A2-146", "A2-155", "B2a-089", "A2b-070", "A3-155", "A3-144", "A2b-111", "P-A-007", "A2-148", "B3-147", "A3-151"}
+var staplesShelf = []string{"P-A-005", "P-A-007", "A2-146", "A3-144", "P-A-002", "A1-225", "A2-150", "B1-225", "B2a-089", "A2-155", "A1-223", "A2b-071", "A2-147", "A2-148", "A2b-070", "B3-147"}
 
 var searchText = regexp.MustCompile(`(?i)from your deck into your hand|search your deck|from your deck onto your bench|look at the top`)
 

@@ -1,3 +1,4 @@
+import { THEMES, useTheme } from './helpers/theme';
 import { test, expect, type Page } from '@playwright/test';
 
 // Evolution-line help in the deckbuilder, at phone size. A draft saved at the
@@ -147,29 +148,26 @@ test('Fix all adds every missing card, the player picks what comes out, and Undo
   await expect(page.getByRole('button', { name: "2 cards can't be played" })).toBeVisible();
 });
 
-test('desktop, light and dark: the warning and the choice fit', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 800 });
-  await seed(page, { [BLASTOISE]: 2, [RAICHU]: 2, ...basics(8) });
-  for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
+for (const theme of THEMES) {
+  test(`desktop, ${theme}: the warning and the choice fit`, async ({ page }) => {
+    await useTheme(page, theme);
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await seed(page, { [BLASTOISE]: 2, [RAICHU]: 2, ...basics(8) });
     await noSidewaysScroll(page);
-    await shoot(page, `warning-desktop-${scheme}`);
-  }
-  await page.getByRole('button', { name: 'Fix all' }).click();
-  await shoot(page, 'choose-desktop-dark');
-  await page.emulateMedia({ colorScheme: 'light' });
-  await shoot(page, 'choose-desktop-light');
-  await swapDialog(page).getByRole('button', { name: 'Cancel' }).click();
-  await takeOne(page, 'Pinsir');
-  await takeOne(page, 'Pinsir');
-  await page.getByRole('button', { name: 'Add Pikachu', exact: true }).click();
-  await shoot(page, 'auto-add-desktop');
+    await shoot(page, `warning-desktop-${theme}`);
+    await page.getByRole('button', { name: 'Fix all' }).click();
+    await shoot(page, `choose-desktop-${theme}`);
+    await swapDialog(page).getByRole('button', { name: 'Cancel' }).click();
+    await takeOne(page, 'Pinsir');
+    await takeOne(page, 'Pinsir');
+    await page.getByRole('button', { name: 'Add Pikachu', exact: true }).click();
+    await shoot(page, `auto-add-desktop-${theme}`);
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await noSidewaysScroll(page);
-  await shoot(page, 'warning-phone-dark');
-});
+    await page.setViewportSize({ width: 390, height: 844 });
+    await noSidewaysScroll(page);
+    await shoot(page, `warning-phone-${theme}`);
+  });
+}
 
 const confirmBox = (page: Page) => page.getByRole('alertdialog', { name: 'Finalize deck' });
 const finalizeAnyway = (page: Page) => page.getByRole('button', { name: 'Finalize anyway' });

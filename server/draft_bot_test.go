@@ -5,52 +5,22 @@ import (
 	"testing"
 )
 
-func TestTopUpToDeckSizeRespectsCapAndReachesSize(t *testing.T) {
-	// 20 "picks": "Dupe" was drafted 3 times (across different packs, which the
-	// real draft allows), everything else once. The cap must still hold even
-	// though a raw pick count already exceeds it.
-	picks := []draftCard{
-		{rawCard: rawCard{ID: "dupe", Name: "Dupe"}, DraftRarity: rarityDot1},
-		{rawCard: rawCard{ID: "dupe", Name: "Dupe"}, DraftRarity: rarityDot1},
-		{rawCard: rawCard{ID: "dupe", Name: "Dupe"}, DraftRarity: rarityDot1},
-	}
-	for i := 0; i < 17; i++ {
-		name := fmt.Sprintf("solo-%d", i)
-		picks = append(picks, draftCard{rawCard: rawCard{ID: name, Name: name}, DraftRarity: rarityDot1})
+// Picks alone are one copy each: 20 different picks make exactly those 20.
+func TestBotDeckIsThePicksWhenNothingRepeats(t *testing.T) {
+	var picks []draftCard
+	for i := 0; i < draftDeckSize; i++ {
+		name := fmt.Sprintf("solo-%02d", i)
+		picks = append(picks, draftCard{rawCard: rawCard{ID: name, Name: name, CardType: "Fire", Stage: "Basic"}})
 	}
 
-	ids := topUpToDeckSize(picks)
-	if len(ids) != draftDeckSize {
-		t.Fatalf("len(ids) = %d, want %d", len(ids), draftDeckSize)
-	}
+	ids := botDeckIDs(picks, map[string][]rawCard{})
+
 	count := map[string]int{}
 	for _, id := range ids {
 		count[id]++
 	}
-	for id, n := range count {
-		if n > 2 {
-			t.Errorf("id %s appears %d times, want at most 2", id, n)
-		}
-	}
-	if count["dupe"] != 2 {
-		t.Errorf("dupe count = %d, want 2 (capped from 3 raw picks)", count["dupe"])
-	}
-}
-
-func TestTopUpToDeckSizePrefersRarestTierFirst(t *testing.T) {
-	// One tier-1 pick and one tier-5 pick, nothing else: topping up to 20 has to
-	// give both a 2nd copy either way, so use a size that only needs one more
-	// slot to show tier order — tier 1 must be topped up before tier 5.
-	picks := []draftCard{
-		{rawCard: rawCard{ID: "rare", Name: "Rare"}, DraftRarity: rarityDot4, IsEx: true},
-		{rawCard: rawCard{ID: "common", Name: "Common"}, DraftRarity: rarityDot1},
-	}
-	ids := topUpToDeckSize(picks)
-	// Both names can only reach 2 copies each (cap), giving 4 total — nowhere
-	// near 20 — but the first topped-up slot (index 2) must still be the rarer
-	// pick, matching the issue's "in tier order" bridge.
-	if len(ids) < 3 || ids[2] != "rare" {
-		t.Fatalf("ids = %v, want index 2 to be the tier-1 top-up (rare)", ids)
+	if len(ids) != draftDeckSize || len(count) != draftDeckSize {
+		t.Fatalf("%d ids, %d distinct, want %d of each", len(ids), len(count), draftDeckSize)
 	}
 }
 

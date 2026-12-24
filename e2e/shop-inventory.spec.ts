@@ -8,26 +8,12 @@ import type { Card, RawCard } from '../src/types/card';
 const pool: Card[] = (JSON.parse(readFileSync('public/data/cards.json', 'utf8')) as RawCard[])
   .map(enrich)
   .filter((c): c is Card => c !== null);
-const byName = (n: string) => pool.find((c) => c.name === n)!;
-const pokemon = pool.filter((c) => c.cardType !== 'Trainer');
 
 test.describe('shop shelves', () => {
-  test('Rare Candy is a staple for any draft', () => {
-    for (const picks of [[], pokemon.slice(0, 20), pokemon.filter((c) => c.isEx).slice(0, 5)]) {
-      const names = buildShopInventory(picks, pool).staples.map((c) => c.name);
-      expect(names).toContain('Rare Candy');
-    }
-  });
-
-  test('Rare Candy is left out once drafted', () => {
-    const names = buildShopInventory([byName('Rare Candy')], pool).staples.map((c) => c.name);
-    expect(names).not.toContain('Rare Candy');
-  });
-
-  test('no Pokemon is offered for any draft', () => {
-    const picks = pokemon.filter((c) => c.isEx).slice(0, 10);
-    const inv = buildShopInventory(picks, pool);
+  test('sells Trainers only, Rare Candy among them', () => {
+    const inv = buildShopInventory(pool);
     expect(Object.keys(inv)).toEqual(['staples']);
+    expect(inv.staples.map((c) => c.name)).toContain('Rare Candy');
     expect(inv.staples.every((c) => c.cardType === 'Trainer')).toBe(true);
   });
 });

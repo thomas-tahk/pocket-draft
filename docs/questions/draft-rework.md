@@ -10,3 +10,6 @@
 - #110 · any picked card (once or twice) can go to 2 copies at deckbuild — that is the current human rule in code (capFor), bot matches it · docs/rules.md wording ("tickets buy deck copies") can be read as 1 copy per pick · DECISION for owner: one pick = up to 2 copies (current) vs 1 copy
 - #109 · a card naming its OWN type never counts as synergy (else it just triples the type nudge; ~290 cards name their own type) · keeps synergy for cross-type + Trainer links
 - #109 · Go/TS parity over real cards.json not tested (each side has its own unit tests) · deferred
+- draft feedback 2026-12-24 · free lower stages add up across the evolutions that bring them and with drafted copies, capped at 2 by name, and count as "held" for offers · "as many copies as you own of the evolution"
+- draft feedback 2026-12-24 · Trainer slots ignore rarity tiers · 2 of 5 is a slot rule, tiers only shape Pokémon slots
+- draft feedback 2026-12-24 · an unfinished draft saved before this keeps 2 copies for each pick already made · a saved deck must stay legal

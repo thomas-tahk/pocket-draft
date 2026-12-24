@@ -20,7 +20,6 @@ import { matches, NO_FILTERS } from '../draft/collectionFilter';
 import { nameList, useDeckChanges } from './useDeckChanges';
 import {
   buildCollection,
-  COPY_CAP_BY_NAME,
   deckCountByName,
   deckSize,
   type CollectionEntry,
@@ -99,27 +98,11 @@ export function DeckbuildView({
     return out;
   }, [deck, idToCard]);
 
-  const shopCountById = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const p of purchases) m.set(p.id, (m.get(p.id) ?? 0) + 1);
-    return m;
-  }, [purchases]);
-
-  // Shop entries cap their deck contribution at the per-card ticket count
-  // (so 1 Erika ticket = max 1 Erika in deck, not 2). Other sources just
-  // observe the global 2x-by-name cap.
-  const capFor = (entry: CollectionEntry): number => {
-    if (entry.source === 'shop') {
-      return Math.min(COPY_CAP_BY_NAME, shopCountById.get(entry.card.id) ?? 0);
-    }
-    return COPY_CAP_BY_NAME;
-  };
-
   // Which cards can't be played, what would fix them, and every add.
   const lines = useMemo(() => {
-    const caps = new Map(collection.map((e) => [e.card.id, capFor(e)]));
+    const caps = new Map(collection.map((e) => [e.card.id, e.nameCopies]));
     return lineContext(idToCard, collection.map((e) => e.card), (c) => caps.get(c.id) ?? 0);
-  }, [idToCard, collection, shopCountById]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [idToCard, collection]);
   const dead = useMemo(() => deadCards(deck, lines), [deck, lines]);
   const allFixes = useMemo(() => fixAllAdds(deck, lines), [deck, lines]);
   const needed = new Set(allFixes.map((c) => c.id));
@@ -185,7 +168,7 @@ export function DeckbuildView({
       card={entry.card}
       inDeck={deck[entry.card.id] ?? 0}
       named={deckCountByName(deck, idToCard, entry.card.name)}
-      cap={capFor(entry)}
+      cap={entry.nameCopies}
       dead={dead.find((d) => d.card.id === entry.card.id)?.reason}
       note={noteFor(entry.card)}
       onAdd={() => addCard(entry.card)}
@@ -225,7 +208,7 @@ export function DeckbuildView({
         card={card}
         count={deck[card.id] ?? 0}
         named={deckCountByName(deck, idToCard, card.name)}
-        cap={capFor(entry)}
+        cap={entry.nameCopies}
         line={lineStatus(card, deck, lines)}
         dead={stuck?.reason}
         fix={stuck?.fix}
@@ -300,9 +283,9 @@ export function DeckbuildView({
           <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
         </div>
         <p className="muted-sm" style={{ marginTop: 0 }}>
-          Build a deck of exactly {DECK_SIZE} cards. Max 2 of any card by name. Drafted Pokémon
-          unlock their under-evolutions (all functional variants) for free. Trainers come only from
-          your draft and the shop.
+          Build a deck of exactly {DECK_SIZE} cards. Each pick is one copy, max 2 of any card by
+          name. Drafted Pokémon unlock their under-evolutions (all functional variants) for free,
+          as many copies as you hold. Trainers come only from your draft and the shop.
         </p>
 
         {renderSection('needed', 'Your deck needs', collection.filter((e) => needed.has(e.card.id)))}

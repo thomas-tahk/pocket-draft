@@ -13,7 +13,7 @@ import (
 
 const (
 	botMaxAttackTypes = 2
-	botTrainerPicks   = 4 // Trainers the draft takes before preferring Pokémon again
+	botTrainerPicks   = 9 // Trainers the draft takes before preferring Pokémon again
 	botSecondCopy     = 4 // score bonus for a card the draft already holds one copy of
 )
 
@@ -64,26 +64,26 @@ func (have typeSet) add(rc rawCard) {
 }
 
 // botPick takes the best card of the offer: Pokémon that keep the deck to two
-// attack types, the shortest evolution lines first, and a few Trainers. A card
-// that would add a third type scores 0 and is dropped when the deck is built.
-// Ties go to the earliest card in the offer.
+// attack types, the shortest evolution lines first, and about nine Trainers,
+// with a second copy preferred. A card that would add a third type scores 0 and
+// is dropped when the deck is built. Ties go to the earliest card in the offer.
 func botPick(offer, picks []draftCard, byName map[string][]rawCard) draftCard {
-	have, trainers, copies := typeSet{}, 0, map[string]int{}
+	have, trainers := typeSet{}, 0
 	for _, p := range picks {
-		copies[p.Name]++
 		if p.CardType == "Trainer" {
 			trainers++
 		} else {
 			have.add(p.rawCard)
 		}
 	}
+	owned := copiesOwned(picks, byName)
 	best, bestScore := offer[0], -1
 	for _, c := range offer {
-		if copies[c.Name] >= 2 {
+		if owned[c.Name] >= maxCopies {
 			continue
 		}
 		s := botPickScore(c, have, trainers, byName)
-		if s > 0 && copies[c.Name] == 1 {
+		if s > 1 && owned[c.Name] == 1 {
 			s += botSecondCopy
 		}
 		if s > bestScore {
@@ -93,12 +93,29 @@ func botPick(offer, picks []draftCard, byName map[string][]rawCard) draftCard {
 	return best
 }
 
+func isFossil(rc rawCard) bool { return fossilText.MatchString(rc.TrainerText) }
+
+// usableTrainer is false for a Trainer that needs a type the draft lacks. A
+// fossil is only the bottom of a line, so it isn't counted either.
+func usableTrainer(c draftCard, have typeSet) bool {
+	if isFossil(c.rawCard) {
+		return false
+	}
+	types := supportTypes(c)
+	for _, name := range types {
+		if e, ok := energyByName(name); ok && have[e] {
+			return true
+		}
+	}
+	return len(types) == 0 || len(have) == 0
+}
+
 func botPickScore(c draftCard, have typeSet, trainers int, byName map[string][]rawCard) int {
 	if c.CardType == "Trainer" {
-		if trainers < botTrainerPicks {
+		if trainers < botTrainerPicks && usableTrainer(c, have) {
 			return 11
 		}
-		return 2
+		return 1
 	}
 	if !have.fits(c.rawCard) {
 		return 0
@@ -156,21 +173,25 @@ func firstFitting(printings []rawCard, have typeSet) (rawCard, bool) {
 	return rawCard{}, false
 }
 
-// botDeckBuilder accumulates a legal 20-card id list.
+// botDeckBuilder accumulates a legal 20-card id list from what was drafted.
 type botDeckBuilder struct {
 	ids    []string
-	count  map[string]int // copies by card name
+	count  map[string]int // copies in the deck by card name
+	owned  map[string]int // copies held by card name
 	types  typeSet
 	byName map[string][]rawCard
 	limit  int // attack types allowed; raised only when the picks can't fill 20
 }
 
-// addCopies raises each card of the line to target copies, or adds nothing if
-// that would overflow 20 cards or add a third attack type.
-func (b *botDeckBuilder) addCopies(line []rawCard, target int) {
+// addCopies adds up to n more copies of the line's top card, each earlier stage
+// matching it, never past what is owned. Nothing is added if it would overflow
+// 20 cards or add a third attack type.
+func (b *botDeckBuilder) addCopies(line []rawCard, n int) {
 	if line == nil {
 		return
 	}
+	top := line[len(line)-1].Name
+	target := min(b.count[top]+n, b.owned[top])
 	need, trial := 0, typeSet{}
 	for e := range b.types {
 		trial[e] = true
@@ -180,14 +201,14 @@ func (b *botDeckBuilder) addCopies(line []rawCard, target int) {
 			return
 		}
 		trial.add(rc)
-		need += max(0, target-b.count[rc.Name])
+		need += max(0, min(target, b.owned[rc.Name])-b.count[rc.Name])
 	}
 	if len(b.ids)+need > draftDeckSize {
 		return
 	}
 	b.types = trial
 	for _, rc := range line {
-		for b.count[rc.Name] < target {
+		for b.count[rc.Name] < min(target, b.owned[rc.Name]) {
 			b.ids = append(b.ids, rc.ID)
 			b.count[rc.Name]++
 		}
@@ -215,65 +236,77 @@ func groupPicks(picks []draftCard) []pickGroup {
 	return groups
 }
 
-// addGroups raises each group's card (with its line, for Pokémon) to target
-// copies where it fits.
-func (b *botDeckBuilder) addGroups(groups []pickGroup, target int) {
-	for _, g := range groups {
-		if g.card.CardType == "Trainer" {
-			b.addCopies([]rawCard{g.card.rawCard}, target)
-		} else {
-			b.addCopies(lineFrom(g.card.rawCard, b.types, b.byName), target)
-		}
+// line is the group's card with the stages below it, printings that fit the
+// deck's types so far (any, once the type limit is lifted).
+func (b *botDeckBuilder) line(g pickGroup) []rawCard {
+	if g.card.CardType == "Trainer" {
+		return []rawCard{g.card.rawCard}
 	}
+	have := b.types
+	if b.limit > botMaxAttackTypes {
+		have = typeSet{}
+	}
+	return lineFrom(g.card.rawCard, have, b.byName)
 }
 
-// rankGroups splits the picks into Pokémon (picked twice first, then pick
-// order) and Trainers (pick order, at most botTrainerPicks). Pick order, not
-// the cheapest line: since a picked name is never offered again (#124) every
-// pick is single, and cheapest-first filled the deck with Basics before any
-// evolution line fit. botPickScore already prefers short lines.
-func (b *botDeckBuilder) rankGroups(picks []draftCard) (pokemon, trainers []pickGroup) {
+// rankGroups splits the picks into Pokémon and Trainers (not fossils), each
+// with those picked twice first, then in pick order.
+func rankGroups(picks []draftCard) (pokemon, trainers []pickGroup) {
 	for _, g := range groupPicks(picks) {
-		if g.card.CardType == "Trainer" {
-			trainers = append(trainers, g)
-		} else {
+		switch {
+		case g.card.CardType != "Trainer":
 			pokemon = append(pokemon, g)
+		case !isFossil(g.card.rawCard):
+			trainers = append(trainers, g)
 		}
 	}
-	sort.SliceStable(pokemon, func(i, j int) bool { return pokemon[i].times > pokemon[j].times })
-	return pokemon, trainers[:min(len(trainers), botTrainerPicks)]
+	for _, groups := range [][]pickGroup{pokemon, trainers} {
+		sort.SliceStable(groups, func(i, j int) bool { return groups[i].times > groups[j].times })
+	}
+	return pokemon, trainers
 }
 
-// fillFrom builds the deck around pairs: Trainers picked twice at two, the
-// other Trainers, then Pokémon lines two copies at a time (cheapest first).
-// Singles and second Trainer copies only fill what is left.
+// fill adds what is left one card at a time, lower stages first, so a line that
+// didn't fit whole still fills the last slots.
+func (b *botDeckBuilder) fill(groups []pickGroup) {
+	for pass := 0; pass < maxCopies; pass++ {
+		for _, g := range groups {
+			line := b.line(g)
+			for i := range line {
+				b.addCopies(line[:i+1], 1)
+			}
+		}
+	}
+}
+
+// fillFrom builds the deck around its Trainers and pairs: up to botTrainerPicks
+// Trainer cards, then Pokémon lines, then whatever else was drafted.
 func (b *botDeckBuilder) fillFrom(picks []draftCard) {
-	pokemon, trainers := b.rankGroups(picks)
-	var pairs []pickGroup
+	pokemon, trainers := rankGroups(picks)
 	for _, g := range trainers {
-		if g.times >= 2 {
-			pairs = append(pairs, g)
-		}
+		b.addCopies(b.line(g), min(g.times, botTrainerPicks-len(b.ids)))
 	}
-	b.addGroups(pairs, 2)
-	b.addGroups(trainers, 1)
-	b.addGroups(pokemon, 2)
-	b.addGroups(pokemon, 1)
-	b.addGroups(trainers, 2)
+	for _, g := range pokemon {
+		b.addCopies(b.line(g), maxCopies)
+	}
+	b.fill(pokemon)
+	b.fill(trainers)
+	b.fill(groupPicks(picks)) // a fossil, if nothing else is left
 }
 
-// botDeckIDs turns the bot's draft picks into 20 card ids: each Pokémon pick
-// with its under-evolutions, then Trainers, then second copies. The
-// always-legal fallback is the plain top-up.
+// botDeckIDs turns the bot's draft picks into 20 card ids, holding no more of a
+// name than the draft owns: Trainers, each Pokémon pick with its
+// under-evolutions, then the rest. A draft that can't fill 20 inside two attack
+// types opens up to all of them, and as a last resort fields a short deck.
 func botDeckIDs(picks []draftCard, byName map[string][]rawCard) []string {
-	b := &botDeckBuilder{count: map[string]int{}, types: typeSet{}, byName: byName, limit: botMaxAttackTypes}
-	b.fillFrom(picks)
-	if len(b.ids) < draftDeckSize {
-		b.limit = int(engine.Metal) + 1
+	owned := copiesOwned(picks, byName)
+	var b *botDeckBuilder
+	for _, limit := range []int{botMaxAttackTypes, int(engine.Metal) + 1} {
+		b = &botDeckBuilder{count: map[string]int{}, owned: owned, types: typeSet{}, byName: byName, limit: limit}
 		b.fillFrom(picks)
-	}
-	if len(b.ids) != draftDeckSize {
-		return topUpToDeckSize(picks)
+		if len(b.ids) == draftDeckSize {
+			break
+		}
 	}
 	return b.ids
 }

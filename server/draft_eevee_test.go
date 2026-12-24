@@ -73,7 +73,7 @@ func TestPickingAnEeveelutionRaisesEeveeExOdds(t *testing.T) {
 
 	// Assert
 	t.Logf("Eevee ex offered %d times with Sylveon ex picked, %d with Cresselia ex (4000 offers each)", with, without)
-	if without == 0 || float64(with) < 1.8*float64(without) {
+	if without == 0 || float64(with) < 1.5*float64(without) {
 		t.Errorf("Eevee ex offered %d times with an Eeveelution picked vs %d without; want a clear rise", with, without)
 	}
 }
@@ -113,7 +113,9 @@ func TestPickingEeveeExRaisesEeveelutions(t *testing.T) {
 		t.Errorf("Sylveon ex after Eevee ex and Eevee Bag = %v, want %v (one multiplication)", got, synergyMult*base)
 	}
 
-	// And in the offers.
+	// And in the offers. The bar is under the 3x weight because a tier holds
+	// only Pokémon to choose from (Trainers have their own slots, 2026-12-24),
+	// so boosted cards already take much of their tier.
 	byTier := indexByTier(toDraftablePool())
 	count := func(picks ...draftCard) int {
 		n := 0
@@ -140,7 +142,7 @@ func TestPickingEeveeExRaisesEeveelutions(t *testing.T) {
 	}
 	with, without := count(eevee), count(colorlessEx)
 	t.Logf("Eeveelutions offered %d times after Eevee ex, %d after %s (4000 offers each)", with, without, colorlessEx.Name)
-	if without == 0 || float64(with) < 1.8*float64(without) {
+	if without == 0 || float64(with) < 1.5*float64(without) {
 		t.Errorf("Eeveelutions offered %d times after Eevee ex vs %d; want a clear rise", with, without)
 	}
 }

@@ -452,8 +452,8 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .filters { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-4); }
 .filter-search { flex: 1 1 220px; max-width: 360px; }
 .filter-search input, .filter-choice select { width: 100%; }
-.look .filters :is(input, select) { font: inherit; font-size: 16px; min-height: var(--tap-min); box-sizing: border-box; padding: 0 var(--space-2); border: 2px solid var(--ink); border-radius: var(--radius-md); background: var(--panel); color: var(--ink); }
-.look .filters select:disabled { color: var(--disabled-ink); border-color: var(--disabled-line); }
+.look .filters :is(input, select) { font: inherit; font-size: 16px; min-height: var(--tap-min); box-sizing: border-box; padding: 0 var(--space-2); border: 2px solid var(--edge); border-radius: var(--radius-md); background: var(--panel); color: var(--panel-ink); }
+.look .filters select:disabled { color: var(--off-ink); border-color: var(--off-line); }
 @media (max-width: 700px) {
   .filter-search { flex-basis: 100%; max-width: none; }
   .filter-choice { flex: 1; }
@@ -462,7 +462,7 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 
 /* The deck list's count badge, and the dialog for one deck card. */
 .deck-tile { position: relative; }
-.deck-count { position: absolute; top: 4px; right: 4px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--gold); color: var(--ink); border: 2px solid var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-heavy); pointer-events: none; }
+.deck-count { position: absolute; top: 4px; right: 4px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--gold); color: var(--on-gold); border: 2px solid var(--gold-edge); font-size: var(--fs-sm); font-weight: var(--fw-heavy); pointer-events: none; }
 .look .deck-card-dialog { width: min(420px, calc(100vw - 24px)); padding: var(--space-3); text-align: center; }
 .deck-card-dialog[open] { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); overflow-y: auto; }
 .deck-card-dialog :is(h2, p) { margin: 0; }

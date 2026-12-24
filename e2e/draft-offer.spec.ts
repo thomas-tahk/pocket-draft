@@ -128,42 +128,53 @@ test('a pick whose text names a type boosts candidates of that type, once', () =
   expect(weightOf(trainer('X', 'Heal your Squirtle and your [W] Pokémon.'), {}, two)).toBe(SYNERGY_MULT);
 });
 
-// A pick is secured for the whole draft (#124). Mirrors
-// TestBotDraftNeverReoffersAPickedName in server/draft_no_repeat_test.go.
-test('generateOffer never offers a picked name, other printings included', () => {
-  const picks = pool.slice(0, 20).map((c, i) => ({ ...c, id: `reprint-${i}` }) as Card);
-  const names = new Set(picks.map((c) => c.name));
+// Copies (owner 2026-12-24). Mirrors server/draft_copies_test.go.
+test('generateOffer never offers a name held twice, and a held-once name can come back', () => {
+  const twice = pool.slice(0, 10);
+  const once = pool.slice(10, 20);
+  const picks = [...twice, ...twice, ...once];
+  let repeats = 0;
   for (let seed = 1; seed <= 20; seed++) {
     for (const c of generateOffer(byTier, { isPack1: false, picks, rng: seeded(seed) })) {
-      expect(names.has(c.name), `seed ${seed}: ${c.name}`).toBe(false);
+      expect(twice.some((t) => t.name === c.name), `seed ${seed}: ${c.name}`).toBe(false);
+      if (once.some((o) => o.name === c.name)) repeats++;
     }
   }
+  expect(repeats).toBeGreaterThan(0);
 });
 
-test('a full 20-pick draft in the UI never shows an already-picked name', async ({ page }) => {
-  const raw = JSON.parse(readFileSync('public/data/cards.json', 'utf8')) as { id: string; name: string }[];
-  const nameById = new Map(raw.map((c) => [c.id, c.name]));
+test('a full 20-pick draft in the UI shows 2 Trainers a pack and never a name picked twice', async ({ page }) => {
+  const raw = JSON.parse(readFileSync('public/data/cards.json', 'utf8')) as { id: string; name: string; cardType: string }[];
+  const byId = new Map(raw.map((c) => [c.id, c]));
   await page.goto('/');
   await page.getByRole('button', { name: 'Start draft' }).click();
-  const pickedNames = new Set<string>();
+  const held = new Map<string, number>();
   for (let pack = 1; pack <= 20; pack++) {
     await expect(page.getByText(`Pack ${pack} / 20`)).toBeVisible();
     const offer = page.locator('main button[title]');
     await expect(offer).toHaveCount(5);
     const ids = (await offer.evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''))).map(idOf);
-    const names = ids.map((id) => nameById.get(id)!);
-    for (const name of names) expect(pickedNames.has(name), `pack ${pack} offered ${name}`).toBe(false);
-    // Always take the first card: nothing here steers around repeats.
-    pickedNames.add(names[0]);
-    await offer.nth(0).click();
+    const cards = ids.map((id) => byId.get(id)!);
+    expect(cards.filter((c) => c.cardType === 'Trainer'), `pack ${pack}`).toHaveLength(2);
+    expect(new Set(cards.map((c) => c.name)).size, `pack ${pack}`).toBe(5);
+    for (const c of cards) expect(held.get(c.name) ?? 0, `pack ${pack} offered ${c.name}`).toBeLessThan(2);
+    // Take a second copy whenever one is offered.
+    const at = Math.max(0, cards.findIndex((c) => held.has(c.name)));
+    held.set(cards[at].name, (held.get(cards[at].name) ?? 0) + 1);
+    await offer.nth(at).click();
   }
 });
+
+// Every pack has Trainer slots, so a test about one Trainer's odds needs many others to lose to.
+const otherTrainers = Array.from({ length: 30 }, (_, i) => i).map(
+  (i) => ({ ...trainer(`Filler ${i}`, 'Draw a card.'), id: `filler${i}`, draftRarity: '◊', isEx: false }) as unknown as Card,
+);
 
 test('Trainers naming the picked type are offered measurably more often', () => {
   const mistys = [0, 1, 2].map(
     (i) => ({ ...trainer('Misty', 'Choose 1 of your [W] Pokémon.'), id: `m${i}`, draftRarity: '◊', isEx: false }) as unknown as Card,
   );
-  const tiers = indexByTier([...pool, ...mistys]);
+  const tiers = indexByTier([...pool, ...mistys, ...otherTrainers]);
   const count = (picks: Card[]) => {
     let n = 0;
     for (let seed = 1; seed <= 20; seed++) {
@@ -275,7 +286,7 @@ test('picking a Trainer that names a Pokemon, or the Pokemon, raises the other i
   const nemonas = [0, 1, 2].map((i) =>
     mark(trainer('Nemona', 'During this turn, attacks used by your Pawmot do +80 damage.'), `nemona${i}`),
   );
-  const tiers = indexByTier([...pool, ...pawmots, ...nemonas]);
+  const tiers = indexByTier([...pool, ...pawmots, ...nemonas, ...otherTrainers]);
   const count = (picks: Card[], name: string) => {
     let n = 0;
     for (let seed = 1; seed <= 20; seed++) {
