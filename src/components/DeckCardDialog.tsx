@@ -49,7 +49,7 @@ export function DeckCardDialog({ card, count, cap, full, line, dead, fix, notice
         <strong role="status">{count} in deck</strong>
         <button type="button" className="btn-step" aria-label={`Put one more ${card.name} in`} disabled={full} onClick={onAdd}>+</button>
       </div>
-      <p className="deck-card-cap">Max {cap}</p>
+      {cap > 0 && <p className="deck-card-cap">Max {cap}</p>}
       <Status line={count > 0 ? line : []} dead={dead} />
       {dead && fix && <button type="button" onClick={() => onFix(fix)}>Add {nameList(fix.map((c) => c.name))}</button>}
       {notice && notice !== atOpen && <p className="deck-card-message">{notice.text}</p>}

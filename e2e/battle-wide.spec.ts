@@ -105,7 +105,7 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, 
   });
 }
 
-for (const size of [{ width: 900, height: 675 }, { width: 1024, height: 768 }, { width: 1280, height: 720 }, { width: 1366, height: 1024 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+for (const size of [{ width: 1000, height: 600 }, { width: 900, height: 675 }, { width: 1024, height: 768 }, { width: 1280, height: 720 }, { width: 1366, height: 1024 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
   test.describe(`left strip ${size.width}x${size.height}`, () => {
     test.use({ viewport: size, isMobile: false, hasTouch: false });
 

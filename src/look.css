@@ -249,7 +249,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
 /* ---------- run screen ---------- */
 
-.look .run-panel { padding: var(--space-4) var(--space-4) var(--space-5); gap: var(--space-3); }
+.look .run-panel { padding: var(--space-4) var(--space-4) var(--space-5); row-gap: var(--space-3); }
 .look .run-record { font-size: 17px; font-weight: var(--fw-heavy); }
 .look .run-sub { margin-top: var(--space-2); }
 .look .run-marks-label { font-weight: var(--fw-heavy); }
