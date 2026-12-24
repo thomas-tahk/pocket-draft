@@ -4,7 +4,7 @@ import { test, expect, type Page } from '@playwright/test';
 // Evolution-line help in the deckbuilder, at phone size. A draft saved at the
 // deckbuilding step holds a Stage 2, two Stage 1s, Rare Candy and 16 Basics.
 
-import { BASICS, BLASTOISE, RAICHU, NO_RAICHU_PICKS, seed } from './helpers/deckbuild';
+import { BASICS, BLASTOISE, RAICHU, NO_RAICHU_PICKS, seed, PICKS } from './helpers/deckbuild';
 
 const SHOTS = 'verify-evidence/evolution-lines';
 
@@ -51,7 +51,8 @@ async function shoot(page: Page, name: string) {
 
 test('adding an evolution brings its lower stages, Undo reverts, and a fix lets you choose what comes out', async ({ page }) => {
   test.setTimeout(60_000);
-  await seed(page);
+  // One pick is one copy: each Basic drafted twice so it can be added twice.
+  await seed(page, {}, { picks: [...PICKS, ...BASICS] });
 
   await add(page, 'Blastoise');
   await count(page, 3);

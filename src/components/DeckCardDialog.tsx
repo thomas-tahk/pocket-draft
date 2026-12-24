@@ -1,18 +1,18 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { Card } from '../types/card';
 import { CardImage } from './CardImage';
 import { useModal } from './useDialog';
-import { nameList } from './useDeckChanges';
+import { nameList, type DeckNotice } from './useDeckChanges';
 
 type Props = {
   card: Card;
   count: number; // copies of this printing
-  named: number; // copies of this name
-  cap: number;
-  line: { label: string; count: number }[]; // the lower stages and how many the deck runs
+  cap: number; // most of this printing
+  full: boolean; // no copy or room for another
+  line: string[]; // "2 Squirtle": what the deck runs of the lower stages
   dead?: string;
   fix?: Card[] | null;
-  message?: string; // what the last change did
+  notice: DeckNotice | null; // what the last change did
   onAdd: () => void;
   onRemove: () => void;
   onFix: (cards: Card[]) => void;
@@ -30,19 +30,16 @@ function useKeepFocus(count: number) {
 }
 
 function Status({ line, dead }: Pick<Props, 'line' | 'dead'>) {
+  if (dead) return <span className="dead-flag">Can't play: {dead.charAt(0).toLowerCase() + dead.slice(1)}</span>;
   if (line.length === 0) return null;
-  return (
-    <div className="deck-card-line">
-      <p>Evolves from, in deck: {line.map((s) => `${s.label} ×${s.count}`).join(', ')}</p>
-      {dead ? <span className="dead-flag">Can't play: {dead.charAt(0).toLowerCase() + dead.slice(1)}</span> : <p>Line works.</p>}
-    </div>
-  );
+  return <p className="deck-card-line">Ready: {line.join(', ')}.</p>;
 }
 
 // One deck card, isolated and large, with its copies.
-export function DeckCardDialog({ card, count, named, cap, line, dead, fix, message, onAdd, onRemove, onFix, onClose }: Props) {
+export function DeckCardDialog({ card, count, cap, full, line, dead, fix, notice, onAdd, onRemove, onFix, onClose }: Props) {
   const ref = useModal();
   const titleRef = useKeepFocus(count);
+  const [atOpen] = useState(notice); // an older change is not news here
   return (
     <dialog ref={ref} className="swap-dialog deck-card-dialog" aria-labelledby="deck-card-title" onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <h2 id="deck-card-title" ref={titleRef} tabIndex={-1} autoFocus>{card.name}</h2>
@@ -50,12 +47,12 @@ export function DeckCardDialog({ card, count, named, cap, line, dead, fix, messa
       <div className="deck-card-steps">
         <button type="button" className="btn-step" aria-label={`Take one ${card.name} out`} disabled={count === 0} onClick={onRemove}>−</button>
         <strong role="status">{count} in deck</strong>
-        <button type="button" className="btn-step" aria-label={`Put one more ${card.name} in`} disabled={named >= cap} onClick={onAdd}>+</button>
+        <button type="button" className="btn-step" aria-label={`Put one more ${card.name} in`} disabled={full} onClick={onAdd}>+</button>
       </div>
       <p className="deck-card-cap">Max {cap}</p>
-      <Status line={line} dead={dead} />
+      <Status line={count > 0 ? line : []} dead={dead} />
       {dead && fix && <button type="button" onClick={() => onFix(fix)}>Add {nameList(fix.map((c) => c.name))}</button>}
-      {message && <p className="deck-card-message">{message}</p>}
+      {notice && notice !== atOpen && <p className="deck-card-message">{notice.text}</p>}
       <button type="button" className="btn-primary" onClick={onClose}>Done</button>
     </dialog>
   );

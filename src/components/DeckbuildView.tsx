@@ -20,6 +20,7 @@ import { matches, NO_FILTERS } from '../draft/collectionFilter';
 import { nameList, useDeckChanges } from './useDeckChanges';
 import {
   buildCollection,
+  canAddEntry,
   deckCountByName,
   deckSize,
   type CollectionEntry,
@@ -100,8 +101,11 @@ export function DeckbuildView({
 
   // Which cards can't be played, what would fix them, and every add.
   const lines = useMemo(() => {
-    const caps = new Map(collection.map((e) => [e.card.id, e.nameCopies]));
-    return lineContext(idToCard, collection.map((e) => e.card), (c) => caps.get(c.id) ?? 0);
+    const byId = new Map(collection.map((e) => [e.card.id, e]));
+    return lineContext(idToCard, collection.map((e) => e.card), (c, held) => {
+      const entry = byId.get(c.id);
+      return !!entry && canAddEntry(entry, held, idToCard);
+    });
   }, [idToCard, collection]);
   const dead = useMemo(() => deadCards(deck, lines), [deck, lines]);
   const allFixes = useMemo(() => fixAllAdds(deck, lines), [deck, lines]);
@@ -169,6 +173,7 @@ export function DeckbuildView({
       inDeck={deck[entry.card.id] ?? 0}
       named={deckCountByName(deck, idToCard, entry.card.name)}
       cap={entry.nameCopies}
+      full={!canAddEntry(entry, deck, idToCard)}
       dead={dead.find((d) => d.card.id === entry.card.id)?.reason}
       note={noteFor(entry.card)}
       onAdd={() => addCard(entry.card)}
@@ -199,20 +204,21 @@ export function DeckbuildView({
     window.setTimeout(() => document.activeElement === document.body && list.toggleRef.current?.focus(), 0);
   };
   const renderSelected = () => {
-    const entry = collection.find((e) => e.card.id === selectedId);
-    if (!entry) return null;
-    const { card } = entry;
+    const card = idToCard.get(selectedId ?? '');
+    if (!card) return null;
+    const entry = collection.find((e) => e.card.id === card.id);
     const stuck = dead.find((d) => d.card.id === card.id);
     return (
       <DeckCardDialog
+        key={card.id}
         card={card}
         count={deck[card.id] ?? 0}
-        named={deckCountByName(deck, idToCard, card.name)}
-        cap={entry.nameCopies}
+        cap={entry?.copies ?? 0}
+        full={!entry || !canAddEntry(entry, deck, idToCard)}
         line={lineStatus(card, deck, lines)}
         dead={stuck?.reason}
         fix={stuck?.fix}
-        message={changes.notice?.text}
+        notice={changes.notice}
         onAdd={() => addCard(card)}
         onRemove={() => onRemove(card.id)}
         onFix={(adds) => changes.request({ adds, fix: true })}
@@ -222,14 +228,14 @@ export function DeckbuildView({
   };
 
   return (
-    <div className={changes.notice ? 'screen has-notice' : 'screen'}>
-      <main className="screen-main">
+    <div className={changes.notice ? 'screen screen-deck has-notice' : 'screen screen-deck'}>
         <header className="screen-header">
           <h1 className="screen-title">Deckbuilding</h1>
           <div className="screen-header-actions">
             <div className="deck-status">
               <div role="status" className="muted deck-status">
-                <span>Deck: {size} / {DECK_SIZE}</span>
+                {/* the list button shows the count; this one tells a screen reader of changes */}
+                <span className="sr-only">Deck: {size} / {DECK_SIZE}</span>
                 <span className="screen-header-note">{finalizeBlocker}</span>
               </div>
               <DeadCount dead={dead} onShow={() => list.setOpen(true)} />
@@ -251,7 +257,7 @@ export function DeckbuildView({
                 zone.map((t) => (
                   <span key={t} className="energy-summary-type" aria-hidden="true">
                     <EnergyIcon type={t} size={20} testId="summary-icon" />
-                    {t}
+                    <span className="energy-summary-name">{t}</span>
                   </span>
                 ))
               )}
@@ -276,6 +282,7 @@ export function DeckbuildView({
             )}
           </div>
         </header>
+      <main className="screen-main">
         <div className="screen-toolbar">
           <span className="muted-sm">
             <TypesSoFar entries={sortedTally} cards={picks} label="Types you drafted" />
@@ -321,7 +328,7 @@ export function DeckbuildView({
         </div>
 
         <CollectionFilters cards={collection.map((e) => e.card)} filters={filters} onChange={setFilters} />
-        {shown.length === 0 && <p className="filters-empty" role="status">No cards match.</p>}
+        {!collection.some((e) => matches(e.card, filters)) && <p className="filters-empty" role="status">No cards match.</p>}
         {SOURCE_ORDER.map((source) =>
           renderSection(source, SOURCE_LABEL[source], shown.filter((e) => e.source === source)),
         )}
@@ -329,7 +336,7 @@ export function DeckbuildView({
 
       <CardListPanel list={list} id="card-list" className="screen-aside" role="complementary" aria-labelledby="deck-aside-title">
         <h2 id="deck-aside-title" className="aside-title">
-          Deck ({size} / {DECK_SIZE})
+          Deck
         </h2>
         <DeadList dead={dead} full={full} tooMany={!fixAllFits} onFix={(adds) => changes.request({ adds, fix: true })} onDrop={(d) => changes.drop(d.card.id)} />
         {deckCards.length === 0 ? (
@@ -343,7 +350,7 @@ export function DeckbuildView({
       </CardListPanel>
 
       {renderSelected()}
-      {changes.notice && <ChangeNotice notice={changes.notice} onUndo={changes.undo} onDismiss={changes.dismiss} />}
+      {changes.notice && !selectedId && <ChangeNotice notice={changes.notice} onUndo={changes.undo} onDismiss={changes.dismiss} />}
       {changes.pending && changes.needOut > 0 && (
         <SwapDialog
           copies={deckCards.flatMap(({ card, count }) => Array<Card>(count).fill(card))}

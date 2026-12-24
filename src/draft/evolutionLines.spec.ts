@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Card, RawCard } from '../types/card';
 import { toFullCardPool } from '../data/loader';
 import { buildCollection } from './expansions';
-import { applyChange, deadCards, fixAllAdds, lineAdds, lineContext, lowerStages } from './evolutionLines';
+import { applyChange, deadCards, fixAllAdds, lineAdds, lineContext, lineStatus, lowerStages } from './evolutionLines';
 
 const pool = toFullCardPool(JSON.parse(readFileSync('public/data/cards.json', 'utf8')) as RawCard[]);
 const byId = new Map(pool.map((c) => [c.id, c]));
@@ -81,7 +81,9 @@ test('the collection already holds the Fossil of a drafted Fossil line', () => {
 // "+" brings lower stages until each has as many copies as the card will.
 const added = (name: string, deck: string[], caps: Record<string, number> = {}) => {
   const owned = ['Squirtle', 'Wartortle', 'Blastoise', 'Rare Candy'].map(card);
-  return names(lineAdds(card(name), deckOf(...deck), lineContext(byId, owned, (c) => caps[c.name] ?? 2)));
+  const canAdd = (c: Card, held: Record<string, number>) =>
+    Object.entries(held).reduce((n, [id, k]) => n + (byId.get(id)!.name === c.name ? k : 0), 0) < (caps[c.name] ?? 2);
+  return names(lineAdds(card(name), deckOf(...deck), lineContext(byId, owned, canAdd)));
 };
 
 test('the 2nd copy brings 2nd copies of the lower stages', () => {
@@ -102,4 +104,25 @@ test('a deck built on Rare Candy gets another Rare Candy', () => {
 
 test('a line that already has enough brings nothing', () => {
   expect(added('Blastoise', ['Squirtle', 'Squirtle', 'Wartortle', 'Wartortle'])).toEqual([]);
+});
+
+const demand = (name: string, deck: string[], owned: string[]) =>
+  names(lineAdds(card(name), deckOf(...deck), lineContext(byId, owned.map(card))));
+
+test('two evolutions of one Basic ask for two of it', () => {
+  expect(demand('Leafeon ex', ['Vaporeon', 'Eevee'], ['Eevee'])).toEqual(['Eevee']);
+});
+
+test('a Stage 1 and its own Stage 2 share one Basic', () => {
+  expect(demand('Blastoise', ['Wartortle', 'Squirtle'], ['Squirtle', 'Wartortle'])).toEqual([]);
+});
+
+test('one Rare Candy is not counted for two lines', () => {
+  const deck = ['Blastoise', 'Squirtle', 'Rare Candy'];
+  expect(demand('Charizard', deck, ['Charmander', 'Rare Candy'])).toEqual(['Charmander', 'Rare Candy']);
+});
+
+test('the line status lists what the deck runs of each lower stage', () => {
+  const deck = deckOf('Blastoise', 'Squirtle', 'Squirtle', 'Wartortle', 'Rare Candy');
+  expect(lineStatus(card('Blastoise'), deck, context([]))).toEqual(['2 Squirtle', '1 Wartortle', '1 Rare Candy']);
 });

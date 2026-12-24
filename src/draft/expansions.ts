@@ -114,6 +114,11 @@ export function buildCollection(
   return entries;
 }
 
+// Room for one more: under both the printing's own count and the name's cap.
+export function canAddEntry(entry: CollectionEntry, deck: Record<string, number>, pool: Map<string, Card>): boolean {
+  return (deck[entry.card.id] ?? 0) < entry.copies && deckCountByName(deck, pool, entry.card.name) < entry.nameCopies;
+}
+
 // Helper: count how many cards in the deck share a given name.
 export function deckCountByName(
   deck: Record<string, number>,

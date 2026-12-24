@@ -7,13 +7,18 @@ export function useStickyHeaderPadding() {
     const header = document.querySelector<HTMLElement>('.screen-header');
     if (!header) return;
     const root = document.documentElement;
-    const apply = () => root.style.setProperty('scroll-padding-top', `${Math.ceil(header.getBoundingClientRect().height) + 12}px`);
+    const apply = () => {
+      const height = Math.ceil(header.getBoundingClientRect().height);
+      root.style.setProperty('scroll-padding-top', `${height + 12}px`);
+      root.style.setProperty('--header-h', `${height}px`);
+    };
     apply();
     const watcher = new ResizeObserver(apply);
     watcher.observe(header);
     return () => {
       watcher.disconnect();
       root.style.removeProperty('scroll-padding-top');
+      root.style.removeProperty('--header-h');
     };
   }, []);
 }
