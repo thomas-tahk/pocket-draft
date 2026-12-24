@@ -25,6 +25,10 @@ An online tool for conducting/simulating a drafting format for Pokemon TCG Pocke
 - Step through turns and game states in the app
 - Share replays via URL or file
 
+## Themes
+
+Two named themes (owner, 2026-12-20; mockups in `docs/chief/look/m6/palettes/`): **Midnight Arena** (dark) is the default for everyone, whatever the system setting; **Daylight Sky** is the option on Home. The choice is kept in `localStorage`; an old saved "light" opens in Daylight Sky. Every colour is a token in `src/tokens.css`; `src/tokens.spec.ts` checks contrast and that no colour is written elsewhere. Energy, type and card art colours follow Pocket.
+
 ## Tech Stack
 
 ### Backend — Go
