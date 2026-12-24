@@ -26,8 +26,12 @@
   .bt-zone[data-testid='opp-hand'] .bt-back { width: calc(var(--u) * 34); }
   .bt-zone[data-testid='my-hand'] { --fan: min(calc(var(--side) * 2 - var(--u) * 140), calc(var(--u) * 860)); top: calc(var(--u) * 658); left: calc(var(--cx) - var(--fan) / 2); width: var(--fan); }
   .bt-hand-card { transform: none; }
-  .bt-bench { --gap: clamp(calc(var(--u) * 8), calc(var(--half) - var(--u) * 205), calc(var(--u) * 48)); gap: var(--gap); }
-  .bt-zone[data-testid='opp-bench'], .bt-zone[data-testid='my-bench'] { left: var(--cx); transform: translateX(-50%); width: max-content; }
+  /* no transform to centre a Bench: it would trap a lit slot under the choice dim */
+  .bt-zone[data-testid='opp-bench'], .bt-zone[data-testid='my-bench'] {
+    --gap: clamp(calc(var(--u) * 8), calc(var(--half) - var(--u) * 205), calc(var(--u) * 48));
+    left: calc(var(--cx) - var(--u) * 111 - var(--gap));
+  }
+  .bt-bench { gap: var(--gap); }
   .bt-zone[data-testid='opp-bench'] { top: calc(var(--u) * 64); }
   .bt-zone[data-testid='my-bench'] { top: calc(var(--u) * 543); }
   .bt-zone[data-testid='opp-active'], .bt-zone[data-testid='my-active'] { left: calc(var(--cx) - var(--u) * 54); }
@@ -65,9 +69,9 @@
   .bt-prompt { top: calc(var(--u) * 353); }
   .bt-prompt [data-testid='choice-prompt'] {
     --w: min(calc(var(--side) * 2 - var(--u) * 250), calc(var(--u) * 440));
-    left: calc(var(--cx) - var(--w) / 2); width: var(--w); font-size: calc(var(--u) * 14); transform: translateY(calc(var(--u) * 22 - 100%));
+    left: calc(var(--cx) - var(--w) / 2); width: var(--w); font-size: calc(var(--u) * 17); transform: translateY(calc(var(--u) * 22 - 100%));
   }
-  .bt-prompt [data-testid='choice-prompt'][data-fit='small'] { font-size: calc(var(--u) * 12); }
-  .bt-prompt [data-testid='choice-prompt'][data-fit='tiny'] { font-size: calc(var(--u) * 11); }
-  .bt-prompt-buttons { top: calc(var(--u) * 33); left: calc(var(--cx) - var(--u) * 188); width: calc(var(--u) * 124); }
+  .bt-prompt [data-testid='choice-prompt'][data-fit='small'] { font-size: calc(var(--u) * 15); }
+  .bt-prompt [data-testid='choice-prompt'][data-fit='tiny'] { font-size: calc(var(--u) * 14); }
+  .bt-prompt-buttons { gap: calc(var(--u) * 4); top: calc(var(--u) * 26); left: calc(var(--cx) - var(--u) * 188); width: calc(var(--u) * 124); }
 }

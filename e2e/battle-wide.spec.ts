@@ -118,6 +118,33 @@ test.describe('phone positions are unchanged', () => {
   });
 });
 
+test('answer buttons leave the Bench and its HP readable at 1280x720', async ({ page, request }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await openCrowded(page, request);
+  await page.route('**/api/state', async (route) => {
+    const body = await (await route.fetch()).json();
+    body.pending = { player: 0, kind: 'choice', title: 'Choose a Pokémon', labels: ['Heatran', 'Torkoal', 'Entei ex'] };
+    body.players[0].legalMoves = [0, 1, 2].map((index) => ({ type: 'ChooseOption', index }));
+    await route.fulfill({ json: body });
+  });
+  await page.reload();
+  await expect(page.getByTestId('choice-button')).toHaveCount(3);
+  const bench = await boxes(page, '[data-testid="my-bench"] :is(.bt-card, .bt-hp)');
+  for (const b of await boxes(page, '[data-testid="choice-button"]')) expect(bench.filter((c) => overlaps(b, c))).toEqual([]);
+});
+
+test('press and hold zooms every kind of visible card: hand, Actives, both Benches, Stadium', async ({ page, request }) => {
+  await openCrowded(page, request);
+  for (const sel of ['[data-testid="hand-card"]', '[data-testid="my-active"]', '[data-testid="opp-active"]', '[data-testid="my-bench"] [data-pos="1"]', '[data-testid="opp-bench"] [data-pos="1"]', '[data-testid="stadium"]']) {
+    const b = (await page.locator(`${sel} .bt-card`).last().boundingBox())!; // the last hand card is the uncovered one
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+    await page.mouse.down();
+    await expect(page.getByTestId('card-zoom'), sel).toBeVisible({ timeout: 1500 });
+    await page.mouse.up();
+    await expect(page.getByTestId('card-zoom'), sel).toHaveCount(0);
+  }
+});
+
 test('press and hold a card in the History log zooms it', async ({ page, request }) => {
   await openCrowded(page, request);
   await page.getByTestId('history-button').click();
