@@ -116,10 +116,11 @@ func TestPickingEeveeExRaisesEeveelutions(t *testing.T) {
 	// And in the offers. The bar is under the 3x weight because a tier holds
 	// only Pokémon to choose from (Trainers have their own slots, 2026-12-24),
 	// so boosted cards already take much of their tier.
+	const eeveeSample = 20000 // the true ratio is near the bar; a small sample can flake
 	byTier := indexByTier(toDraftablePool())
 	count := func(picks ...draftCard) int {
 		n := 0
-		for seed := uint64(1); seed <= 4000; seed++ {
+		for seed := uint64(1); seed <= eeveeSample; seed++ {
 			rng := newDraftRng(seed)
 			offer, err := generateOffer(byTier, picks, rng.Float64)
 			if err != nil {
@@ -141,7 +142,7 @@ func TestPickingEeveeExRaisesEeveelutions(t *testing.T) {
 		}
 	}
 	with, without := count(eevee), count(colorlessEx)
-	t.Logf("Eeveelutions offered %d times after Eevee ex, %d after %s (4000 offers each)", with, without, colorlessEx.Name)
+	t.Logf("Eeveelutions offered %d times after Eevee ex, %d after %s (%d offers each)", with, without, colorlessEx.Name, eeveeSample)
 	if without == 0 || float64(with) < 1.5*float64(without) {
 		t.Errorf("Eeveelutions offered %d times after Eevee ex vs %d; want a clear rise", with, without)
 	}

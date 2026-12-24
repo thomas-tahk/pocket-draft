@@ -54,6 +54,8 @@ Inspired by the **SWUCUBE** cube draft format (see `swucube-rules.md`) — origi
 ### Trainers in every pack (owner, 2026-12-24: more Items and Supporters)
 - Each pack has **2 Trainer slots** (Item / Supporter / Tool) and 3 Pokémon slots, from pack 1 to pack 20. In pack 1 the guaranteed EX takes a Pokémon slot.
 - A Trainer slot draws from every Trainer in the pool, whatever its rarity; the type lean and fit odds still apply.
+- No dead Trainers: a Trainer that only works with certain Pokémon (named, a kind such as Stage 2 or Ultra Beast, or a type) is offered only once a pick's evolution line has one, counting the earlier stages that come free. Quick-Grow Extract needs a Grass Pokémon that evolves from a Grass Pokémon on that line. Before that, only generic Trainers. The shop is not gated. Names are exact (Snorlax is not Snorlax ex).
+- A last pack with no Basic Pokémon held (nor one that comes free) offers only Pokémon that give one, so the deck can always be built.
 
 ### Card pool
 - All functionally distinct cards in Pokemon TCG Pocket are eligible.

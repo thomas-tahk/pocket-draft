@@ -70,7 +70,7 @@ func TestPickedTrainerRaisesThePokemonItNames(t *testing.T) {
 	}
 }
 
-// The existing direction, kept: picking the Pokémon raises the Trainer.
+// The other direction: a Trainer naming a Pokémon is offered only once you hold it.
 func TestPickedPokemonRaisesTheTrainerNamingIt(t *testing.T) {
 	useRealCards(t)
 	pool := toDraftablePool()
@@ -89,8 +89,8 @@ func TestPickedPokemonRaisesTheTrainerNamingIt(t *testing.T) {
 	without, _ := nicheOdds(t, byTier, []draftCard{control}, nemona)
 	t.Logf("Nemona offered %d of %d slots after Pawmot, %d after %s (%.2fx)",
 		with, slots, without, control.Name, float64(with)/float64(without))
-	if without == 0 || float64(with) < 2*float64(without) {
-		t.Errorf("Nemona offered %d vs %d, want >= 2x", with, without)
+	if without != 0 || with == 0 {
+		t.Errorf("Nemona offered %d with Pawmot, %d without; want some and none", with, without)
 	}
 }
 

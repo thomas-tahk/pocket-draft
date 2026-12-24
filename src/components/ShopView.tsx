@@ -4,7 +4,7 @@ import { CardListPanel, CardListToggle, useCardList, useEscapeCloses } from './C
 import type { Card } from '../types/card';
 import { SHOP_TICKETS } from '../stores/draftStore';
 import { COPY_CAP_BY_NAME, copiesOwned } from '../draft/expansions';
-import { buildShopInventory } from '../shop/inventory';
+import { buildShopInventory, withBought } from '../shop/inventory';
 import { useStickyHeaderPadding } from './useStickyHeaderPadding';
 import { CardTile, FocusPreview, type HoverPayload } from './CardTile';
 import { CardPreview, type HoverState } from './CardPreview';
@@ -61,7 +61,8 @@ export function ShopView({
           const atPerCardCap = held >= COPY_CAP_BY_NAME;
           const heldLabel = atPerCardCap ? 'Owned 2/2' : held > 0 ? 'Have 1' : '1 ticket';
           const noTickets = ticketsLeft === 0;
-          const addDisabled = atPerCardCap || noTickets;
+          const retired = !inventory.staples.includes(c); // refund only
+          const addDisabled = atPerCardCap || noTickets || retired;
           return (
             <FocusPreview
               key={c.id}
@@ -134,7 +135,7 @@ export function ShopView({
           <h2 className="section-title">
             Generic staple Trainers ({inventory.staples.length})
           </h2>
-          {renderShelf(inventory.staples)}
+          {renderShelf(withBought(inventory.staples, purchased))}
         </section>
       </main>
 

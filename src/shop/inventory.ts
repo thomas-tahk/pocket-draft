@@ -17,3 +17,10 @@ export function buildShopInventory(fullPool: Card[]): ShopInventory {
   const staples = STAPLE_SHELF_IDS.map((id) => byId.get(id)).filter((c): c is Card => Boolean(c));
   return { staples };
 }
+
+// The shelf, plus anything bought that has since left it (an older saved draft),
+// so it can still be refunded.
+export function withBought(shelf: Card[], bought: Card[]): Card[] {
+  const retired = new Map(bought.filter((c) => !shelf.some((s) => s.id === c.id)).map((c) => [c.id, c]));
+  return [...shelf, ...retired.values()];
+}

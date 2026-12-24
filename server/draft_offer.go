@@ -45,22 +45,30 @@ type offerBuilder struct {
 	syn    synergy
 	held   map[string]int  // copies held by name
 	shown  map[string]bool // names already in this offer
+	holds  holdings        // what a Trainer's need can be met by
+	basics bool            // only Pokémon that field a Basic (needsABasic)
 	rng    func() float64
 }
 
 func newOfferBuilder(byTier map[tier][]draftCard, picks []draftCard, rng func() float64) *offerBuilder {
 	held := copiesOwned(picks, poolIndex(byTier))
-	return &offerBuilder{byTier, tallyTypes(picks), newSynergy(picks), held, map[string]bool{}, rng}
+	return &offerBuilder{byTier, tallyTypes(picks), newSynergy(picks), held, map[string]bool{}, holdingsOf(picks), needsABasic(picks), rng}
 }
 
 // pick mirrors offer.ts's pickFrom: a weighted draw from the pool's cards of
-// one kind, skipping names already in the offer or held twice. A name is exact:
-// "Snorlax" and "Snorlax ex" stay distinct.
+// one kind, skipping names already in the offer or held twice, and Trainers the
+// picks can't use. A name is exact: "Snorlax" and "Snorlax ex" stay distinct.
 func (b *offerBuilder) pick(pool []draftCard, trainer bool) (draftCard, bool) {
 	var eligible []draftCard
 	var weights []float64
 	for _, c := range pool {
 		if (c.CardType == "Trainer") != trainer || b.shown[c.Name] || b.held[c.Name] >= maxCopies {
+			continue
+		}
+		if trainer && !b.holds.meets(c) {
+			continue
+		}
+		if b.basics && !givesBasic(c) { // no Trainer gives one
 			continue
 		}
 		w := weightOf(c, b.tally, b.syn)
@@ -121,7 +129,8 @@ func (b *offerBuilder) card(wantTrainer, forcedEx bool) (draftCard, bool) {
 
 // generateOffer mirrors offer.ts's generateOffer: one 5-card offer with
 // trainerSlots Trainers in random slots, no name twice, and no name already
-// held twice. No picks yet means pack 1, whose last slot is always an ex.
+// held twice. No picks yet means pack 1, whose last slot is always an ex. A last
+// pack with no Basic held is all Pokémon that field one.
 func generateOffer(byTier map[tier][]draftCard, picks []draftCard, rng func() float64) ([]draftCard, error) {
 	b := newOfferBuilder(byTier, picks, rng)
 	offer := make([]draftCard, 0, slotsPerPack)

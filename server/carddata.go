@@ -173,6 +173,20 @@ var effectsByID = map[string]map[string][]engine.EffectOp{
 	"B3b-054": {"Hungrily Draw": {engine.DrawCards{N: 1}}},                             // Munchlax
 }
 
+// sameEffectAs maps a printing to one in effectsByID that is identical in name,
+// HP, attacks, Ability and the rest (TestNoUnbuiltPrintingMatchesABuiltOne).
+var sameEffectAs = map[string]string{
+	"B1-121": "B3b-104", "B1-260": "B3b-104", "B1-278": "B3b-104", "B4b-116": "B3b-104", // Indeedee ex
+	"B2b-093": "B2b-010",                                             // Ponyta
+	"B3b-105": "B3b-054", "B4b-188": "B3b-054", "B4b-358": "B3b-054", // Munchlax
+}
+
+func init() {
+	for id, built := range sameEffectAs {
+		effectsByID[id] = effectsByID[built]
+	}
+}
+
 // trainerEffects maps a Trainer's printed wording (trainerText, exactly as
 // scraped) to the effect ops that play it — one entry per distinct wording, so
 // every printing with that wording plays it. A Trainer whose wording isn't
