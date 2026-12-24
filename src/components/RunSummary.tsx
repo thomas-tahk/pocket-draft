@@ -20,14 +20,18 @@ export function RunSummary({ pool, run, onDraftAgain, onHome, onReplay }: Props)
         <h1 data-testid="run-status" className="screen-title">{STATUS_LABEL[run.status]}</h1>
       </header>
       <section className="run-summary" data-status={run.status}>
+      <div className="run-col run-result">
       <p data-testid="run-record" className="run-record">{runLine(run)}</p>
       <p className="run-tally">{wins} {wins === 1 ? 'win' : 'wins'}, {losses} {losses === 1 ? 'loss' : 'losses'}</p>
+      </div>
+      <div className="run-col run-fights">
       <h2 className="run-sub">Battles</h2>
       {run.battles.length === 0 ? (
         <p className="run-empty">No battles were played.</p>
       ) : (
         <BattleList run={run} onReplay={onReplay} />
       )}
+      </div>
       <div className="run-summary-actions">
         <button className="run-btn run-btn-primary" onClick={onDraftAgain}>Draft again</button>
         <button className="run-btn" onClick={onHome}>Home</button>

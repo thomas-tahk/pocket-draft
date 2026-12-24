@@ -59,6 +59,7 @@ export function RunView({ pool, deck, run, onNextBattle, onReturn, onReplay, onQ
     <ReviewView pool={pool} deck={deck} run={null} energy={run.energy} onNewDraft={guard(onNewDraft)} onHome={onHome}>
       <section className="run-panel" aria-label="Run">
         <h2 className="sr-only">Your run</h2>
+        <div className="run-col">
         <p data-testid="run-record" className="run-record">{runLine(run)}</p>
         <p data-testid="run-status" className="run-status">{STATUS_LABEL[run.status]}</p>
         <div className="run-marks-wrap">
@@ -76,12 +77,18 @@ export function RunView({ pool, deck, run, onNextBattle, onReturn, onReplay, onQ
           </div>
         )}
 
+        </div>
+
+        <div className="run-col">
         <h3 className="run-sub">Battles</h3>
         {run.battles.length === 0 ? (
           <p className="run-empty">No battles yet.</p>
         ) : (
           <BattleList run={run} onReplay={onReplay} />
         )}
+        </div>
+
+        <div className="run-foot">
 
         {!confirmingQuit && (
           <button id="quit-run-open" className="run-btn run-btn-quit" onClick={() => setConfirmingQuit(true)}>Quit run</button>
@@ -100,6 +107,7 @@ export function RunView({ pool, deck, run, onNextBattle, onReturn, onReplay, onQ
             <button className="run-btn" data-testid="leave-cancel" data-autofocus onClick={() => setLeaving(null)}>Keep playing</button>
           </Confirm>
         )}
+        </div>
       </section>
     </ReviewView>
   );

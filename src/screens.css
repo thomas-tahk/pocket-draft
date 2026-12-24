@@ -272,7 +272,8 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
   .home-footer { grid-column: 1 / -1; }
 }
 /* Run screen (#116). Shapes carry the meaning: round = win, square = loss, filled = earned. */
-.run-panel { margin-bottom: var(--space-4); display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.run-panel { margin-bottom: var(--space-4); display: flex; flex-direction: column; gap: 10px; }
+.run-col, .run-foot { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; min-width: 0; }
 .run-title, .run-sub { margin: 0; font-size: var(--fs-lg); }
 .run-sub { font-size: var(--fs-md); }
 .run-record, .run-status, .run-ties, .run-empty, .run-opponent { margin: 0; }
@@ -284,12 +285,12 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .run-mark-loss { border-radius: 6px; }
 .run-next { display: flex; flex-direction: column; gap: var(--space-half); }
 .run-battles { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; }
-.run-battle { max-width: 360px; display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: 52px; }
+.run-battle { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: 52px; }
 .run-btn { min-height: var(--tap-min); min-width: var(--tap-min); padding: 0 var(--space-4); font-size: var(--fs-md); cursor: pointer; }
 .run-confirm { padding: var(--space-3); display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
 .run-confirm p { margin: 0; flex-basis: 100%; }
 @media (max-width: 700px) {
-  .run-panel { align-items: stretch; }
+  .run-col, .run-foot { align-items: stretch; }
   .run-btn { width: 100%; }
   .run-battle .run-btn, .screen-header .run-btn { width: auto; }
 }
@@ -297,6 +298,15 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .run-summary-actions { display: flex; gap: var(--space-2); margin-top: var(--space-4); flex-wrap: wrap; }
 .run-tally { margin: 0; }
 .run-summary-share { margin-top: var(--space-2); }
+/* Wide windows: standing and way on to the left, the battles to the right, across the whole panel. */
+@media (min-width: 900px) {
+  .run-panel, .run-summary { display: grid; grid-template-columns: 1fr 1fr; column-gap: 48px; align-content: start; }
+  .run-panel > :is(.run-foot, .sr-only) { grid-column: 1 / -1; }
+  .run-foot { align-items: flex-end; }
+  .run-result, .run-summary-actions { grid-column: 1; }
+  .run-fights { grid-column: 2; grid-row: 1 / span 3; }
+  .run-summary { grid-template-rows: auto auto 1fr; }
+}
 
 /* Deckbuild: the Energy Zone type picker. Chips are 44px tall tap targets. */
 .zone-picker { margin: var(--space-2) 0 var(--space-3); padding: var(--space-3) var(--space-4); }
