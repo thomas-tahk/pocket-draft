@@ -1,5 +1,5 @@
 import type { GameView, InPlayView } from '../game/types';
-import { boxOf, energyIcons, launch, run, slide, viewKeys, zoneBox, type Change, type Pt } from './motion';
+import { boxOf, energyIcons, launch, run, slide, unitOf, viewKeys, zoneBox, type Change, type Pt } from './motion';
 
 // What a move did, shown where it happened (M3-4): Energy flies from the
 // Energy Zone to the Pokémon it goes to, an attacker nudges toward its target,
@@ -26,7 +26,7 @@ function monsByKey(v: GameView): Map<string, InPlayView> {
 
 // A number rises from a point on the board: red for damage, green for healing.
 export function showNumber(root: HTMLElement, at: Pt, text: string, kind: 'damage' | 'heal') {
-  const u = root.getBoundingClientRect().width / 390;
+  const u = unitOf(root);
   const node = document.createElement('div');
   node.className = 'bt-pop';
   node.dataset.kind = kind;
@@ -79,7 +79,7 @@ function nudge(root: HTMLElement, player: number) {
   if (!attacker || !target) return;
   const from = boxOf(attacker);
   const len = Math.hypot(target.x - from.x, target.y - from.y) || 1;
-  const reach = (root.getBoundingClientRect().width / 390) * 16;
+  const reach = unitOf(root) * 16;
   const move = `${((target.x - from.x) / len) * reach}px ${((target.y - from.y) / len) * reach}px`;
   run(attacker, [{ translate: '0 0' }, { translate: move, offset: 0.4 }, { translate: '0 0' }], NUDGE_MS);
 }

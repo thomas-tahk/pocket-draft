@@ -9,6 +9,7 @@ import { choiceFor } from './Choice';
 import { BotPlay, SkipButton, flashAttrs, handsOver, useOpponentTurn } from './Playback';
 import { SetupIntro, useSetupIntro } from './Setup';
 import './battle.css';
+import './wide.css';
 
 // The new battle screen (plan 1.19): renders the server's current game on the
 // Pocket-style board, with End Turn, Concede and the end screen (1.27). Given a

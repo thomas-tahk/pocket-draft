@@ -221,14 +221,14 @@ test.describe('hover keeps up with the board', () => {
     await page.screenshot({ path: 'verify-evidence/readable/hover-energy-target-1280.png' });
   });
 
-  test('the enemy Active preview sits outside the board and covers neither the heading nor End Turn', async ({ page, request }) => {
+  test('the enemy Active preview sits in the side space and covers no card, the heading or End Turn', async ({ page, request }) => {
     await toPromotion(request);
     await open(page);
     const preview = await hoverOppActive(page);
     await expect(preview).toBeVisible();
     const p = (await preview.boundingBox())!;
     const hit = (b: { x: number; y: number; width: number; height: number }) => p.x < b.x + b.width && b.x < p.x + p.width && p.y < b.y + b.height && b.y < p.y + p.height;
-    expect(hit((await page.getByTestId('battle-board').boundingBox())!), 'outside the board').toBe(false);
+    for (const card of await page.locator('[data-testid="battle-board"] .bt-card').all()) expect(hit((await card.boundingBox())!), 'off the field').toBe(false);
     expect(hit((await page.getByTestId('choice-prompt').boundingBox())!)).toBe(false);
     expect(hit((await page.locator('.bt-endturn').boundingBox())!)).toBe(false);
   });
@@ -607,10 +607,11 @@ type R = { x: number; y: number; width: number; height: number };
 const rectsOf = (page: Page, sel: string) => page.locator(sel).evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })) as Promise<R[]>;
 const overlapsAny = (a: R, b: R) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
 
+// Owner 2026-12-24 (items 11, 12): on a wide window the preview has one steady place beside the field.
 test.describe('round 4: where the preview opens', () => {
   test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
   for (const [scene, bench] of [['a normal turn, the opponent Bench', 'opp-bench'], ['a choice open, your lit Bench', 'my-bench']] as const) for (const size of [FOUR[2], FOUR[3]]) {
-    test(`${scene}: at ${size.width} wide a Bench card on the right gets its preview on the right, one on the left on the left, clear of the log`, async ({ page, request }) => {
+    test(`${scene}: at ${size.width} wide the leftmost and rightmost cards open their preview in the same place, off the field and the log`, async ({ page, request }) => {
       await page.setViewportSize(size);
       if (bench === 'my-bench') await toPromotion(request); else await atFirstTurn(request, 7, SQUIRTLE_BOT);
       await open(page);
@@ -619,19 +620,18 @@ test.describe('round 4: where the preview opens', () => {
       const filled = await rectsOf(page, `[data-testid="${bench}"] .bt-card:not(.bt-slot-empty)`);
       expect(filled.length).toBeGreaterThan(1);
       const bySide = filled.sort((p, q) => p.x - q.x);
-      for (const [slot, side, c] of [['left', 'left', bySide[0]], ['right', 'right', bySide[bySide.length - 1]]] as const) {
+      const places: R[] = [];
+      for (const [slot, c] of [['left', bySide[0]], ['right', bySide[bySide.length - 1]]] as const) {
         await page.mouse.move(2, 2);
         await page.mouse.move(c.x + c.width / 2, c.y + c.height / 2);
         await expect(preview).toBeVisible();
         const p = (await preview.boundingBox())!;
+        places.push(p);
         expect(overlapsAny(p, log), `${slot} card: preview over the log`).toBe(false);
-        // A left-hand card opens on the left when the window has room there, else on the right (the only free side).
-        if (side === 'right') {
-          expect(p.x, 'opens to the right of a right-hand card').toBeGreaterThanOrEqual(c.x + c.width - 1);
-          expect(p.x - (c.x + c.width), 'and stays close to it').toBeLessThan(150);
-        } else if (p.x < c.x) expect(c.x - (p.x + p.width), 'left of a left-hand card, close to it').toBeLessThan(150);
+        for (const card of await rectsOf(page, '[data-testid="battle-board"] .bt-card')) expect(overlapsAny(p, card), `${slot} card: preview over the field`).toBe(false);
         await page.screenshot({ path: `verify-evidence/readable/hover-${slot}-bench-${size.width}x${size.height}.png` });
       }
+      expect([places[1].x, places[1].y, places[1].width]).toEqual([places[0].x, places[0].y, places[0].width]);
     });
   }
 });
@@ -873,16 +873,17 @@ test.describe('round 6: every choice heading fits above the centre line', () => 
           await open(page);
           const heading = await box(page, '[data-testid="choice-prompt"]');
           const board = await box(page, '[data-testid="battle-board"]');
-          const u = board.width / 390;
+          const u = (await box(page, '.bt-unit')).width / 100;
+          const wide = size.width >= 900;
           const where = `"${title}" (${buttons ? 'buttons' : 'lit'})`;
-          expect(heading.y + heading.height, `${where} above the centre line`).toBeLessThanOrEqual(board.y + 417 * u);
+          expect(heading.y + heading.height, `${where} above the centre line`).toBeLessThanOrEqual(board.y + (wide ? 377 : 417) * u);
           for (const sel of ['[data-testid="my-points"] .bt-points', '.bt-endturn', '[data-testid="opp-active"] .bt-card']) {
             expect(overlapsAny(heading, await box(page, sel)), `${where} over ${sel}`).toBe(false);
           }
           const lowest = await page.locator('[data-testid="opp-active"] .bt-energy').evaluateAll((els) => Math.max(0, ...els.map((e) => e.getBoundingClientRect().bottom)));
           expect(heading.y - lowest, `${where} clear of the Energy icons`).toBeGreaterThanOrEqual(4);
           const fontPx = await page.locator('[data-testid="choice-prompt"]').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-          expect(fontPx, `${where} stays readable`).toBeGreaterThanOrEqual(7.5 * u);
+          expect(fontPx, `${where} stays readable`).toBeGreaterThanOrEqual(wide ? 13 : 7.5 * u);
           if (buttons) {
             const mine = await box(page, '[data-testid="my-active"] .bt-card');
             for (const b of await page.getByTestId('choice-button').all()) {
