@@ -343,6 +343,9 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   .screen-header-actions:has(.energy-summary) { flex-wrap: wrap; }
   .look .energy-summary { flex: 1 1 100%; flex-wrap: wrap; justify-content: flex-start; row-gap: 0; }
   .energy-summary-change { margin-left: auto; }
+  /* deckbuilding keeps Energy and Finalize on one row: icons only, wrapping when they don't fit */
+  .look .screen-deck .energy-summary { flex: 1 1 auto; flex-wrap: nowrap; }
+  .screen-deck .energy-summary-name { display: none; }
 }
 
 /* The types tally: a plain label, readable size. */

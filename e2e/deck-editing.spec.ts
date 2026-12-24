@@ -213,3 +213,13 @@ for (const width of [1100, 1280, 1440]) {
     }
   });
 }
+
+test('on a phone, Energy and Finalize share a row so the header stays short', async ({ page }) => {
+  await seed(page);
+  await add(page, 'Blastoise');
+  const energy = await page.getByTestId('energy-summary').boundingBox();
+  const finalize = await page.locator('#finalize-open').boundingBox();
+  expect(Math.abs(energy!.y + energy!.height / 2 - finalize!.y - finalize!.height / 2)).toBeLessThan(6);
+  await noSidewaysScroll(page);
+  await shoot(page, 'phone-header');
+});
