@@ -2,6 +2,7 @@ import type { Card } from '../types/card';
 import { SLOT_TIER_WEIGHTS, type Tier } from './tiers';
 import { buildSynergy, tallyTypes, weightOf, type Synergy } from './weights';
 import { COPY_CAP_BY_NAME, copiesOwned } from './expansions';
+import { meetsNeed } from './needs';
 
 type Rng = () => number;
 
@@ -40,16 +41,22 @@ type OfferState = {
   tally: ReturnType<typeof tallyTypes>;
   synergy: Synergy;
   held: Map<string, number>; // copies held by name
+  picks: Card[]; // what a Trainer's need can be met by
   shown: Set<string>; // names already in this offer
   rng: Rng;
 };
 
 // A weighted draw from the pool's cards of one kind, skipping names already in
-// the offer or held twice. A name is exact: "Snorlax" and "Snorlax ex" differ.
+// the offer or held twice, and Trainers the picks can't use. A name is exact:
+// "Snorlax" and "Snorlax ex" differ.
 function pickFrom(state: OfferState, pool: Card[], trainer: boolean): Card | null {
   const { held, shown, tally, synergy, rng } = state;
   const eligible = pool.filter(
-    (c) => (c.cardType === 'Trainer') === trainer && !shown.has(c.name) && (held.get(c.name) ?? 0) < COPY_CAP_BY_NAME,
+    (c) =>
+      (c.cardType === 'Trainer') === trainer &&
+      !shown.has(c.name) &&
+      (held.get(c.name) ?? 0) < COPY_CAP_BY_NAME &&
+      (!trainer || meetsNeed(c, state.picks)),
   );
   if (eligible.length === 0) return null;
   const weights = eligible.map((c) => weightOf(c, tally, synergy) * (held.has(c.name) ? REPEAT_BOOST : 1));
@@ -94,6 +101,7 @@ export function generateOffer(
     synergy: buildSynergy(picks),
     held: copiesOwned([...picks, ...alsoHeld], TIER_ORDER.flatMap((t) => byTier[t])),
     shown: new Set(),
+    picks,
     rng,
   };
   const offer: Card[] = [];

@@ -182,8 +182,8 @@ func firstOfType(pool []draftCard, typ string) draftCard {
 	return draftCard{}
 }
 
-// Rule 3a on the shipped pool: Trainers that name only Water are offered more
-// after a Water pick than after a Fire pick.
+// On the shipped pool: Trainers that name only Water are offered after a Water
+// pick and never after a Fire pick.
 func TestOffersFavourTrainersNamingPickedType(t *testing.T) {
 	useRealCards(t)
 	pool := toDraftablePool()
@@ -203,12 +203,12 @@ func TestOffersFavourTrainersNamingPickedType(t *testing.T) {
 	with := offeredCount(byTier, []draftCard{water}, ids)
 	without := offeredCount(byTier, []draftCard{fire}, ids)
 	t.Logf("%d Water-only Trainers: with Water pick %d, with Fire pick %d", len(waterOnly), with, without)
-	if without == 0 || float64(with) < 1.5*float64(without) {
-		t.Errorf("Water-naming Trainers offered %d vs %d, want >= 1.5x", with, without)
+	if without != 0 || with == 0 {
+		t.Errorf("Water-naming Trainers offered %d with Water, %d with Fire; want some and none", with, without)
 	}
 }
 
-// Rule 2 on the shipped pool: Trainers naming a picked Pokémon.
+// On the shipped pool: Trainers naming a Pokémon are offered only once you hold it.
 func TestOffersFavourTrainerNamingPick(t *testing.T) {
 	useRealCards(t)
 	pool := toDraftablePool()
@@ -236,8 +236,8 @@ func TestOffersFavourTrainerNamingPick(t *testing.T) {
 	with := offeredCount(byTier, []draftCard{pick}, idsOf(named))
 	without := offeredCount(byTier, []draftCard{control}, idsOf(named))
 	t.Logf("pick %s, %d naming Trainers: with %d, control (%s) %d", pick.Name, len(named), with, control.Name, without)
-	if without == 0 || float64(with) < 1.5*float64(without) {
-		t.Errorf("naming Trainers offered %d vs %d, want >= 1.5x", with, without)
+	if without != 0 || with == 0 {
+		t.Errorf("naming Trainers offered %d with the Pokémon, %d without; want some and none", with, without)
 	}
 }
 

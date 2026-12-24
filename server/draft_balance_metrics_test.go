@@ -38,6 +38,8 @@ type balance struct {
 	deckTrainers, deckPairs, evolverDecks int
 	evolvers, deckOnType, deckTyped       int
 	distinctTrainers                      int
+	dead, offeredTrainers                 [3]int
+	deadInDeck                            int
 }
 
 func (m *balance) offer(offer, picks []draftCard, phase int) {
@@ -50,6 +52,10 @@ func (m *balance) offer(offer, picks []draftCard, phase int) {
 		switch {
 		case c.CardType == "Trainer":
 			trainers++
+			m.offeredTrainers[phase]++
+			if !holdingsOf(picks).meets(c) {
+				m.dead[phase]++
+			}
 		case c.CardType != "Colorless" && len(tally) > 0:
 			m.offTyped++
 			if tally[c.CardType] > 0 {
@@ -121,6 +127,7 @@ func (m *balance) final(picks []draftCard, byName map[string][]rawCard) {
 			evolvers++
 		}
 	}
+	m.deadInDeck += deadTrainers(deck)
 	for _, n := range copies {
 		if n >= 2 {
 			m.deckPairs++
@@ -141,11 +148,30 @@ func (m *balance) final(picks []draftCard, byName map[string][]rawCard) {
 	}
 }
 
+// deadTrainers counts the deck's Trainers whose need no Pokémon in it meets.
+func deadTrainers(deck []string) int {
+	var cards []draftCard
+	for _, id := range deck {
+		c, _ := enrichForDraft(rawByID[id])
+		c.rawCard = rawByID[id]
+		cards = append(cards, c)
+	}
+	held, dead := holdingsOf(cards), 0
+	for _, c := range cards {
+		if c.CardType == "Trainer" && !held.meets(c) {
+			dead++
+		}
+	}
+	return dead
+}
+
 func (m *balance) report(t *testing.T, label string) {
 	pct := func(a, b int) float64 { return 100 * float64(a) / float64(max(1, b)) }
 	per := func(a int) float64 { return float64(a) / metricsDrafts }
 	t.Logf("%s: Trainer share of offers early %.1f%% mid %.1f%% late %.1f%%; packs with no Trainer %.1f%%; distinct Trainers offered per draft %.1f",
 		label, pct(m.trainers[0], m.slots[0]), pct(m.trainers[1], m.slots[1]), pct(m.trainers[2], m.slots[2]), pct(m.emptyPacks, m.packs), per(m.distinctTrainers))
+	t.Logf("%s: dead Trainer offers early %.1f%% mid %.1f%% late %.1f%%; dead Trainers in final decks %.1f%% (%.2f per deck)",
+		label, pct(m.dead[0], m.offeredTrainers[0]), pct(m.dead[1], m.offeredTrainers[1]), pct(m.dead[2], m.offeredTrainers[2]), pct(m.deadInDeck, m.deckTrainers), per(m.deadInDeck))
 	t.Logf("%s: offered typed Pokémon of an already-picked type %.1f%%", label, pct(m.offOnType, m.offTyped))
 	t.Logf("%s: per draft: Trainer picks %.1f, pairs drafted %.1f", label, per(m.pickTrainers), per(m.pickPairs))
 	t.Logf("%s: per final deck: Trainers %.1f, pairs %.1f, evolved cards %.1f; decks with an evolution %d/%d; typed Pokémon in the deck's top two types %.1f%%",

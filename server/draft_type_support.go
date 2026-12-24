@@ -54,12 +54,13 @@ func supportTypesFromText(c draftCard) []string {
 // supportIndex is the Pokémon names and types of one rawByID, plus the
 // answers computed over it, by card id.
 type supportIndex struct {
-	cards map[string]rawCard // the rawByID it was built from
-	size  int
-	names []string            // every Pokémon name, sorted
-	types map[string][]string // Pokémon name -> its non-Colorless card types
-	mu    sync.Mutex
-	byID  map[string][]string
+	cards  map[string]rawCard // the rawByID it was built from
+	size   int
+	names  []string             // every Pokémon name, sorted
+	types  map[string][]string  // Pokémon name -> its non-Colorless card types
+	byName map[string][]rawCard // every printing, for evolution lines
+	mu     sync.Mutex
+	byID   map[string][]string
 }
 
 var (
@@ -76,7 +77,7 @@ func currentSupportIndex() *supportIndex {
 		reflect.ValueOf(supportIdx.cards).UnsafePointer() == reflect.ValueOf(rawByID).UnsafePointer() {
 		return supportIdx
 	}
-	idx := &supportIndex{cards: rawByID, size: len(rawByID), types: map[string][]string{}, byID: map[string][]string{}}
+	idx := &supportIndex{cards: rawByID, size: len(rawByID), types: map[string][]string{}, byID: map[string][]string{}, byName: nameIndex()}
 	seen := map[string]map[string]bool{}
 	for _, rc := range rawByID {
 		if rc.CardType == "Trainer" {
