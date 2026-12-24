@@ -52,7 +52,7 @@
 
   /* the left strip: turn, menu and History at the top; below them the opponent's plays and card info */
   .bt-turnbar { top: 8px; left: 8px; right: auto; width: calc(var(--info) - 16px); padding: 0 10px; border-radius: 10px; }
-  .bt-turnbar[data-side='you'] { border: 2px solid var(--ink); }
+  .bt-turnbar[data-side='you'] { border: 2px solid var(--panel-edge); }
   .bt-turnbar[data-side='opponent'] { border: 2px solid var(--gold); }
   .bt-menu { top: calc(var(--u) * 34 + 16px); left: 8px; }
   .bt-board .hx-icon { top: calc(var(--u) * 34 + 16px); left: calc(var(--u) * 50 + 8px); }
