@@ -83,6 +83,8 @@ type Props = {
   // The accessible name of a pickable tile when the plain card facts are not enough
   // (e.g. a tile that removes the card from the deck). Defaults to name + rarity.
   label?: string;
+  // Set on a tile that toggles (choosing what comes out of the deck).
+  pressed?: boolean;
   // A tile with no button of its own is a focus stop (so the keyboard can reach its preview);
   // only where no other control of the card is on screen.
   focusable?: boolean;
@@ -164,7 +166,7 @@ export function FocusPreview({ card, onHover, className, children }: { card: Car
   );
 }
 
-export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable, eager, enlarge, grown, onGrow, bounds }: Props) {
+export function CardTile({ card, onPick, onHover, size = 'lg', label, pressed, focusable, eager, enlarge, grown, onGrow, bounds }: Props) {
   const Tag = onPick ? 'button' : 'div';
   const holdTimer = useRef<number | undefined>(undefined);
   const clickTimer = useRef<number | undefined>(undefined);
@@ -308,6 +310,7 @@ export function CardTile({ card, onPick, onHover, size = 'lg', label, focusable,
       {...handlers}
       aria-label={onPick ? (label ?? facts) : facts}
       role={onPick ? undefined : 'group'}
+      aria-pressed={pressed}
       tabIndex={!onPick && focusable ? 0 : undefined}
       title={`${card.name} · ${card.draftRarity}${card.isMegaEx ? ' Mega-EX' : card.isEx ? ' EX' : ''} · ${card.id}`}
       style={{

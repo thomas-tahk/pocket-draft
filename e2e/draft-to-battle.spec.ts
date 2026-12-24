@@ -13,6 +13,18 @@ const working = new Set(
   (JSON.parse(readFileSync('public/data/draft-pool.json', 'utf8')) as { working: string[] }).working,
 );
 
+// Lower stages of drafted cards are free, and come along when their evolution is added. A name that was
+// picked keeps its picked printing: only names that were not picked may arrive as any printing.
+type Line = { id: string; name: string; evolvesFrom?: string };
+const cards = JSON.parse(readFileSync('public/data/cards.json', 'utf8')) as Line[];
+const nameOf = (id: string) => cards.find((c) => c.id === id)!.name;
+function freeLowerStages(picked: Set<string>) {
+  const pickedNames = new Set([...picked].map(nameOf));
+  const line = new Set(pickedNames);
+  for (const name of line) for (const c of cards) if (c.name === name && c.evolvesFrom) line.add(c.evolvesFrom);
+  return new Set([...line].filter((name) => !pickedNames.has(name)));
+}
+
 const deckSent = (req: Request) => (req.postDataJSON() as { you: string[] }).you;
 const isNewGame = (req: Request) => req.url().endsWith('/api/new') && req.method() === 'POST';
 
@@ -46,7 +58,8 @@ test('a finished draft starts on the new board with its 20, and Rematch keeps th
   await expect(page.getByTestId('battle-board')).toBeVisible();
   await passIntro(page);
   expect(deck).toHaveLength(20);
-  for (const id of deck) expect(picked, `deck card ${id}`).toContain(id);
+  const free = freeLowerStages(picked);
+  for (const id of deck) expect(picked.has(id) || free.has(nameOf(id)), `deck card ${id}`).toBe(true);
   expect(await yourCardCount(page)).toBe(20);
   await page.waitForFunction(() => [...document.images].every((i) => i.complete));
   await page.screenshot({ path: 'test-results/draft-to-battle-390x844.png' });

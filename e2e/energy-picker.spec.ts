@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
-import { draftTwenty } from './helpers/draft';
+import { draftTwenty, fillFrom } from './helpers/draft';
 
 // #127: at deckbuild the player picks the deck's Energy Zone types (1 to 3, starting
 // from the energy the deck's attacks cost; engine DefaultEnergyTypes). The pick goes to /api/new with the deck, and the
@@ -39,10 +39,7 @@ test('the Energy Zone picker reaches every battle: only Water or Fire show', asy
 
   // Fill the deck first so the default (from the deck's attack costs) is on show.
   const drafted = page.locator('section', { has: page.getByRole('heading', { name: /^Your draft/ }) });
-  const plus = drafted.getByRole('button', { name: '+' });
-  for (let i = 0; i < (await plus.count()); i++) {
-    for (let c = 0; c < 2 && (await plus.nth(i).isEnabled()); c++) await plus.nth(i).click();
-  }
+  await fillFrom(drafted);
   await expect(picker).toBeVisible();
   // Filled: just the label, its n/3 badge and the chips. The old explanatory lines are gone.
   await expect(picker.locator('p')).toHaveCount(0);
@@ -105,7 +102,9 @@ test('the Energy Zone picker reaches every battle: only Water or Fire show', asy
 
   const seen = new Set<string>();
   let turns = 0;
-  for (let round = 0; round < 60 && turns < 6; round++) {
+  // By the clock, not by rounds: the opponent's turn plays out on the board and can take many polls.
+  const deadline = Date.now() + 90_000;
+  while (turns < 6 && Date.now() < deadline) {
     const state = await page.evaluate(async () => {
       const { useGameStore } = await import('/src/game/store.ts');
       const g = useGameStore.getState();
@@ -123,8 +122,8 @@ test('the Energy Zone picker reaches every battle: only Water or Fire show', asy
     if (state.over) {
       // A short game: Rematch keeps the run's types, and play on until enough turns are seen.
       const rematch = page.getByTestId('end-screen').getByRole('button', { name: 'Rematch' });
-      if (turns >= 4 || !(await rematch.isVisible())) break;
-      await rematch.click();
+      if (turns >= 4) break;
+      await rematch.click({ timeout: 20_000 }); // the end screen waits for the last play to be shown
       await expect(page.getByTestId('setup-intro')).toHaveCount(0, { timeout: 10_000 });
       await setUp();
       continue;

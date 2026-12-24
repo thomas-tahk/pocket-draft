@@ -162,6 +162,8 @@ test('a whole run by keyboard: draft, shop, deckbuild, Energy Zone, battle, summ
     await checkFocus(page);
     if (/^\+ Add /.test(f.name) && (await page.evaluate(() => !(document.activeElement as HTMLButtonElement).disabled))) {
       await page.keyboard.press(guard % 2 ? 'Enter' : ' ');
+      // An evolution that no longer fits asks what to take out: Escape backs out.
+      if (await page.getByRole('dialog', { name: 'Deck is full' }).isVisible()) await page.keyboard.press('Escape');
     }
   }
   await expect(deckStatus).toContainText('Deck: 20 / 20');

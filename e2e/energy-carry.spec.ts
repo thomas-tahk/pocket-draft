@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Request } from '@playwright/test';
-import { draftTwenty } from './helpers/draft';
+import { draftTwenty, fillFrom } from './helpers/draft';
 
 // A non-default Energy Zone choice rides along with the run: Rematch and a replay rebuild
 // send it to /api/new again. Three chosen types show the cap hint.
@@ -36,10 +36,7 @@ test('the chosen types reach the rematch and the replay rebuild; 3 chosen disabl
   await draftTwenty(page);
   await page.getByRole('button', { name: 'Skip shop' }).click();
   const drafted = page.locator('section', { has: page.getByRole('heading', { name: /^Your draft/ }) });
-  const plus = drafted.getByRole('button', { name: '+' });
-  for (let i = 0; i < (await plus.count()); i++) {
-    for (let c = 0; c < 2 && (await plus.nth(i).isEnabled()); c++) await plus.nth(i).click();
-  }
+  await fillFrom(drafted);
 
   const want = ['Fire', 'Lightning', 'Metal'];
   await choose(page, want);
