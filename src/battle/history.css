@@ -1,5 +1,5 @@
 /* History (F15). The icon sits on the board grid (--u units, top left); the
-   panel is portalled to the page so desktop can dock it beside the board. Card stock, plum ink. */
+   panel is portalled to the page so desktop can dock it beside the board. A panel like any other. */
 
 .hx-icon {
   all: unset;
@@ -7,24 +7,24 @@
   width: calc(var(--u) * 44); height: calc(var(--u) * 44);
   box-sizing: border-box; cursor: pointer;
   display: grid; place-items: center;
-  border: calc(var(--u) * 2) solid var(--ink); border-radius: 50%; background: var(--panel);
+  border: calc(var(--u) * 2) solid var(--edge); border-radius: 50%; background: var(--panel);
 }
 .hx-icon:hover:not(:disabled), .hx-icon:active:not(:disabled) { background: var(--panel-2); }
 .hx-close:hover:not(:disabled), .hx-close:active:not(:disabled) { background: none; }
 .hx-ball {
   width: calc(var(--u) * 22); height: calc(var(--u) * 22); border-radius: 50%; box-sizing: border-box;
-  border: calc(var(--u) * 2) solid var(--ink);
+  border: calc(var(--u) * 2) solid var(--ball-ink);
   background:
-    radial-gradient(circle, var(--white) 0 calc(var(--u) * 3), var(--ink) calc(var(--u) * 3.1) calc(var(--u) * 5), transparent calc(var(--u) * 5.1)),
-    linear-gradient(var(--red) 0 44%, var(--ink) 44% 56%, var(--white) 56%);
+    radial-gradient(circle, var(--white) 0 calc(var(--u) * 3), var(--ball-ink) calc(var(--u) * 3.1) calc(var(--u) * 5), transparent calc(var(--u) * 5.1)),
+    linear-gradient(var(--ball-red) 0 44%, var(--ball-ink) 44% 56%, var(--white) 56%);
 }
 
 /* Phone: a sheet over the lower part of the screen. */
 .hx-panel {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
   height: 62dvh; display: flex; flex-direction: column;
-  background: var(--panel); color: var(--ink);
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -3px 0 var(--ink), 0 -4px 16px rgba(0, 0, 0, 0.4);
+  background: var(--panel); color: var(--panel-ink);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -3px 0 var(--panel-edge), 0 -4px 16px var(--drop-soft);
   font-family: var(--font-ui); font-weight: var(--fw-bold);
 }
 .hx-bar {
@@ -37,16 +37,16 @@
   all: unset; cursor: pointer; box-sizing: border-box; font-size: 28px; line-height: 1; text-align: center;
   min-width: var(--tap-min); min-height: var(--tap-min); display: grid; place-items: center;
 }
-.hx-close:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.hx-close:focus-visible { outline: 3px solid var(--focus); outline-offset: -3px; }
 .hx-list { flex: 1; overflow-y: auto; margin: 0; padding: 6px 14px; list-style: none; }
 .hx-entry { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 2px solid var(--rule); font-size: var(--fs-md); }
-.hx-thumb { width: 36px; aspect-ratio: 5 / 7; border-radius: 3px; flex: none; object-fit: cover; border: 1px solid var(--ink); box-sizing: border-box; }
+.hx-thumb { width: 36px; aspect-ratio: 5 / 7; border-radius: 3px; flex: none; object-fit: cover; border: 1px solid var(--card-edge); box-sizing: border-box; }
 .hx-head { font-weight: var(--fw-bold); }
 .hx-who { font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-button); font-size: var(--fs-sm); }
-.hx-p0 { color: var(--ink); }
-.hx-p1 { color: var(--red); }
-.hx-line { color: var(--ink-muted); margin-top: 2px; font-size: var(--fs-sm); font-weight: var(--fw-regular); }
-.hx-empty { color: var(--ink-muted); padding: 10px 0; }
+.hx-p0 { color: var(--panel-ink); }
+.hx-p1 { color: var(--danger-ink); }
+.hx-line { color: var(--panel-mute); margin-top: 2px; font-size: var(--fs-sm); font-weight: var(--fw-regular); }
+.hx-empty { color: var(--panel-mute); padding: 10px 0; }
 
 /* Landscape: docked in a column to the right of the board, full height. The board gives it the room (--log-w). */
 @media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {

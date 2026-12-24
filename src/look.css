@@ -1,19 +1,20 @@
 /* Playmat v2 for every screen outside the battle board (App.tsx puts `.look` on the root of each).
-   Colours are role tokens from tokens.css, so the same rules serve the light and the dark table.
-   Three surfaces set text/button colours as custom properties that children inherit:
-     page  (the table and the sticky bar): --on-page text, --on-page-label labels, outlined buttons
-     panel (card stock: panels, cells):    plum ink text, red labels, ink-outlined buttons
-     gold  (a picked cell):                plum ink
-   No glow, no outer frames, no dashed lines (except the empty draft slots). */
+   Colours are role tokens from tokens.css, so the same rules serve both themes.
+   Surfaces set text colours as custom properties that children inherit:
+     page  (behind everything, and the sticky bar): --on-page text
+     panel (panels, trays, cells):                  --panel-ink text
+     hero  (the Gauntlet panel on Home):            --hero-ink text
+     gold  (a picked cell):                         --on-gold text
+   No dashed lines (except the empty draft slots). */
 
 .look {
   --t-fg: var(--on-page);
   --t-label: var(--on-page-label);
-  --t-line: var(--on-page-line);
+  --t-line: var(--edge);
   --t-focus: var(--focus);
   --t-off: var(--off-ink);
   --t-off-line: var(--off-line);
-  --t-hover: var(--hover-page);
+  --t-hover: var(--chip-hover);
   display: flow-root; /* a child's top margin stays inside, so the table reaches the top edge */
   min-height: 100vh;
   font-family: var(--font-ui);
@@ -23,27 +24,20 @@
 }
 html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
-.look :is(.panel, .run-panel, .run-summary, .zone-picker, .run-confirm, .history-entry, .state-panel, .record-chip, .card-preview) {
-  --t-fg: var(--ink);
-  --t-label: var(--red);
-  --t-line: var(--ink);
-  --t-focus: var(--ink);
-  --t-off: var(--disabled-ink);
-  --t-off-line: var(--disabled-line);
-  --t-hover: var(--hover-panel);
+.look :is(.panel, .run-panel, .run-summary, .zone-picker, .run-confirm, .history-entry, .state-panel, .record-chip, .card-preview, .screen-aside, .drafted-panel) {
+  --t-fg: var(--panel-ink);
+  --t-label: var(--panel-mute);
   background: var(--panel);
-  color: var(--ink);
+  color: var(--panel-ink);
 }
 .look :is(.panel, .run-panel, .run-summary, .zone-picker, .state-panel, .history-entry) { border-radius: var(--radius-lg); }
-.look :is(.panel, .run-panel, .run-summary, .zone-picker, .state-panel, .history-entry):not(.home-gauntlet, .home-draft, .home *) { border: 2px solid var(--panel-edge); }
+.look :is(.panel, .run-panel, .run-summary, .zone-picker, .state-panel, .history-entry):not(.home-gauntlet, .home-draft, .home *) { border: 2px solid var(--panel-edge); box-shadow: 0 5px 0 var(--panel-edge); }
 .look .panel { padding: var(--space-4); }
 .look .is-picked {
-  --t-fg: var(--ink);
-  --t-line: var(--ink);
-  --t-focus: var(--ink);
-  --t-hover: var(--hover-gold);
-  background: var(--gold);
-  color: var(--ink);
+  --t-fg: var(--on-gold);
+  --t-label: var(--on-gold);
+  background: var(--gold-fill);
+  color: var(--on-gold);
   border-radius: var(--radius-lg);
 }
 
@@ -60,7 +54,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 .look :is(.muted, .muted-sm, .muted-xs) { color: inherit; font-weight: var(--fw-bold); }
 .look :is(.muted-sm, .muted-xs, .home-note) { font-weight: var(--fw-regular); }
 .look .muted-sm { font-size: 14px; }
-/* Letter-spaced caps labels: gold (dark) or oxblood (light) on the table, red on card stock. */
+/* Letter-spaced caps labels, in the surface's quieter text colour. */
 .look :is(.section-title, .aside-title, .run-sub, .run-status, .run-marks-label) {
   font-size: var(--fs-xs);
   font-weight: var(--fw-heavy);
@@ -79,7 +73,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
 /* ---------- buttons (each variant is written once, here) ---------- */
 
-/* Default: outlined; the outline and text follow the surface. */
+/* Default: an outlined chip, the same on every surface. */
 .look button {
   font: inherit;
   font-size: var(--fs-md);
@@ -90,15 +84,14 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   min-width: var(--tap-min);
   padding: 0 var(--space-4);
   box-sizing: border-box;
-  border: 2px solid var(--t-line);
+  border: 2px solid var(--edge);
   border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--t-fg);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
   cursor: pointer;
 }
 .look button:hover:not(:disabled) { background: var(--t-hover); }
 .look button:active:not(:disabled) { background: var(--t-hover); transform: translateY(2px); }
-.look :is(.btn-primary, .run-btn-primary, .home-primary):active:not(:disabled) { background: var(--gold-hover); }
 /* Disabled: a muted outline and muted text, never a fill. */
 .look button:disabled {
   background: transparent;
@@ -108,31 +101,35 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   cursor: not-allowed;
 }
 
-/* The main button: solid gold with a plum border. */
+/* The main button: a raised gold game button. */
 .look :is(.btn-primary, .run-btn-primary, .home-primary):not(:disabled) {
-  background: var(--gold);
-  border-color: var(--ink);
-  color: var(--ink);
+  background: var(--gold-fill);
+  border-color: var(--gold-edge);
+  color: var(--on-gold);
+  box-shadow: inset 0 2px 0 var(--gold-shine), 0 4px 0 var(--gold-edge);
 }
-.look :is(.btn-primary, .run-btn-primary, .home-primary):hover:not(:disabled) { background: var(--gold-hover); }
+.look :is(.btn-primary, .run-btn-primary, .home-primary):hover:not(:disabled) { filter: brightness(1.06); }
+.look :is(.btn-primary, .run-btn-primary, .home-primary):active:not(:disabled) { box-shadow: inset 0 2px 0 var(--gold-shine), 0 2px 0 var(--gold-edge); }
 .look .run-btn-primary { min-height: 56px; font-size: var(--fs-lg); }
 
 .look :is(.btn-danger, .run-btn-danger):not(:disabled) {
-  background: var(--red);
-  border-color: var(--ink);
-  color: var(--white);
+  background: var(--danger);
+  border-color: var(--danger-ink);
+  color: var(--danger-on);
 }
-.look :is(.btn-danger, .run-btn-danger):hover:not(:disabled) { background: var(--red); filter: brightness(1.12); }
+.look :is(.btn-danger, .run-btn-danger):hover:not(:disabled) { background: var(--danger); filter: brightness(1.12); }
 
 /* Quit run: outlined red, a destructive cue that is not a fill. */
-.look .run-btn-quit:not(:disabled) { border-color: var(--red); color: var(--red); }
+.look .run-btn-quit:not(:disabled) { border-color: var(--danger-ink); color: var(--danger-ink); }
 @media (hover: hover) {
-  .look .run-btn-quit:hover:not(:disabled) { background: var(--red); color: var(--white); }
+  .look .run-btn-quit:hover:not(:disabled) { background: var(--danger); color: var(--danger-on); }
 }
 
 /* A tertiary action: underlined text, still a 44px target. */
 .look .btn-quiet {
   border-color: transparent;
+  background: transparent;
+  color: var(--t-fg);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -148,33 +145,34 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   min-height: var(--tap-min);
   box-sizing: border-box;
   border-radius: var(--radius-md);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   background: var(--panel);
-  color: var(--ink);
+  color: var(--panel-ink);
 }
 .look textarea { min-height: 0; }
+.look ::placeholder { color: var(--panel-mute); opacity: 1; }
 
 /* ---------- header bar ---------- */
 
 .look .screen-header {
-  background: var(--bar-bg);
-  border-bottom: var(--bar-edge);
+  background: var(--page-a);
+  border-bottom: 2px solid var(--panel-edge);
 }
 .look .screen-header :is(.muted, .muted-sm) { font-size: var(--fs-md); }
-.look .record-chip { border: 2px solid var(--ink); }
+.look .record-chip { border: 2px solid var(--panel-edge); }
 
 /* The draft's pack count as 20 segments. */
 .look .pack-progress { display: flex; gap: 3px; flex-basis: 100%; }
-.look .pack-progress i { flex: 1; height: 8px; border-radius: 3px; background: var(--seg-off); border: 1px solid var(--seg-line); box-sizing: border-box; }
-.look .pack-progress i.on { background: var(--gold); border-color: var(--ink); }
+.look .pack-progress i { flex: 1; height: 8px; border-radius: 3px; background: var(--panel); border: 1px solid var(--edge); box-sizing: border-box; }
+.look .pack-progress i.on { background: var(--gold-fill); border-color: var(--gold-edge); }
 
 /* ---------- side panel (draft, shop, deckbuild) ---------- */
 
-.look :is(.screen-aside, .drafted-panel) { background: var(--bar-bg); border-left: var(--bar-edge); }
-.look .drafted-panel { border: 0; border-top: var(--bar-edge); }
-@media (max-width: 700px) { .look .drafted-panel { border: var(--bar-edge); border-radius: var(--radius-md); } }
+.look .screen-aside { border-left: 3px solid var(--panel-edge); }
+.look .drafted-panel { border: 0; border-top: 3px solid var(--panel-edge); }
+@media (max-width: 700px) { .look .drafted-panel { border: 3px solid var(--panel-edge); border-radius: var(--radius-md); } }
 @media (max-width: 700px) {
-  .look .screen-aside { border-left: 0; border-top: var(--bar-edge); }
+  .look .screen-aside { border-left: 0; border-top: 3px solid var(--panel-edge); }
 }
 
 /* The list's open/close button: a heavy edge so it is not missed, gold while open. */
@@ -184,10 +182,10 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
 /* ---------- cards ---------- */
 
-.look :is(button.tile-lg, button.tile-sm):hover > .card-img { border-color: var(--t-label); }
+.look :is(button.tile-lg, button.tile-sm):hover > .card-img { border-color: var(--sel); }
 .look .tile-sm .card-img { border-width: 1px; border-radius: 4px; }
 .look .card-cap { font-size: var(--fs-sm); font-weight: var(--fw-bold); }
-.look .is-picked .card-img { border-color: var(--ink); }
+.look .is-picked .card-img { border-color: var(--on-gold); }
 .look .card-preview,
 .look .card-zoom img {
   border: 3px solid var(--card-edge);
@@ -200,9 +198,9 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 .look .zone-chip { border-radius: var(--radius-pill); }
 .look .zone-chip[aria-pressed='true'],
 .look .zone-chip[aria-pressed='true']:hover:not(:disabled) {
-  border-color: var(--ink);
-  background: var(--gold);
-  color: var(--ink);
+  border-color: var(--gold-edge);
+  background: var(--gold-fill);
+  color: var(--on-gold);
 }
 
 /* ---------- Home ---------- */
@@ -215,10 +213,10 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   color: var(--t-label);
 }
 @media (min-width: 900px) { .look .home-brand { text-align: left; } }
-.look .home-hero img { border: 2px solid var(--card-edge); border-radius: var(--card-radius); box-shadow: var(--shadow-lg); transform: rotate(-3deg); }
+.look .home-hero img { border-radius: var(--card-radius); box-shadow: var(--shadow-lg); transform: rotate(-3deg); }
 .look .home-hero img + img { transform: rotate(4deg); }
-.look :is(.home-draft, .home-gauntlet) { border: 2px solid var(--t-line); border-radius: 14px; padding: var(--space-3) 14px; }
-.look :is(.home-draft, .home-gauntlet) h2 { margin: 0; font-size: 34px; color: var(--t-label); }
+.look :is(.home-draft, .home-gauntlet) { border: 2px solid var(--panel-edge); border-radius: var(--radius-lg); padding: var(--space-3) 14px; }
+.look :is(.home-draft, .home-gauntlet) h2 { margin: 0; font-size: 34px; }
 .look :is(.home-draft, .home-gauntlet) p { margin: var(--space-1) 0 0; font-size: 14px; }
 .look .home-draft-art { border-radius: var(--card-radius); }
 .look .home-actions button { min-height: 52px; font-size: var(--fs-md); }
@@ -234,7 +232,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 .look .home-foot { margin: 0; font-size: var(--fs-xs); font-weight: var(--fw-regular); }
 .look .home-endrun { display: grid; gap: var(--space-2); }
 
-/* Theme: Auto / Light / Dark, a small three-way control in the Home footer. */
+/* Theme: Midnight Arena / Daylight Sky, a small two-way control in the Home footer. */
 .look .theme-toggle { display: flex; align-items: center; gap: var(--space-2); }
 .look .theme-toggle-label { font-size: var(--fs-xs); font-weight: var(--fw-heavy); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--t-label); }
 .look .theme-toggle-options { display: inline-flex; }
@@ -243,9 +241,9 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 .look .theme-toggle button:last-child { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
 .look .theme-toggle button[aria-pressed='true'],
 .look .theme-toggle button[aria-pressed='true']:hover:not(:disabled) {
-  background: var(--gold);
-  border-color: var(--ink);
-  color: var(--ink);
+  background: var(--gold-fill);
+  border-color: var(--gold-edge);
+  color: var(--on-gold);
   position: relative;
 }
 
@@ -255,17 +253,17 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 .look .run-record { font-size: 17px; font-weight: var(--fw-heavy); }
 .look .run-sub { margin-top: var(--space-2); }
 .look .run-marks-label { font-weight: var(--fw-heavy); }
-.look .run-mark { border: 2px solid var(--ink); background: var(--panel); }
-.look .run-mark.filled { color: var(--white); }
+.look .run-mark { border: 2px solid var(--edge); background: var(--panel); }
+.look .run-mark.filled { color: var(--win-on); }
 .look .run-mark-win.filled { background: var(--win); }
-.look .run-mark-loss.filled { background: var(--red); }
+.look .run-mark-loss.filled { background: var(--danger); color: var(--danger-on); }
 .look .run-opponent { font-weight: var(--fw-bold); }
 .look .run-battle { border-top: 2px solid var(--rule); font-weight: var(--fw-bold); }
 .look .run-battle:first-child { border-top: 0; }
-.look .run-battle[data-result='loss'] strong { color: var(--red); font-weight: var(--fw-heavy); }
-.look .run-battle[data-result='win'] strong { color: var(--win); font-weight: var(--fw-heavy); }
-.look .run-battle[data-result='tie'] strong { color: var(--ink-muted); font-weight: var(--fw-heavy); }
-.look .run-confirm { border: 3px solid var(--red); border-radius: 14px; font-weight: var(--fw-bold); }
+.look .run-battle[data-result='loss'] strong { color: var(--danger-ink); font-weight: var(--fw-heavy); }
+.look .run-battle[data-result='win'] strong { color: var(--win-ink); font-weight: var(--fw-heavy); }
+.look .run-battle[data-result='tie'] strong { color: var(--panel-mute); font-weight: var(--fw-heavy); }
+.look .run-confirm { border: 3px solid var(--danger-ink); border-radius: var(--radius-md); font-weight: var(--fw-bold); }
 
 /* ---------- end of run ---------- */
 
@@ -277,15 +275,15 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 .look .history-entry .bt-tally { margin-right: 6px; }
 .look .history-entry { padding: var(--space-3) var(--space-4); }
 .look .history-entry h2 { font-weight: var(--fw-heavy) !important; font-size: 16px !important; }
-.look .count-w { color: var(--win); font-weight: var(--fw-heavy); }
-.look .count-l { color: var(--red); font-weight: var(--fw-heavy); }
+.look .count-w { color: var(--win-ink); font-weight: var(--fw-heavy); }
+.look .count-l { color: var(--danger-ink); font-weight: var(--fw-heavy); }
 
 /* ---------- loading and error ---------- */
 
 .look .state-brand { margin: 0 0 var(--space-3); text-align: center; text-transform: uppercase; font-weight: var(--fw-heavy); font-size: var(--fs-md); letter-spacing: 0.4em; color: var(--t-label); }
-.look .state-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--red); color: var(--white); display: grid; place-items: center; margin-bottom: var(--space-3); }
+.look .state-icon { width: 56px; height: 56px; border-radius: 50%; background: var(--danger); color: var(--danger-on); display: grid; place-items: center; margin-bottom: var(--space-3); }
 .look .state-icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; }
-.look .state-panel h1 { color: var(--ink); }
+.look .state-panel h1 { color: var(--panel-ink); }
 .look .state-code { margin: var(--space-3) 0; padding: var(--space-2) var(--space-3); border: 2px solid var(--rule); border-radius: var(--radius-sm); font: var(--fw-bold) var(--fs-sm) ui-monospace, Menlo, monospace; text-align: left; }
 .look .state-actions { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
 
@@ -300,7 +298,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   aspect-ratio: 5 / 7;
   border-radius: var(--radius-md);
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 41%, rgba(255, 255, 255, 0.95) 50%, transparent 59%) 0 0 / 300% 100% no-repeat;
+  background: linear-gradient(115deg, transparent 41%, var(--sheen) 50%, transparent 59%) 0 0 / 300% 100% no-repeat;
   opacity: 0;
 }
 .look .tile-sm[data-ex='true']::after { border-radius: 6px; }
@@ -336,7 +334,7 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   gap: var(--space-2);
   flex-wrap: wrap;
   padding: 0 var(--space-3);
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   text-transform: none;
   letter-spacing: 0;
 }
@@ -351,6 +349,9 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
 
 /* The types tally: a plain label, readable size. */
 .types-so-far { display: inline-flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; font-size: var(--fs-md); font-weight: var(--fw-bold); }
-.types-so-far-label { color: var(--t-label, var(--ink)); }
+.types-so-far-label { color: var(--t-label, var(--panel-ink)); }
 .types-so-far .bt-tally { font-size: var(--fs-md); }
 .types-so-far-none { font-weight: var(--fw-regular); }
+
+/* The draft's status line sits on the page; the tray and the side panel are panels. */
+.look .screen-header :is(.screen-title, h1) { color: var(--on-page); }

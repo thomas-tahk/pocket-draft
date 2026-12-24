@@ -12,7 +12,7 @@ export function TurnBanner({ view }: { view: GameView }) {
   );
 }
 
-// Playmat v2: whose turn it is stays on the board. Gold for you, felt for the opponent; the flash above still plays on top.
+// Playmat v2: whose turn it is stays on the board. Gold for you, blue for the opponent; the flash above still plays on top.
 export function TurnBar({ view }: { view: GameView }) {
   const side = view.phase !== 'main' ? 'none' : view.active === 0 ? 'you' : 'opponent';
   return (

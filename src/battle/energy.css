@@ -4,8 +4,8 @@
   --s: 14;
   width: calc(var(--u, 1px) * var(--s)); height: calc(var(--u, 1px) * var(--s)); border-radius: 50%;
   display: inline-grid; place-items: center; box-sizing: border-box; vertical-align: middle; flex: none;
-  border: calc(var(--u, 1px) * var(--s) * 0.08) solid #fff;
-  box-shadow: 0 0 0 calc(var(--u, 1px) * 0.6) rgba(0, 0, 0, 0.45);
+  border: calc(var(--u, 1px) * var(--s) * 0.08) solid var(--white);
+  box-shadow: 0 0 0 calc(var(--u, 1px) * 0.6) var(--drop-soft);
 }
 .bt-energy svg { width: 70%; height: 70%; display: block; }
 .bt-energy[data-spent='true'] { background: var(--type-spent) !important; border-color: var(--rule); }

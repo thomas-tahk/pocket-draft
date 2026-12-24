@@ -60,7 +60,7 @@ export function DeckShare({ deck, pool, energy }: { deck: Record<string, number>
           {qr === 'unavailable' && <p className="muted-sm">QR unavailable for this deck. Use Copy list.</p>}
           {qr && qr !== 'unavailable' && (
             <>
-              <img src={qr.src} width={280} height={280} alt="Deck QR code" style={{ background: '#fff' }} />
+              <img src={qr.src} width={280} height={280} alt="Deck QR code" style={{ background: 'var(--white)' }} />
               <p className="muted-sm">In Pocket: Decks → Scan Code.</p>
               <button onClick={() => setShowQr(false)}>Hide QR</button>
             </>

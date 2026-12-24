@@ -66,7 +66,7 @@ function ScreenRoot({ name, children }: { name: string; children: ReactNode }) {
   const look = name !== 'battle' && name !== 'replay';
   return <div ref={ref} className={look ? 'screen-fade look' : 'screen-fade'} data-screen={name}>{children}</div>;
 }
-// Loading and error screens: a cream panel with a heading, so a failure never reads as an empty page.
+// Loading and error screens: a panel with a heading, so a failure never reads as an empty page.
 function StatePanel({ role, title, icon, children }: { role: 'alert' | 'status'; title: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <main className="state-screen">

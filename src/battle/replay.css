@@ -4,21 +4,20 @@
 .rp-root .bt-zone { pointer-events: none; }
 .rp-root .bt-endturn { display: none; }
 .rp-panel {
-  --t-focus: var(--ink);
   position: fixed; z-index: 40; bottom: 0; left: 50%; transform: translateX(-50%);
   box-sizing: border-box; width: min(100vw, calc(100dvh * 390 / 844)); padding: var(--space-2) var(--space-3) var(--space-3);
   display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-3); align-content: center;
-  background: var(--panel); color: var(--ink); box-shadow: 0 -3px 0 var(--ink);
+  background: var(--panel); color: var(--panel-ink); box-shadow: 0 -3px 0 var(--panel-edge);
 }
-.rp-count { grid-column: 1; align-self: center; font-weight: var(--fw-heavy); letter-spacing: var(--track-button); text-transform: uppercase; font-size: var(--fs-sm); color: var(--red); }
+.rp-count { grid-column: 1; align-self: center; font-weight: var(--fw-heavy); letter-spacing: var(--track-button); text-transform: uppercase; font-size: var(--fs-sm); color: var(--panel-mute); }
 .rp-caption { grid-column: 2; margin: 0; min-height: 2.5em; align-self: center; font-size: var(--fs-sm); font-weight: var(--fw-bold); line-height: 1.25; }
 .rp-bar { grid-column: 1 / -1; display: flex; gap: var(--space-2); justify-content: space-between; }
-.rp-btn { flex: 1; min-width: 44px; white-space: nowrap; overflow: hidden; min-height: 44px; padding: 0 12px; border: 2px solid var(--ink); border-radius: var(--radius-md); background: var(--gold); color: var(--ink); font-weight: var(--fw-heavy); font-size: 16px; letter-spacing: var(--track-button); text-transform: uppercase; cursor: pointer; }
-.rp-btn:hover:not(:disabled) { background: var(--gold-hover); }
-.rp-btn.rp-quiet, .rp-btn.rp-quiet:hover:not(:disabled) { background: transparent; }
-.rp-btn.rp-quiet:hover:not(:disabled) { background: var(--hover-panel); }
-.rp-btn:disabled { background: transparent; color: var(--disabled-ink); border-color: var(--disabled-line); cursor: not-allowed; }
-.rp-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.rp-btn { flex: 1; min-width: 44px; white-space: nowrap; overflow: hidden; min-height: 44px; padding: 0 12px; border: 2px solid var(--gold-edge); border-radius: var(--radius-md); background: var(--gold-fill); color: var(--on-gold); font-weight: var(--fw-heavy); font-size: 16px; letter-spacing: var(--track-button); text-transform: uppercase; cursor: pointer; }
+.rp-btn:hover:not(:disabled) { background: var(--gold-top); }
+.rp-btn.rp-quiet, .rp-btn.rp-quiet:hover:not(:disabled) { background: transparent; border-color: var(--edge); color: var(--panel-ink); }
+.rp-btn.rp-quiet:hover:not(:disabled) { background: var(--panel-2); }
+.rp-btn:disabled { background: transparent; color: var(--off-ink); border-color: var(--off-line); cursor: not-allowed; }
+.rp-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 .rp-msg { padding: 24px; display: flex; gap: 12px; align-items: center; color: var(--on-page); }
 
 @media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {

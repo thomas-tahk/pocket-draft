@@ -113,7 +113,7 @@
   box-shadow: var(--shadow-lg);
   border-radius: var(--card-radius);
   overflow: hidden;
-  background: var(--cream);
+  background: var(--panel);
 }
 .card-preview img { width: 100%; display: block; }
 .card-preview { aspect-ratio: 5 / 7; }
@@ -123,15 +123,15 @@
 .card-face-text {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
   box-sizing: border-box; padding: var(--space-2); text-align: center; overflow-wrap: anywhere;
-  aspect-ratio: 5 / 7; background: var(--cream); color: var(--ink); border: var(--card-border); border-radius: var(--card-radius);
+  aspect-ratio: 5 / 7; background: var(--panel); color: var(--panel-ink); border: var(--card-border); border-radius: var(--card-radius);
 }
 .card-face-name { font-weight: var(--fw-heavy); font-size: var(--fs-md); }
 .card-face-sub { font-size: var(--fs-xs); }
 
-/* .card-img (below) sets the felt background for loading images; a text face keeps its cream card stock. */
-.card-img.card-face-text { background: var(--cream); color: var(--ink); }
+/* .card-img (below) sets the background for loading images; a text face keeps its panel colours. */
+.card-img.card-face-text { background: var(--panel); color: var(--panel-ink); }
 
-/* Card frames: a cream-bordered face. */
+/* Card faces: a soft drop, no frame colour of their own. */
 .card-img {
   width: 100%;
   display: block;
@@ -140,7 +140,7 @@
   border-radius: var(--card-radius);
   border: var(--card-border);
   box-shadow: var(--card-shadow);
-  background: var(--felt-3);
+  background: var(--panel-2);
 }
 .card-cap { font-size: var(--fs-xs); margin-top: var(--space-1); text-align: center; overflow-wrap: anywhere; }
 .card-cap-name { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -340,7 +340,7 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 }
 /* The Drafted / Deck panel, empty: 20 slots to fill, dashed because it is an empty zone. */
 .empty-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-3); }
-.empty-slots i { aspect-ratio: 5 / 7; border: 2px dashed var(--on-page-line); border-radius: 6px; opacity: 0.6; }
+.empty-slots i { aspect-ratio: 5 / 7; border: 2px dashed var(--edge); border-radius: 6px; opacity: 0.6; }
 .screen-toolbar .abandon-link { margin-left: auto; }
 @media (max-width: 700px) { .empty-slots { display: none; } }
 
@@ -418,8 +418,8 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 
 /* Deckbuild: cards that can't be played, their fixes, and choosing what comes out. */
 .look .deck-status .dead-count { padding: 0; text-align: left; text-transform: none; letter-spacing: 0; font-size: var(--fs-sm); }
-.deck-tile.is-dead .card-img { border: 3px solid var(--red); }
-.dead-flag { display: block; margin-top: 2px; padding: 2px 4px; border-radius: var(--radius-sm); background: var(--red); color: var(--white); font-size: var(--fs-xs); line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
+.deck-tile.is-dead .card-img { border: 3px solid var(--danger-ink); }
+.dead-flag { display: block; margin-top: 2px; padding: 2px 4px; border-radius: var(--radius-sm); background: var(--danger); color: var(--danger-on); font-size: var(--fs-xs); line-height: 1.15; text-align: center; overflow-wrap: anywhere; }
 .look .dead-list { margin-bottom: var(--space-3); padding: var(--space-3); }
 .look .dead-list .section-title { margin: 0 0 var(--space-2); }
 .dead-list ul { list-style: none; margin: 0; padding: 0; }
@@ -430,10 +430,10 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .look .dead-too-many { margin: 0 0 var(--space-2); font-size: var(--fs-sm); }
 .dead-nofix { display: block; font-size: var(--fs-sm); }
 .needed-note { font-size: var(--fs-xs); text-align: center; }
-.look .deck-notice { position: fixed; z-index: 30; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 2px solid var(--ink); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
+.look .deck-notice { position: fixed; z-index: 30; left: var(--space-3); right: var(--space-3); bottom: var(--space-3); max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 2px solid var(--panel-edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-lg); }
 .deck-notice p { margin: 0; flex: 1; font-size: var(--fs-sm); }
 .screen.has-notice { padding-bottom: 112px; }
-.look .swap-dialog { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-sizing: border-box; padding: 0; border: 3px solid var(--ink); border-radius: var(--radius-lg); background: var(--panel); color: var(--ink); --t-fg: var(--ink); --t-line: var(--ink); --t-focus: var(--ink); --t-off: var(--disabled-ink); --t-off-line: var(--disabled-line); --t-hover: var(--hover-panel); --t-label: var(--red); }
+.look .swap-dialog { width: min(720px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); box-sizing: border-box; padding: 0; border: 3px solid var(--panel-edge); border-radius: var(--radius-lg); background: var(--panel); color: var(--panel-ink); --t-fg: var(--panel-ink); --t-label: var(--panel-mute); }
 .swap-dialog::backdrop { background: var(--scrim); }
 .swap-head, .swap-actions { position: sticky; background: var(--panel); padding: var(--space-3); z-index: 2; }
 .swap-head { top: 0; }
@@ -445,7 +445,7 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .swap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: var(--space-2); padding: var(--space-1) var(--space-3); }
 .swap-grid .tile-sm { --tile-w: 100%; }
 .swap-cell { padding: 3px; border-radius: var(--radius-md); border: 3px solid transparent; }
-.swap-cell.is-out { border-color: var(--red); background: var(--red); }
+.swap-cell.is-out { border-color: var(--danger-ink); background: var(--danger); }
 .swap-cell.is-out .card-img { opacity: 0.45; }
 
 /* Deckbuild: search and filters over the collection. Two rows on a phone. */

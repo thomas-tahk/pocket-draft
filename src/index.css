@@ -38,19 +38,19 @@ button {
   padding: 0 var(--space-4);
   box-sizing: border-box;
   border-radius: var(--radius-md);
-  border: 2px solid var(--on-page-line);
-  background: transparent;
-  color: var(--on-page);
+  border: 2px solid var(--edge);
+  background: var(--chip-bg);
+  color: var(--chip-ink);
   cursor: pointer;
   transition: background-color var(--motion-fast) var(--motion-ease), border-color var(--motion-fast) var(--motion-ease);
 }
 
 button:hover:not(:disabled) {
-  background: var(--hover-page);
+  background: var(--chip-hover);
 }
 
 button:active:not(:disabled) {
-  background: var(--hover-page);
+  background: var(--chip-hover);
 }
 
 button:disabled {
