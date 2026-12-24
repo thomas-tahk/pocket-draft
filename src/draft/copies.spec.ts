@@ -7,6 +7,7 @@ import { STAPLE_SHELF_IDS } from '../shop/staples';
 import { buildCollection, copiesOwned } from './expansions';
 import { generateOffer, TRAINER_SLOTS } from './offer';
 import { indexByTier } from './tiers';
+import { setFossilLines } from './needs';
 
 // Copies, offer balance and the shop shelf (owner 2026-12-24, items 4-6).
 // Mirrors server/draft_copies_test.go.
@@ -57,4 +58,20 @@ test('every staple on the shelf can be bought, Poké Ball among them', () => {
   const shelf = buildShopInventory(shopPool).staples;
   expect(shelf.map((c) => c.id)).toEqual([...STAPLE_SHELF_IDS]);
   expect(shelf.map((c) => c.name)).toEqual(expect.arrayContaining(['Poké Ball', "Professor's Research", 'Rare Candy']));
+});
+
+test('a picker who always takes the Trainer still ends with a Pokémon that fields a Basic', () => {
+  setFossilLines(filter.fossilLines ?? []);
+  const fossil = new Set(filter.fossilLines);
+  let n = 0;
+  const rng = () => (++n * 0.6180339887498949) % 1;
+  for (let draft = 0; draft < 300; draft++) {
+    const picks: Card[] = [];
+    for (let pack = 0; pack < 20; pack++) {
+      const offer = generateOffer(byTier, { isPack1: pack === 0, picks, rng });
+      picks.push(offer.find((c) => c.cardType === 'Trainer') ?? offer[0]);
+    }
+    expect(picks.some((c) => c.cardType !== 'Trainer' && !fossil.has(c.id))).toBe(true);
+  }
+  setFossilLines(null);
 });

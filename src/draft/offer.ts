@@ -2,10 +2,11 @@ import type { Card } from '../types/card';
 import { SLOT_TIER_WEIGHTS, type Tier } from './tiers';
 import { buildSynergy, tallyTypes, weightOf, type Synergy } from './weights';
 import { COPY_CAP_BY_NAME, copiesOwned } from './expansions';
-import { meetsNeed } from './needs';
+import { givesBasic, meetsNeed } from './needs';
 
 type Rng = () => number;
 
+export const TOTAL_PACKS = 20;
 const SLOTS_PER_PACK = 5;
 export const TRAINER_SLOTS = 2; // Trainer cards in every pack (owner 2026-12-24)
 // Multiplies the weight of a card held once, so a second copy comes round often
@@ -42,6 +43,7 @@ type OfferState = {
   synergy: Synergy;
   held: Map<string, number>; // copies held by name
   picks: Card[]; // what a Trainer's need can be met by
+  basics: boolean; // only Pokémon that field a Basic (the last pack, none held)
   shown: Set<string>; // names already in this offer
   rng: Rng;
 };
@@ -56,7 +58,8 @@ function pickFrom(state: OfferState, pool: Card[], trainer: boolean): Card | nul
       (c.cardType === 'Trainer') === trainer &&
       !shown.has(c.name) &&
       (held.get(c.name) ?? 0) < COPY_CAP_BY_NAME &&
-      (!trainer || meetsNeed(c, state.picks)),
+      (!trainer || meetsNeed(c, state.picks)) &&
+      (!state.basics || givesBasic(c)), // no Trainer gives one
   );
   if (eligible.length === 0) return null;
   const weights = eligible.map((c) => weightOf(c, tally, synergy) * (held.has(c.name) ? REPEAT_BOOST : 1));
@@ -90,7 +93,8 @@ function fillSlot(state: OfferState, wantTrainer: boolean, forcedEx: boolean): C
 // pool holds its chain). Mirrored by generateOffer in server/draft_offer.go.
 //
 // Pack 1 always offers an ex: its last slot is rolled as tier 1 (falling through
-// to other tiers only if tier 1 has nothing eligible).
+// to other tiers only if tier 1 has nothing eligible). A last pack with no Basic
+// held is all Pokémon that field one.
 export function generateOffer(
   byTier: Record<Tier, Card[]>,
   { isPack1, picks, alsoHeld = [], rng = Math.random }: OfferOptions,
@@ -102,6 +106,7 @@ export function generateOffer(
     held: copiesOwned([...picks, ...alsoHeld], TIER_ORDER.flatMap((t) => byTier[t])),
     shown: new Set(),
     picks,
+    basics: picks.length === TOTAL_PACKS - 1 && !picks.some(givesBasic),
     rng,
   };
   const offer: Card[] = [];

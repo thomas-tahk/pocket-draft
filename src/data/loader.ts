@@ -1,4 +1,3 @@
-import type { TrainerNeed } from '../draft/needs';
 import type { Card, EnergyType, RawCard, SetInfo } from '../types/card';
 import { enrich, isCosmeticVariant } from './rarity';
 import { functionalDedupe } from './signature';
@@ -100,7 +99,8 @@ export type DraftPoolFilter = {
   ids: string[];
   working: string[];
   supportTypes?: Record<string, EnergyType[]>;
-  trainerNeeds?: Record<string, TrainerNeed>;
+  trainerNeeds?: Record<string, string[]>;
+  fossilLines?: string[];
 };
 
 export async function loadDraftPoolFilter(): Promise<DraftPoolFilter> {

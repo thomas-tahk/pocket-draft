@@ -10,7 +10,7 @@ const rapidash = card('p1', 'Rapidash', 'Fire');
 const staryu = card('p2', 'Staryu', 'Water');
 
 test.beforeAll(() =>
-  setTrainerNeeds({ Misty: { types: ['Water'], pokemon: null }, Blaine: { pokemon: ['p1'] } }),
+  setTrainerNeeds({ Misty: ['p2'], Blaine: ['p1'] }),
 );
 test.afterAll(() => setTrainerNeeds(null));
 
@@ -18,7 +18,7 @@ test('before any Pokémon only generic Trainers are usable', () => {
   expect([misty, blaine, potion].filter((t) => meetsNeed(t, []))).toEqual([potion]);
 });
 
-test('a type or a named Pokémon among the picks unlocks its Trainer', () => {
+test('a pick Go listed unlocks its Trainer', () => {
   expect(meetsNeed(blaine, [rapidash])).toBe(true);
   expect(meetsNeed(blaine, [staryu])).toBe(false);
   expect(meetsNeed(misty, [staryu])).toBe(true);

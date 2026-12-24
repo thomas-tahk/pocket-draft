@@ -4,7 +4,7 @@ import { toDraftablePool, toFullCardPool, keepWorkingText, type DraftPoolFilter 
 import type { Card, RawCard } from '../types/card';
 import { copiesOwned } from './expansions';
 import { generateOffer } from './offer';
-import { setTrainerNeeds } from './needs';
+import { setFossilLines, setTrainerNeeds } from './needs';
 import { indexByTier } from './tiers';
 import { setSupportTypes } from './weights';
 
@@ -39,10 +39,12 @@ function offersFor(seed: number): string[][] {
 test.beforeAll(() => {
   setSupportTypes(filter.supportTypes ?? null);
   setTrainerNeeds(filter.trainerNeeds ?? null);
+  setFossilLines(filter.fossilLines ?? null);
 });
 test.afterAll(() => {
   setSupportTypes(null);
   setTrainerNeeds(null);
+  setFossilLines(null);
 });
 
 for (const d of drafts) {

@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Card } from '../types/card';
-import { generateOffer } from '../draft/offer';
+import { generateOffer, TOTAL_PACKS } from '../draft/offer';
 import { indexByTier } from '../draft/tiers';
 import { COPY_CAP_BY_NAME, copiesOwned } from '../draft/expansions';
 import { newRun, quit, withBattle, type InProgressBattle, type Run, type RunBattle } from './run';
 
-export const TOTAL_PACKS = 20;
+export { TOTAL_PACKS };
 export const DECK_SIZE = 20;
 export const SHOP_TICKETS = 4;
 export const HISTORY_CAP = 7;
