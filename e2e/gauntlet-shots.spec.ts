@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { THEMES, useTheme } from './helpers/theme';
 
 // #151: screenshots of the Gauntlet screens (Home, starter pick, route) at 390x844 and 1280x800, light and dark.
 // Written to docs/chief/look/m5/built/<light|dark>/gauntlet-<screen>-<phone|desktop>.png, only when PD_SHOTS=1,
@@ -22,9 +23,10 @@ for (const vp of [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },
   { name: 'phone375', width: 375, height: 812 },
-]) for (const theme of ['light', 'dark'] as const) {
+]) for (const theme of THEMES) {
   test.describe(`gauntlet screens at ${vp.width}x${vp.height}, ${theme}`, () => {
-    test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1, colorScheme: theme });
+    test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1 });
+    test.beforeEach(({ page }) => useTheme(page, theme));
 
     async function shot(page: Page, name: string) {
       await page.waitForFunction(() =>

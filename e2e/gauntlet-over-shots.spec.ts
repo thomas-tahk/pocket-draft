@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import { THEMES, useTheme } from './helpers/theme';
 
 // #155: screenshots of the Gauntlet run-over screen at 390x844 and 1280x800, light and dark, to
 // docs/chief/look/m5/built/<light|dark>/gauntlet-runover[-deep|-won|-deck]-<phone|desktop>.png. Only when PD_SHOTS=1.
@@ -32,9 +33,10 @@ async function endRunAs(page: Page, status: 'won' | 'lost') {
 }
 
 for (const vp of [{ name: 'phone', width: 390, height: 844 }, { name: 'desktop', width: 1280, height: 800 }])
-  for (const theme of ['light', 'dark'] as const) {
+  for (const theme of THEMES) {
     test.describe(`run over at ${vp.width}x${vp.height}, ${theme}`, () => {
-      test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1, colorScheme: theme });
+      test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1 });
+    test.beforeEach(({ page }) => useTheme(page, theme));
 
       async function shot(page: Page, name: string) {
         await page.mouse.move(0, 0);
