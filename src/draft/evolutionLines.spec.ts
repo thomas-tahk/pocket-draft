@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import type { Card, RawCard } from '../types/card';
 import { toFullCardPool } from '../data/loader';
 import { buildCollection } from './expansions';
-import { applyChange, deadCards, fixAllAdds, lineContext, lowerStages } from './evolutionLines';
+import { applyChange, deadCards, fixAllAdds, lineAdds, lineContext, lowerStages } from './evolutionLines';
 
 const pool = toFullCardPool(JSON.parse(readFileSync('public/data/cards.json', 'utf8')) as RawCard[]);
 const byId = new Map(pool.map((c) => [c.id, c]));
@@ -76,4 +76,30 @@ test('a change takes out only the chosen copies', () => {
 test('the collection already holds the Fossil of a drafted Fossil line', () => {
   const owned = buildCollection([card('Omastar')], [], pool);
   expect(owned.map((e) => e.card.name)).toContain('Helix Fossil');
+});
+
+// "+" brings lower stages until each has as many copies as the card will.
+const added = (name: string, deck: string[], caps: Record<string, number> = {}) => {
+  const owned = ['Squirtle', 'Wartortle', 'Blastoise', 'Rare Candy'].map(card);
+  return names(lineAdds(card(name), deckOf(...deck), lineContext(byId, owned, (c) => caps[c.name] ?? 2)));
+};
+
+test('the 2nd copy brings 2nd copies of the lower stages', () => {
+  expect(added('Blastoise', ['Blastoise', 'Squirtle', 'Wartortle'])).toEqual(['Squirtle', 'Wartortle']);
+});
+
+test('one owned copy of a lower stage is never brought twice', () => {
+  expect(added('Blastoise', ['Blastoise', 'Squirtle', 'Wartortle'], { Squirtle: 1 })).toEqual(['Wartortle']);
+});
+
+test('Rare Candy fills the middle when the Stage 1 has no copy left', () => {
+  expect(added('Blastoise', ['Blastoise', 'Squirtle', 'Squirtle', 'Wartortle'], { Wartortle: 1 })).toEqual(['Rare Candy']);
+});
+
+test('a deck built on Rare Candy gets another Rare Candy', () => {
+  expect(added('Blastoise', ['Blastoise', 'Squirtle', 'Rare Candy'])).toEqual(['Squirtle', 'Rare Candy']);
+});
+
+test('a line that already has enough brings nothing', () => {
+  expect(added('Blastoise', ['Squirtle', 'Squirtle', 'Wartortle', 'Wartortle'])).toEqual([]);
 });

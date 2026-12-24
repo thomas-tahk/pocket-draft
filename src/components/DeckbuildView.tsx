@@ -8,7 +8,7 @@ import { useStickyHeaderPadding } from './useStickyHeaderPadding';
 import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_FALLBACK, ZONE_TYPES } from '../game/energy';
 import type { Card, EnergyType } from '../types/card';
 import { DECK_SIZE } from '../stores/draftStore';
-import { deadCards, fixAllAdds, lineContext, lowerStages, swapMarks, type Deck } from '../draft/evolutionLines';
+import { deadCards, fixAllAdds, lineContext, lineAdds, swapMarks, type Deck } from '../draft/evolutionLines';
 import { ChangeNotice, DeadCount, DeadList, FinalizeConfirm } from './EvolutionHelp';
 import { SwapDialog } from './SwapDialog';
 import { nameList, useDeckChanges } from './useDeckChanges';
@@ -116,7 +116,10 @@ export function DeckbuildView({
   };
 
   // Which cards can't be played, what would fix them, and every add.
-  const lines = useMemo(() => lineContext(idToCard, collection.map((e) => e.card)), [idToCard, collection]);
+  const lines = useMemo(() => {
+    const caps = new Map(collection.map((e) => [e.card.id, capFor(e)]));
+    return lineContext(idToCard, collection.map((e) => e.card), (c) => caps.get(c.id) ?? 0);
+  }, [idToCard, collection, shopCountById]); // eslint-disable-line react-hooks/exhaustive-deps
   const dead = useMemo(() => deadCards(deck, lines), [deck, lines]);
   const allFixes = useMemo(() => fixAllAdds(deck, lines), [deck, lines]);
   const needed = new Set(allFixes.map((c) => c.id));
@@ -127,7 +130,7 @@ export function DeckbuildView({
   const [confirming, setConfirming] = useState(false);
   useEffect(() => setConfirming(false), [deck]); // it spoke about the deck as it was
   const addCard = (card: Card) =>
-    changes.request({ adds: [...lowerStages(card, deck, lines), card], tapped: card, fix: needed.has(card.id) });
+    changes.request({ adds: [...lineAdds(card, deck, lines), card], tapped: card, fix: needed.has(card.id) });
   const finalize = () => (dead.length > 0 ? setConfirming(true) : onFinalize(zone));
 
   // The types you drafted, not of the deck so far (it starts empty).

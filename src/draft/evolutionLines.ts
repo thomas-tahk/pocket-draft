@@ -1,7 +1,8 @@
 import type { Card } from '../types/card';
+import { COPY_CAP_BY_NAME } from './expansions';
 
 // Which deck cards can never be played, and what would fix them. Presence only:
-// one of each needed card makes a line playable. Rules as the engine has them:
+// one of each needed card makes a line playable ("+" brings more: lineAdds). Rules as the engine has them:
 //   - a Stage 1 needs the card it evolves from (engine checkEvolve), or a card
 //     whose Ability takes its evolutions (Eevee ex);
 //   - a Stage 2 needs the Basic of its line, and its Stage 1 or Rare Candy
@@ -16,6 +17,7 @@ export type LineContext = {
   cardsById: ReadonlyMap<string, Card>;
   owned: readonly Card[]; // cards that may be added, preferred printing first
   stage1From: ReadonlyMap<string, string>; // Stage 1 name -> what it evolves from
+  capOf: (card: Card) => number; // copies of this card's name the player may run
 };
 
 export type DeadCard = {
@@ -25,12 +27,16 @@ export type DeadCard = {
   fix: Card[] | null; // cards that would make it playable; null if one isn't owned
 };
 
-export function lineContext(cardsById: ReadonlyMap<string, Card>, owned: readonly Card[]): LineContext {
+export function lineContext(
+  cardsById: ReadonlyMap<string, Card>,
+  owned: readonly Card[],
+  capOf: (card: Card) => number = () => COPY_CAP_BY_NAME,
+): LineContext {
   const stage1From = new Map<string, string>();
   for (const c of cardsById.values()) {
     if (c.stage === 'Stage 1' && c.evolvesFrom) stage1From.set(c.name, c.evolvesFrom);
   }
-  return { cardsById, owned, stage1From };
+  return { cardsById, owned, stage1From, capOf };
 }
 
 // Each slot is a list of names, any one of which fills it, preferred first.
@@ -74,6 +80,40 @@ export function lowerStages(card: Card, deck: Deck, ctx: LineContext): Card[] {
   return missingSlots(card, deck, ctx)
     .map((slot) => ownedFor(slot, ctx))
     .filter((c): c is Card => Boolean(c));
+}
+
+const filled = (slot: string[], card: Card, deck: Deck, ctx: LineContext) =>
+  deckCards(deck, ctx).reduce((n, held) => n + (fills(held, card, slot) ? deck[held.id] : 0), 0);
+
+const namedCount = (name: string, deck: Deck, ctx: LineContext) =>
+  deckCards(deck, ctx).reduce((n, held) => n + (held.name === name ? deck[held.id] : 0), 0);
+
+// Another copy for a slot: more of what the deck already runs there, else the preferred owned card.
+function nextFill(slot: string[], deck: Deck, ctx: LineContext): Card | undefined {
+  const inDeck = deckCards(deck, ctx).filter((c) => slot.includes(c.name));
+  const owned = slot.flatMap((name) => ctx.owned.filter((c) => c.name === name));
+  return [...inDeck, ...owned].find((c) => namedCount(c.name, deck, ctx) < ctx.capOf(c));
+}
+
+// What "+" brings along: lower stages until each has as many as the card's new count.
+export function lineAdds(card: Card, deck: Deck, ctx: LineContext): Card[] {
+  const wanted = namedCount(card.name, deck, ctx) + 1;
+  const adds: Card[] = [];
+  let next = deck;
+  for (const slot of lineSlots(card, ctx)) {
+    while (filled(slot, card, next, ctx) < wanted) {
+      const pick = nextFill(slot, next, ctx);
+      if (!pick) break;
+      adds.push(pick);
+      next = applyChange(next, [pick], []);
+    }
+  }
+  return adds;
+}
+
+// Each step of a card's line and how many copies of it the deck runs.
+export function lineStatus(card: Card, deck: Deck, ctx: LineContext): { label: string; count: number }[] {
+  return lineSlots(card, ctx).map((slot) => ({ label: slot.join(' or '), count: filled(slot, card, deck, ctx) }));
 }
 
 // "No Squirtle, and no Wartortle or Rare Candy"
