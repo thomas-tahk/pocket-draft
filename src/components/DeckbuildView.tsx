@@ -14,7 +14,6 @@ import { SwapDialog } from './SwapDialog';
 import { nameList, useDeckChanges } from './useDeckChanges';
 import {
   buildCollection,
-  COPY_CAP_BY_NAME,
   deckCountByName,
   deckSize,
   type CollectionEntry,
@@ -99,22 +98,6 @@ export function DeckbuildView({
     return out;
   }, [deck, idToCard]);
 
-  const shopCountById = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const p of purchases) m.set(p.id, (m.get(p.id) ?? 0) + 1);
-    return m;
-  }, [purchases]);
-
-  // Shop entries cap their deck contribution at the per-card ticket count
-  // (so 1 Erika ticket = max 1 Erika in deck, not 2). Other sources just
-  // observe the global 2x-by-name cap.
-  const capFor = (entry: CollectionEntry): number => {
-    if (entry.source === 'shop') {
-      return Math.min(COPY_CAP_BY_NAME, shopCountById.get(entry.card.id) ?? 0);
-    }
-    return COPY_CAP_BY_NAME;
-  };
-
   // Which cards can't be played, what would fix them, and every add.
   const lines = useMemo(() => lineContext(idToCard, collection.map((e) => e.card)), [idToCard, collection]);
   const dead = useMemo(() => deadCards(deck, lines), [deck, lines]);
@@ -167,7 +150,8 @@ export function DeckbuildView({
   };
 
   const canAddEntry = (entry: CollectionEntry) => {
-    return deckCountByName(deck, idToCard, entry.card.name) < capFor(entry);
+    const inDeck = deck[entry.card.id] ?? 0;
+    return inDeck < entry.copies && deckCountByName(deck, idToCard, entry.card.name) < entry.nameCopies;
   };
 
   const fixedBy = (id: string) =>
@@ -176,7 +160,7 @@ export function DeckbuildView({
   const renderEntry = (entry: CollectionEntry) => {
     const inDeck = deck[entry.card.id] ?? 0;
     const nameTotal = deckCountByName(deck, idToCard, entry.card.name);
-    const cap = capFor(entry);
+    const cap = entry.nameCopies;
     const addDisabled = !canAddEntry(entry);
 
     return (
@@ -298,9 +282,9 @@ export function DeckbuildView({
           <AbandonDraft loses="all picks and deck choices" onAbandon={onCancel} />
         </div>
         <p className="muted-sm" style={{ marginTop: 0 }}>
-          Build a deck of exactly {DECK_SIZE} cards. Max 2 of any card by name. Drafted Pokémon
-          unlock their under-evolutions (all functional variants) for free. Trainers come only from
-          your draft and the shop.
+          Build a deck of exactly {DECK_SIZE} cards. Each pick is one copy, max 2 of any card by
+          name. Drafted Pokémon unlock their under-evolutions (all functional variants) for free,
+          as many copies as you hold. Trainers come only from your draft and the shop.
         </p>
 
         {renderSection('needed', 'Your deck needs', collection.filter((e) => needed.has(e.card.id)))}

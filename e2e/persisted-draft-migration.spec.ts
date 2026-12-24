@@ -40,7 +40,25 @@ test('a saved v1 review state gains an empty run and keeps deck and history', as
 
   await expect(page.getByTestId('run-record')).toHaveText('Run: 0–0');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pocket-draft-v0.4')!));
-  expect(saved.version).toBe(2);
+  expect(saved.version).toBe(3);
   expect(saved.state.history).toHaveLength(1);
   expect(saved.state.deck).toEqual({ 'old-pick-0': 2 });
+});
+
+// Before 2026-12-24 a pick was 2 copies: an unfinished draft keeps that for the
+// picks already made, so its deck stays legal.
+test('a saved v2 deckbuild keeps 2 copies of each pick already made', async ({ page }) => {
+  const state = {
+    pickIds: Array<string>(20).fill('A1-225'), offerIds: [], packOffers: [], shopPurchasedIds: [],
+    shopFinalized: true, deck: { 'A1-225': 2 }, deckFinalized: false, history: [], run: null,
+  };
+  await page.addInitScript((state) => {
+    localStorage.setItem('pocket-draft-v0.4', JSON.stringify({ state, version: 2 }));
+  }, state);
+  await page.goto('/');
+
+  await expect(page.getByText('Deck: 2 / 20')).toBeVisible();
+  await expect(page.getByText('2 of 2 copies')).toBeAttached();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('pocket-draft-v0.4')!));
+  expect(saved.state.doubledPicks).toBe(20);
 });

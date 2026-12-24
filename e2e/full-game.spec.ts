@@ -143,7 +143,8 @@ async function checkInvariants(ctx: Ctx) {
   for (const [zone, p] of [['my-bench', you], ['opp-bench', opp]] as const) {
     const occupied = p.bench.filter(Boolean).length;
     expect(occupied, `${where} ${zone} ≤ 3`).toBeLessThanOrEqual(3);
-    await expect(page.getByTestId(zone).locator('[data-zoom]'), `${where} ${zone} on screen`).toHaveCount(occupied);
+    const tools = p.bench.filter((mon) => mon && mon.tool).length; // a Tool chip zooms too
+    await expect(page.getByTestId(zone).locator('[data-zoom]'), `${where} ${zone} on screen`).toHaveCount(occupied + tools);
   }
   for (const [turn, acts] of actionsByTurn(v)) {
     for (const seat of [0, 1]) {
@@ -368,6 +369,7 @@ async function draftAndBuild(page: Page) {
   await page.getByRole('button', { name: 'Skip shop' }).click();
   await expect(page.getByRole('heading', { name: 'Deckbuilding' })).toBeVisible();
   await fillFrom(page.locator('section', { has: page.getByRole('heading', { name: /^Your draft/ }) }));
+  await fillFrom(page.locator('main')); // the free expansions, if 20 aren't in yet
   await expect(page.getByText('Deck: 20 / 20')).toBeVisible();
   await page.getByRole('button', { name: 'Finalize deck' }).click();
 }
