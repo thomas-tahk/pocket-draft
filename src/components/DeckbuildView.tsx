@@ -8,9 +8,15 @@ import { useStickyHeaderPadding } from './useStickyHeaderPadding';
 import { defaultZoneTypes, MAX_ZONE_TYPES, ZONE_FALLBACK, ZONE_TYPES } from '../game/energy';
 import type { Card, EnergyType } from '../types/card';
 import { DECK_SIZE } from '../stores/draftStore';
-import { deadCards, fixAllAdds, lineContext, lineAdds, swapMarks, type Deck } from '../draft/evolutionLines';
+import { deadCards, fixAllAdds, lineContext, lineAdds, lineStatus, swapMarks, type Deck } from '../draft/evolutionLines';
 import { ChangeNotice, DeadCount, DeadList, FinalizeConfirm } from './EvolutionHelp';
 import { SwapDialog } from './SwapDialog';
+import { CardListPanel, CardListToggle, useCardList, useEscapeCloses } from './CardList';
+import { CollectionCell } from './CollectionCell';
+import { CollectionFilters } from './CollectionFilters';
+import { DeckCardDialog } from './DeckCardDialog';
+import { DeckPanelTiles } from './DeckPanelTiles';
+import { matches, NO_FILTERS } from '../draft/collectionFilter';
 import { nameList, useDeckChanges } from './useDeckChanges';
 import {
   buildCollection,
@@ -21,7 +27,7 @@ import {
   type CollectionSource,
 } from '../draft/expansions';
 import { tallyTypes } from '../draft/weights';
-import { CardTile, FocusPreview, type HoverPayload } from './CardTile';
+import { type HoverPayload } from './CardTile';
 import { CardPreview, type HoverState } from './CardPreview';
 
 type Props = {
@@ -61,6 +67,10 @@ export function DeckbuildView({
 }: Props) {
   const [hover, setHover] = useState<HoverState>(null);
   const handleHover = (p: HoverPayload | null) => setHover(p);
+  const list = useCardList();
+  useEscapeCloses(list, 'card-list');
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const collection = useMemo(
     () =>
@@ -73,16 +83,6 @@ export function DeckbuildView({
     for (const c of fullPool) m.set(c.id, c);
     return m;
   }, [fullPool]);
-
-  const grouped = useMemo(() => {
-    const g: Record<CollectionSource, CollectionEntry[]> = {
-      drafted: [],
-      shop: [],
-      'under-evo': [],
-    };
-    for (const e of collection) g[e.source].push(e);
-    return g;
-  }, [collection]);
 
   const size = deckSize(deck);
   const remaining = DECK_SIZE - size;
@@ -169,64 +169,30 @@ export function DeckbuildView({
     chip?.focus({ preventScroll: true });
   };
 
-  const canAddEntry = (entry: CollectionEntry) => {
-    return deckCountByName(deck, idToCard, entry.card.name) < capFor(entry);
-  };
-
   const fixedBy = (id: string) =>
     nameList([...new Set(dead.filter((d) => d.fix?.some((c) => c.id === id)).map((d) => d.card.name))]);
 
-  const renderEntry = (entry: CollectionEntry) => {
-    const inDeck = deck[entry.card.id] ?? 0;
-    const nameTotal = deckCountByName(deck, idToCard, entry.card.name);
-    const cap = capFor(entry);
-    const addDisabled = !canAddEntry(entry);
-
-    return (
-      <FocusPreview
-        key={`${entry.source}-${entry.card.id}`}
-        card={entry.card}
-        onHover={handleHover}
-        className={`shelf-cell${inDeck > 0 ? ' is-picked' : ''}`}
-      >
-        <CardTile card={entry.card} size="lg" onHover={handleHover} />
-        <div className="step-row">
-          <button
-            onClick={() => onRemove(entry.card.id)}
-            disabled={inDeck === 0}
-            className="btn-step"
-            aria-label={`− Remove ${entry.card.name}`}
-          >
-            −
-          </button>
-          <span className="muted-xs" aria-hidden="true">
-            {nameTotal} / {cap}
-          </span>
-          <span className="sr-only">{nameTotal} of {cap} copies</span>
-          <button
-            onClick={() => addCard(entry.card)}
-            disabled={addDisabled}
-            className="btn-step"
-            aria-label={`+ Add ${entry.card.name}`}
-          >
-            +
-          </button>
-        </div>
-        {needed.has(entry.card.id) && <span className="needed-note">Fixes {fixedBy(entry.card.id)}</span>}
-      </FocusPreview>
-    );
+  // Before a card is in the deck: what "+" will have to bring with it.
+  const noteFor = (card: Card): string | undefined => {
+    if (needed.has(card.id)) return `Fixes ${fixedBy(card.id)}`;
+    const brings = deck[card.id] ? [] : lineAdds(card, deck, lines);
+    return brings.length > 0 ? `Needs ${[...new Set(brings.map((c) => c.name))].join(', ')}` : undefined;
   };
 
-  const renderDeckTile = (card: Card, copy: number) => {
-    const stuck = dead.find((d) => d.card.id === card.id);
-    const why = stuck ? `. Can't be played: ${stuck.reason}` : '';
-    return (
-      <div key={`${card.id}-${copy}`} className={stuck ? 'deck-tile is-dead' : 'deck-tile'}>
-        <CardTile card={card} size="sm" label={`Remove ${card.name} from deck${why}`} onPick={() => onRemove(card.id)} onHover={handleHover} />
-        {stuck && <span className="dead-flag" aria-hidden="true">{stuck.reason}</span>}
-      </div>
-    );
-  };
+  const renderEntry = (entry: CollectionEntry) => (
+    <CollectionCell
+      key={`${entry.source}-${entry.card.id}`}
+      card={entry.card}
+      inDeck={deck[entry.card.id] ?? 0}
+      named={deckCountByName(deck, idToCard, entry.card.name)}
+      cap={capFor(entry)}
+      dead={dead.find((d) => d.card.id === entry.card.id)?.reason}
+      note={noteFor(entry.card)}
+      onAdd={() => addCard(entry.card)}
+      onRemove={() => onRemove(entry.card.id)}
+      onHover={handleHover}
+    />
+  );
 
   const renderSection = (key: string, title: string, entries: CollectionEntry[]) => {
     if (entries.length === 0) return null;
@@ -242,6 +208,36 @@ export function DeckbuildView({
     );
   };
 
+  // Missing cards are listed first whatever the filters say.
+  const shown = collection.filter((e) => !needed.has(e.card.id) && matches(e.card, filters));
+  const closeCard = () => {
+    setSelectedId(null);
+    // Its tile may be gone with its last copy: focus goes to the list's button then.
+    window.setTimeout(() => document.activeElement === document.body && list.toggleRef.current?.focus(), 0);
+  };
+  const renderSelected = () => {
+    const entry = collection.find((e) => e.card.id === selectedId);
+    if (!entry) return null;
+    const { card } = entry;
+    const stuck = dead.find((d) => d.card.id === card.id);
+    return (
+      <DeckCardDialog
+        card={card}
+        count={deck[card.id] ?? 0}
+        named={deckCountByName(deck, idToCard, card.name)}
+        cap={capFor(entry)}
+        line={lineStatus(card, deck, lines)}
+        dead={stuck?.reason}
+        fix={stuck?.fix}
+        message={changes.notice?.text}
+        onAdd={() => addCard(card)}
+        onRemove={() => onRemove(card.id)}
+        onFix={(adds) => changes.request({ adds, fix: true })}
+        onClose={closeCard}
+      />
+    );
+  };
+
   return (
     <div className={changes.notice ? 'screen has-notice' : 'screen'}>
       <main className="screen-main">
@@ -253,8 +249,11 @@ export function DeckbuildView({
                 <span>Deck: {size} / {DECK_SIZE}</span>
                 <span className="screen-header-note">{finalizeBlocker}</span>
               </div>
-              <DeadCount dead={dead} />
+              <DeadCount dead={dead} onShow={() => list.setOpen(true)} />
             </div>
+            <CardListToggle list={list} panelId="card-list">
+              Deck ({size}/{DECK_SIZE})
+            </CardListToggle>
             <button
               type="button"
               className="energy-summary"
@@ -338,12 +337,14 @@ export function DeckbuildView({
           </div>
         </div>
 
+        <CollectionFilters cards={collection.map((e) => e.card)} filters={filters} onChange={setFilters} />
+        {shown.length === 0 && <p className="filters-empty" role="status">No cards match.</p>}
         {SOURCE_ORDER.map((source) =>
-          renderSection(source, SOURCE_LABEL[source], grouped[source].filter((e) => !needed.has(e.card.id))),
+          renderSection(source, SOURCE_LABEL[source], shown.filter((e) => e.source === source)),
         )}
       </main>
 
-      <aside className="screen-aside" aria-labelledby="deck-aside-title">
+      <CardListPanel list={list} id="card-list" className="screen-aside" role="complementary" aria-labelledby="deck-aside-title">
         <h2 id="deck-aside-title" className="aside-title">
           Deck ({size} / {DECK_SIZE})
         </h2>
@@ -354,14 +355,11 @@ export function DeckbuildView({
             <EmptySlots />
           </>
         ) : (
-          <div className="tile-grid-sm" role="group" aria-labelledby="deck-aside-title">
-            {deckCards.map(({ card, count }) =>
-              Array.from({ length: count }).map((_, i) => renderDeckTile(card, i)),
-            )}
-          </div>
+          <DeckPanelTiles cards={deckCards} dead={dead} onSelect={setSelectedId} onHover={handleHover} />
         )}
-      </aside>
+      </CardListPanel>
 
+      {renderSelected()}
       {changes.notice && <ChangeNotice notice={changes.notice} onUndo={changes.undo} onDismiss={changes.dismiss} />}
       {changes.pending && changes.needOut > 0 && (
         <SwapDialog

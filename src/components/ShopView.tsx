@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { AbandonDraft } from './AbandonDraft';
+import { CardListPanel, CardListToggle, useCardList, useEscapeCloses } from './CardList';
 import type { Card } from '../types/card';
 import { SHOP_TICKETS } from '../stores/draftStore';
 import { COPY_CAP_BY_NAME } from '../draft/expansions';
@@ -29,6 +30,8 @@ export function ShopView({
 }: Props) {
   const [hover, setHover] = useState<HoverState>(null);
   useStickyHeaderPadding();
+  const list = useCardList();
+  useEscapeCloses(list, 'card-list');
   const handleHover = (p: HoverPayload | null) => setHover(p);
 
   const inventory = useMemo(() => buildShopInventory(picks, fullPool), [picks, fullPool]);
@@ -105,6 +108,9 @@ export function ShopView({
             <div className="muted">
               <span role="status">Tickets: {ticketsLeft} / {SHOP_TICKETS}</span>
             </div>
+            <CardListToggle list={list} panelId="card-list">
+              Drafted ({picks.length}){purchased.length > 0 && ` + ${purchased.length} bought`}
+            </CardListToggle>
             <button className="btn-primary" onClick={onFinalize}>
               {purchasedIds.length === 0 ? 'Skip shop' : 'Continue to deckbuild'}
             </button>
@@ -127,7 +133,7 @@ export function ShopView({
         </section>
       </main>
 
-      <aside className="screen-aside" aria-label="Your cards">
+      <CardListPanel list={list} id="card-list" className="screen-aside" role="complementary" aria-label="Your cards">
         <h2 id="shop-drafted" className="aside-title">
           Drafted ({picks.length})
         </h2>
@@ -149,7 +155,7 @@ export function ShopView({
             </div>
           </>
         )}
-      </aside>
+      </CardListPanel>
 
       <CardPreview hover={hover} />
     </div>

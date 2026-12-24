@@ -12,7 +12,19 @@ const basics = (n: number) => Object.fromEntries(BASICS.slice(0, n).map((id) => 
 const count = (page: Page, n: number) => expect(page.getByText(`Deck: ${n} / 20`)).toBeVisible();
 const deckList = (page: Page) => page.getByRole('complementary');
 const add = (page: Page, name: string) => page.getByRole('button', { name: `+ Add ${name}`, exact: true }).first().click();
-const inDeck = (page: Page, name: string) => deckList(page).getByRole('button', { name: new RegExp(`^Remove ${name} from deck`) });
+const inDeck = (page: Page, name: string) => deckList(page).getByRole('button', { name: new RegExp(`^${name}, \\d in deck`) });
+const toggleDeck = (page: Page) => page.getByRole('button', { name: /^Deck \(\d+\/20\)/ });
+const openDeck = async (page: Page) => {
+  if (!(await deckList(page).isVisible())) await toggleDeck(page).click();
+};
+
+// Opens the card's own view, takes one copy out, closes.
+async function takeOne(page: Page, name: string) {
+  await openDeck(page);
+  await inDeck(page, name).click();
+  await page.getByRole('button', { name: new RegExp(`^Take one ${name} out`) }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+}
 const swapDialog = (page: Page) => page.getByRole('dialog', { name: 'Deck is full' });
 
 const takeOutChoice = (page: Page, copy: string) => swapDialog(page).getByRole('button', { name: new RegExp(`^Take out ${copy}`) });
@@ -42,6 +54,7 @@ test('adding an evolution brings its lower stages, Undo reverts, and a fix lets 
 
   await add(page, 'Blastoise');
   await count(page, 3);
+  await openDeck(page);
   for (const name of ['Squirtle', 'Wartortle', 'Blastoise']) await expect(inDeck(page, name)).toHaveCount(1);
   await expect(page.getByTestId('deck-notice')).toContainText('Added Squirtle and Wartortle with Blastoise');
   await shoot(page, 'auto-add-phone');
@@ -50,7 +63,7 @@ test('adding an evolution brings its lower stages, Undo reverts, and a fix lets 
 
   // A full deck with a dead evolution: Raichu whose Pikachu was taken out.
   await add(page, 'Raichu');
-  await inDeck(page, 'Pikachu').click();
+  await takeOne(page, 'Pikachu');
   for (const id of ['Pinsir', 'Jynx', 'Stunfisk', 'Wobbuffet', 'Sudowoodo', 'Zangoose', 'Volbeat', 'Dhelmise', 'Heatmor']) {
     await add(page, id);
     await add(page, id);
@@ -86,6 +99,7 @@ test('adding an evolution brings its lower stages, Undo reverts, and a fix lets 
 test('cancelling the choice changes nothing, and finalizing with a dead card stays possible', async ({ page }) => {
   await seed(page, { [RAICHU]: 2, ...basics(9) });
   await count(page, 20);
+  await openDeck(page);
 
   await page.getByRole('button', { name: 'Swap in Pikachu' }).click();
   await swapDialog(page).getByRole('button', { name: 'Cancel' }).click();
@@ -115,6 +129,7 @@ test('Fix all adds every missing card, the player picks what comes out, and Undo
   await expect(page.getByRole('button', { name: 'Fix all' })).toBeFocused();
   await count(page, 20);
 
+  await openDeck(page);
   await page.getByRole('button', { name: 'Fix all' }).click();
   await expect(swapDialog(page)).toContainText('Choose 3 cards to take out');
   await takeOut(page, ['Pinsir, copy 1', 'Jynx, copy 1', 'Stunfisk, copy 1']);
@@ -123,7 +138,7 @@ test('Fix all adds every missing card, the player picks what comes out, and Undo
     await expect(inDeck(page, name), name).toHaveCount(1);
   }
   for (const name of ['Wobbuffet', 'Sudowoodo', 'Zangoose', 'Volbeat', "Team Rocket's Mr\\. Mime", 'Dhelmise']) {
-    await expect(inDeck(page, name), name).toHaveCount(2);
+    await expect(inDeck(page, name), name).toHaveAccessibleName(/, 2 in deck/);
   }
   await expect(page.getByText(/can't be played/)).toHaveCount(0);
 
@@ -145,8 +160,8 @@ test('desktop, light and dark: the warning and the choice fit', async ({ page })
   await page.emulateMedia({ colorScheme: 'light' });
   await shoot(page, 'choose-desktop-light');
   await swapDialog(page).getByRole('button', { name: 'Cancel' }).click();
-  await inDeck(page, 'Pinsir').first().click();
-  await inDeck(page, 'Pinsir').first().click();
+  await takeOne(page, 'Pinsir');
+  await takeOne(page, 'Pinsir');
   await page.getByRole('button', { name: 'Add Pikachu', exact: true }).click();
   await shoot(page, 'auto-add-desktop');
 
@@ -163,7 +178,7 @@ const heading = (page: Page) => page.getByRole('heading', { level: 1, name: 'Dec
 test('removing a card with the confirm open closes it: a 19-card deck cannot be locked', async ({ page }) => {
   await seed(page, { [RAICHU]: 2, ...basics(9) });
   await finalizeAnyway(page).click();
-  await inDeck(page, 'Pinsir').first().click();
+  await takeOne(page, 'Pinsir');
   await count(page, 19);
   await expect(confirmBox(page)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Finalize deck' })).toBeDisabled();
@@ -201,6 +216,7 @@ test('+ on a plain Basic at 20 opens the choice', async ({ page }) => {
   await expect(swapDialog(page)).toContainText('Adding Bruxish. Choose 1 card to take out.');
   await takeOut(page, ['Pinsir, copy 2']);
   await count(page, 20);
+  await openDeck(page);
   await expect(inDeck(page, 'Bruxish')).toHaveCount(1);
 });
 
@@ -208,12 +224,14 @@ test('one shop ticket allows one copy, also through the choice', async ({ page }
   await seed(page, basics(10), { bought: ['A1-219'] });
   await add(page, 'Erika');
   await takeOut(page, ['Pinsir, copy 1']);
+  await openDeck(page);
   await expect(inDeck(page, 'Erika')).toHaveCount(1);
   await expect(page.getByRole('button', { name: '+ Add Erika' })).toBeDisabled();
 });
 
 test('the choice marks dead cards and the one being fixed, which can still be taken out', async ({ page }) => {
   await seed(page, { [BLASTOISE]: 1, [RAICHU]: 1, ...basics(9) });
+  await openDeck(page);
   await page.getByRole('button', { name: 'Swap in Pikachu' }).click();
   await expect(takeOutChoice(page, 'Raichu')).toHaveAccessibleName('Take out Raichu (being fixed)');
   await expect(takeOutChoice(page, 'Blastoise')).toHaveAccessibleName("Take out Blastoise (can't play)");
@@ -228,6 +246,7 @@ test('the choice marks dead cards and the one being fixed, which can still be ta
 test('Remove on a dead card says how many, and Undo brings them back', async ({ page }) => {
   // No fix to offer: Raichu was not drafted, so its Pikachu is not in the collection.
   await seed(page, { [RAICHU]: 2, ...basics(9) }, { picks: NO_RAICHU_PICKS });
+  await openDeck(page);
   await page.getByRole('button', { name: 'Remove Raichu ×2' }).click();
   await count(page, 18);
   await expect(page.getByTestId('deck-notice')).toContainText('Took out Raichu ×2.');
@@ -251,6 +270,7 @@ test('a Fix all that cannot fit is not offered, and the list says what to do', a
   const stage2 = ['C1-031', 'C1-071', 'B4b-073', 'B4b-080', 'B4b-164', 'B3a-033', 'B3a-048', 'B1a-034', 'B1-027', 'B1-043'];
   await seed(page, Object.fromEntries(stage2.map((id) => [id, 2])), { picks: [...stage2, ...BASICS.slice(0, 10)] });
   await count(page, 20);
+  await openDeck(page);
   await expect(page.getByRole('button', { name: "20 cards can't be played" })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Fix all' })).toHaveCount(0);
   await expect(page.getByText('Too many to fix at once. Fix them one at a time.')).toBeVisible();

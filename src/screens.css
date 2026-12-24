@@ -49,6 +49,7 @@
   box-sizing: border-box;
   z-index: 10;
 }
+.card-list-panel[hidden] { display: none; }
 
 /* Cards: width comes from --tile-w so the inline `all: unset` on the tile cannot beat it. */
 .tile-lg { --tile-w: 180px; }
@@ -181,13 +182,22 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 @media (max-width: 700px) {
   .screen { flex-direction: column; }
   .screen-main, .page { --bleed: var(--gutter); }
+  /* The open list is a sheet over the bottom of the screen; the header's button stays in reach. */
   .screen-aside {
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
     width: auto;
     height: auto;
-    position: static;
-    padding: var(--space-4);
-    overflow: visible;
+    max-height: 55dvh;
+    z-index: 25;
+    box-shadow: var(--shadow-lg);
   }
+  /* The page scrolls clear of the open sheet. */
+  .screen:has(> .screen-aside:not([hidden])) { padding-bottom: 55dvh; }
+  .screen.has-notice > .screen-aside { padding-bottom: 112px; }
   /* Only inside the three screens; History, Review and Shared keep their fixed tile sizes. */
   .screen .tile-lg, .screen .tile-sm { --tile-w: 100%; }
   .offer-grid {
@@ -314,7 +324,7 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 @media (max-width: 700px) {
   .screen-header { gap: var(--space-2); }
   .screen-header .screen-title { flex: 1 1 100%; min-width: 0; font-size: 20px; }
-  .screen-header-actions { flex: 1 1 100%; flex-wrap: nowrap; justify-content: space-between; gap: var(--space-2); }
+  .screen-header-actions { flex: 1 1 100%; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); }
   .screen-header .muted { font-size: 14px; white-space: nowrap; }
   .screen-header .btn-primary { padding: 0 var(--space-3); font-size: var(--fs-sm); line-height: 1.1; }
 }
@@ -342,7 +352,7 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 }
 .card-img-hot { position: absolute; top: 0; left: 0; background: transparent; }
 @media (prefers-reduced-motion: reduce) { .tile-lg { transition: none !important; } }
-.drafted-toggle { min-height: var(--tap-min); padding: 0 var(--space-3); }
+.card-list-toggle { min-height: var(--tap-min); padding: 0 var(--space-3); white-space: nowrap; }
 /* Abandon sits in the header on a desktop: a quiet link, its confirm drops below the bar. */
 .screen-header-actions .abandon-link { font-size: var(--fs-xs); opacity: 0.85; }
 .screen-header .run-confirm { position: absolute; top: calc(100% + var(--space-2)); right: var(--bleed); z-index: 30; max-width: 360px; box-sizing: border-box; }
@@ -362,7 +372,6 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
   display: flex;
   align-items: center;
 }
-.drafted-panel[hidden] { display: none; }
 .drafted-row { display: flex; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; width: 100%; padding: var(--space-2) var(--space-1); }
 .drafted-row > * { flex: none !important; }
 .drafted-row .tile-sm { --tile-w: 84px; }
@@ -428,3 +437,28 @@ button.tile-lg:focus-visible, button.tile-sm:focus-visible, div.tile-lg:focus-vi
 .swap-cell { padding: 3px; border-radius: var(--radius-md); border: 3px solid transparent; }
 .swap-cell.is-out { border-color: var(--red); background: var(--red); }
 .swap-cell.is-out .card-img { opacity: 0.45; }
+
+/* Deckbuild: search and filters over the collection. Two rows on a phone. */
+.filters { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-4); }
+.filter-search { flex: 1 1 220px; max-width: 360px; }
+.filter-search input, .filter-choice select { width: 100%; }
+.look .filters :is(input, select) { font: inherit; font-size: 16px; min-height: var(--tap-min); box-sizing: border-box; padding: 0 var(--space-2); border: 2px solid var(--ink); border-radius: var(--radius-md); background: var(--panel); color: var(--ink); }
+.look .filters select:disabled { color: var(--disabled-ink); border-color: var(--disabled-line); }
+@media (max-width: 700px) {
+  .filter-search { flex-basis: 100%; max-width: none; }
+  .filter-choice { flex: 1; }
+}
+.filters-empty { margin: var(--space-4) 0; }
+
+/* The deck list's count badge, and the dialog for one deck card. */
+.deck-tile { position: relative; }
+.deck-count { position: absolute; top: 4px; right: 4px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--gold); color: var(--ink); border: 2px solid var(--ink); font-size: var(--fs-sm); font-weight: var(--fw-heavy); pointer-events: none; }
+.look .deck-card-dialog { width: min(420px, calc(100vw - 24px)); padding: var(--space-3); text-align: center; }
+.deck-card-dialog[open] { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); overflow-y: auto; }
+.deck-card-dialog :is(h2, p) { margin: 0; }
+.look .deck-card-dialog h2 { font-size: var(--fs-lg); }
+.deck-card-dialog h2:focus { outline: none; }
+.look .card-img.deck-card-face { width: min(280px, 70vw, 40dvh); flex: none; }
+.deck-card-steps { display: flex; align-items: center; gap: var(--space-4); }
+.deck-card-line, .deck-card-message, .deck-card-cap { font-size: var(--fs-sm); }
+.deck-card-dialog > button { flex: none; }

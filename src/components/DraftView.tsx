@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AbandonDraft } from './AbandonDraft';
+import { CardListPanel, CardListToggle, useCardList } from './CardList';
 import { TypesSoFar } from './TypesSoFar';
 import type { Card, EnergyType } from '../types/card';
 import { TOTAL_PACKS } from '../stores/draftStore';
@@ -26,8 +27,8 @@ export const PACK_SETTLE_MS = 350;
 export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) {
   const [hover, setHover] = useState<HoverState>(null);
   // The Drafted list is closed until asked for; on a desktop it floats over the page's bottom edge.
-  const [open, setOpen] = useState(false);
-  const toggleRef = useRef<HTMLButtonElement>(null);
+  const list = useCardList();
+  const { open, setOpen, toggleRef } = list;
   // The one enlarged offer. A preview or an enlarged card is a layer above the tray, which is above the page.
   const [grownId, setGrownId] = useState<string | null>(null);
   const handleGrow = (id: string, on: boolean) => setGrownId((cur) => (on ? id : cur === id ? null : cur));
@@ -63,7 +64,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
     };
     document.addEventListener('keydown', close, true);
     return () => document.removeEventListener('keydown', close, true);
-  }, [open, grownId, hover]);
+  }, [open, grownId, hover, setOpen, toggleRef]);
   // When this pack appeared, and the last kind of input ('touch' | 'pen' | 'mouse' | 'key').
   const shownAt = useRef(-Infinity); // the pack that opens the screen is not guarded, only the ones a pick brings
   const lastInput = useRef('mouse');
@@ -122,24 +123,15 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
               Pack {packIndex + 1} / {TOTAL_PACKS}
             </div>
             {!phone && <AbandonDraft loses="all picks so far" onAbandon={onCancel} />}
-            <button
-              ref={toggleRef}
-              type="button"
-              className="drafted-toggle"
-              aria-expanded={open}
-              aria-controls="drafted-panel"
-              onClick={() => setOpen((o) => !o)}
-            >
-              Drafted ({picks.length}) <span aria-hidden="true">{open ? '▴' : '▾'}</span>
-            </button>
+            <CardListToggle list={list} panelId="drafted-panel">Drafted ({picks.length})</CardListToggle>
           </div>
-          <div
+          <CardListPanel
+            list={list}
             id="drafted-panel"
             data-testid="drafted-panel"
             className="drafted-panel"
             role="group"
             aria-label={`Drafted cards (${picks.length})`}
-            hidden={!open}
           >
             {picks.length === 0 ? (
               <p className="muted-xs drafted-empty">No cards yet. Each pick lands here.</p>
@@ -150,7 +142,7 @@ export function DraftView({ packIndex, offer, picks, onPick, onCancel }: Props) 
                 ))}
               </div>
             )}
-          </div>
+          </CardListPanel>
           {/* The same count as "Pack n / 20", drawn as segments; filled up to the pack on screen. */}
           <div className="pack-progress" aria-hidden="true">
             {Array.from({ length: TOTAL_PACKS }, (_, i) => (

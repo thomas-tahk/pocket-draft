@@ -177,6 +177,11 @@ html:has(.look) { scroll-padding-top: 72px; scroll-padding-bottom: 24px; }
   .look .screen-aside { border-left: 0; border-top: var(--bar-edge); }
 }
 
+/* The list's open/close button: a heavy edge so it is not missed, gold while open. */
+.look button.card-list-toggle { border-width: 3px; border-color: var(--t-label); }
+.look button.card-list-toggle[aria-expanded='true'],
+.look button.card-list-toggle[aria-expanded='true']:hover:not(:disabled) { background: var(--gold); border-color: var(--ink); color: var(--ink); }
+
 /* ---------- cards ---------- */
 
 .look :is(button.tile-lg, button.tile-sm):hover > .card-img { border-color: var(--t-label); }

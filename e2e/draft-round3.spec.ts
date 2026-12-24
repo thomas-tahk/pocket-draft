@@ -150,6 +150,7 @@ test.describe('desktop deckbuild', () => {
     await page.getByTestId('energy-picker').getByRole('button', { name: 'Fire', exact: true }).click();
     await expect(summary).toContainText('Change');
     await page.locator('button[aria-label^="+ Add"]').first().click();
+    await page.getByRole('button', { name: /^Deck \(\d+\/20\)/ }).click();
     const tile = page.locator('.screen-aside .tile-sm').first();
     const t = await box(tile);
     await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2, { steps: 4 });
