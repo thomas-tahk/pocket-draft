@@ -76,6 +76,9 @@ func TestTrainerNeedIsMetByTheWholeLineAndExactNames(t *testing.T) {
 		{"Ilima", poolCard(t, pool, "Vaporeon").ID, true},       // Eevee comes free
 		{"Barry", rawDraftCardNamed(t, "Snorlax ex").ID, false}, // names Snorlax only
 		{"Blaine", poolCard(t, pool, "Rapidash").ID, true},
+		{"Quick-Grow Extract", "A2-090", false},                        // Wormadam is Fighting
+		{"Quick-Grow Extract", poolCard(t, pool, "Kartana").ID, false}, // never evolves
+		{"Quick-Grow Extract", rawDraftCardNamed(t, "Venusaur").ID, true},
 	} {
 		tr := rawDraftCardNamed(t, tc.trainer)
 		if got := holdingsOf([]draftCard{rawDraftCard(t, tc.pick)}).meets(tr); got != tc.want {
@@ -106,6 +109,9 @@ func TestFossilLinesAreThoseWithoutABasic(t *testing.T) {
 		if c.CardType != "Trainer" && !givesBasic(c) {
 			want[c.Name] = true
 		}
+	}
+	if givesBasic(rawDraftCard(t, "B4-081")) {
+		t.Error("Anorith comes from the Claw Fossil: it gives no Basic")
 	}
 	if !reflect.DeepEqual(got, want) || got["Vaporeon"] {
 		t.Errorf("fossil lines = %v, want %v", got, want)

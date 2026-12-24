@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import type { Card } from '../types/card';
-import { meetsNeed, setTrainerNeeds } from './needs';
+import { givesBasic, meetsNeed, setFossilLines, setTrainerNeeds } from './needs';
 
 const card = (id: string, name: string, cardType: Card['cardType']) => ({ id, name, cardType }) as Card;
 const misty = card('t1', 'Misty', 'Trainer');
@@ -23,4 +23,12 @@ test('a pick Go listed unlocks its Trainer', () => {
   expect(meetsNeed(blaine, [staryu])).toBe(false);
   expect(meetsNeed(misty, [staryu])).toBe(true);
   expect(meetsNeed(misty, [rapidash])).toBe(false);
+});
+
+test('a fossil-line Pokémon gives no Basic', () => {
+  setFossilLines(['B4-081']);
+  expect(givesBasic(card('B4-081', 'Anorith', 'Fighting'))).toBe(false);
+  expect(givesBasic(rapidash)).toBe(true);
+  expect(givesBasic(potion)).toBe(false);
+  setFossilLines(null);
 });

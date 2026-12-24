@@ -52,12 +52,22 @@ func kindNeed(c draftCard) (trainerNeed, bool) {
 		return pokemonNeed("attack "+attack, func(p draftCard) bool { return attackNamed(p, attack) }), true
 	}
 	switch {
+	case strings.Contains(c.TrainerText, "[G] Pokémon from your deck that evolves from"):
+		return pokemonNeed("Grass evolution", grassEvolution), true
 	case strings.Contains(c.TrainerText, "Mega Evolution Pokémon ex") && !strings.Contains(c.TrainerText, "aren't Mega"):
 		return pokemonNeed("Mega ex", func(p draftCard) bool { return p.IsMegaEx }), true
 	case strings.Contains(c.TrainerText, "has “Team Rocket” in its name"):
 		return pokemonNeed("Team Rocket", func(p draftCard) bool { return strings.Contains(p.Name, "Team Rocket") }), true
 	}
 	return stageNeed(c.TrainerText)
+}
+
+// grassEvolution: a Grass Pokémon that evolves from a Grass one (Quick-Grow
+// Extract).
+func grassEvolution(p draftCard) bool {
+	return p.CardType == "Grass" && slices.ContainsFunc(lowerStages(p), func(below draftCard) bool {
+		return below.Name == p.EvolvesFrom && below.CardType == "Grass"
+	})
 }
 
 func stageNeed(text string) (trainerNeed, bool) {
