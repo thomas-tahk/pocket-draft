@@ -4,7 +4,13 @@ import "fmt"
 
 // Go port of src/draft/offer.ts.
 
-const slotsPerPack = 5
+const (
+	slotsPerPack = 5
+	trainerSlots = 2 // Trainer cards in every pack (owner 2026-12-24)
+	// repeatBoost multiplies the weight of a card held once, so a second copy
+	// comes round often enough to build around.
+	repeatBoost = 3.0
+)
 
 // pickWeighted mirrors offer.ts's pickWeighted. rng must return a value in
 // [0, 1), same contract as the TS side's Rng (default Math.random).
@@ -32,70 +38,110 @@ func rollTier(rng func() float64) tier {
 	return pickWeighted(tierOrder, weights, rng)
 }
 
-// pickFromTier mirrors offer.ts's pickFromTier. ok is false when every card in
-// the tier is already excluded (used up in this offer, or its exact name already
-// picked: a pick is secured for the whole draft, so other printings of it are
-// out too, while "Snorlax" and "Snorlax ex" stay distinct names).
-func pickFromTier(pool []draftCard, tally typeTally, syn synergy, exclude, pickedNames map[string]bool, rng func() float64) (draftCard, bool) {
-	eligible := make([]draftCard, 0, len(pool))
+// offerBuilder is what the slots of one offer share.
+type offerBuilder struct {
+	byTier map[tier][]draftCard
+	tally  typeTally
+	syn    synergy
+	held   map[string]int  // copies held by name
+	shown  map[string]bool // names already in this offer
+	rng    func() float64
+}
+
+func newOfferBuilder(byTier map[tier][]draftCard, picks []draftCard, rng func() float64) *offerBuilder {
+	held := copiesOwned(picks, poolIndex(byTier))
+	return &offerBuilder{byTier, tallyTypes(picks), newSynergy(picks), held, map[string]bool{}, rng}
+}
+
+// pick mirrors offer.ts's pickFrom: a weighted draw from the pool's cards of
+// one kind, skipping names already in the offer or held twice. A name is exact:
+// "Snorlax" and "Snorlax ex" stay distinct.
+func (b *offerBuilder) pick(pool []draftCard, trainer bool) (draftCard, bool) {
+	var eligible []draftCard
+	var weights []float64
 	for _, c := range pool {
-		if !exclude[c.ID] && !pickedNames[c.Name] {
-			eligible = append(eligible, c)
+		if (c.CardType == "Trainer") != trainer || b.shown[c.Name] || b.held[c.Name] >= maxCopies {
+			continue
 		}
+		w := weightOf(c, b.tally, b.syn)
+		if b.held[c.Name] > 0 {
+			w *= repeatBoost
+		}
+		eligible, weights = append(eligible, c), append(weights, w)
 	}
 	if len(eligible) == 0 {
 		return draftCard{}, false
 	}
-	weights := make([]float64, len(eligible))
-	for i, c := range eligible {
-		weights[i] = weightOf(c, tally, syn)
-	}
-	return pickWeighted(eligible, weights, rng), true
+	return pickWeighted(eligible, weights, b.rng), true
 }
 
-// generateOffer mirrors offer.ts's generateOffer: one 5-card offer. Within an
-// offer, no duplicate ids; and no card whose name is already in picks (a pick is
-// secured for the whole draft; a tier emptied by that falls through to the
-// other tiers like any empty tier). No picks yet
-// means pack 1, whose last slot is always tier 1 (ex / mega-ex); if tier 1 has
-// nothing eligible the usual fall-through applies.
-func generateOffer(byTier map[tier][]draftCard, picks []draftCard, rng func() float64) ([]draftCard, error) {
-	tally, syn := tallyTypes(picks), newSynergy(picks)
-	isPack1 := len(picks) == 0
-	offer := make([]draftCard, 0, slotsPerPack)
-	used := map[string]bool{}
-	pickedNames := map[string]bool{}
-	for _, p := range picks {
-		pickedNames[p.Name] = true
+// trainer draws from every Trainer at once, whatever its tier, for variety.
+func (b *offerBuilder) trainer() (draftCard, bool) {
+	var all []draftCard
+	for _, t := range tierOrder {
+		all = append(all, b.byTier[t]...)
 	}
+	return b.pick(all, true)
+}
 
+// pokemon draws from the target tier, stepping through the others if it has run
+// out (e.g. no ex left).
+func (b *offerBuilder) pokemon(target tier) (draftCard, bool) {
+	if c, ok := b.pick(b.byTier[target], false); ok {
+		return c, true
+	}
+	for _, t := range tierOrder {
+		if t == target {
+			continue
+		}
+		if c, ok := b.pick(b.byTier[t], false); ok {
+			return c, true
+		}
+	}
+	return draftCard{}, false
+}
+
+// card fills one slot with the wanted kind, else the other. A forced ex slot
+// is a Pokémon slot of tier 1.
+func (b *offerBuilder) card(wantTrainer, forcedEx bool) (draftCard, bool) {
+	if wantTrainer {
+		if c, ok := b.trainer(); ok {
+			return c, true
+		}
+	}
+	target := tier1
+	if !forcedEx {
+		target = rollTier(b.rng)
+	}
+	if c, ok := b.pokemon(target); ok {
+		return c, true
+	}
+	return b.trainer()
+}
+
+// generateOffer mirrors offer.ts's generateOffer: one 5-card offer with
+// trainerSlots Trainers in random slots, no name twice, and no name already
+// held twice. No picks yet means pack 1, whose last slot is always an ex.
+func generateOffer(byTier map[tier][]draftCard, picks []draftCard, rng func() float64) ([]draftCard, error) {
+	b := newOfferBuilder(byTier, picks, rng)
+	offer := make([]draftCard, 0, slotsPerPack)
+	open := slotsPerPack // slots a Trainer may still take
+	if len(picks) == 0 {
+		open--
+	}
+	need := trainerSlots
 	for slot := 0; slot < slotsPerPack; slot++ {
-		targetTier := rollTier(rng)
-		if isPack1 && slot == slotsPerPack-1 {
-			targetTier = tier1 // pack 1 always offers an ex
-		}
-
-		card, ok := pickFromTier(byTier[targetTier], tally, syn, used, pickedNames, rng)
-		if !ok {
-			// Tier ran out (e.g. tier 1 has no eligible cards left). Step through
-			// other tiers.
-			for _, t := range tierOrder {
-				if t == targetTier {
-					continue
-				}
-				card, ok = pickFromTier(byTier[t], tally, syn, used, pickedNames, rng)
-				if ok {
-					break
-				}
-			}
-		}
-
+		forcedEx := len(picks) == 0 && slot == slotsPerPack-1
+		wantTrainer := !forcedEx && need > 0 && rng()*float64(open-slot) < float64(need)
+		c, ok := b.card(wantTrainer, forcedEx)
 		if !ok {
 			return nil, fmt.Errorf("card pool exhausted while generating offer")
 		}
-		offer = append(offer, card)
-		used[card.ID] = true
+		if c.CardType == "Trainer" {
+			need--
+		}
+		offer = append(offer, c)
+		b.shown[c.Name] = true
 	}
-
 	return offer, nil
 }
