@@ -105,6 +105,40 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }, 
   });
 }
 
+for (const size of [{ width: 900, height: 675 }, { width: 1024, height: 768 }, { width: 1280, height: 720 }, { width: 1366, height: 1024 }, { width: 1440, height: 900 }, { width: 1920, height: 1080 }]) {
+  test.describe(`left strip ${size.width}x${size.height}`, () => {
+    test.use({ viewport: size, isMobile: false, hasTouch: false });
+
+    test("a resting mouse never hides the opponent's play, and the turn text fits its bar", async ({ page, request }) => {
+      await openCrowded(page, request);
+      await page.waitForLoadState('networkidle');
+      const active = (await page.locator('[data-testid="my-active"] .bt-card').first().boundingBox())!;
+      await page.mouse.move(active.x + active.width / 2, active.y + active.height / 2);
+      await expect(page.getByTestId('hover-preview')).toBeVisible();
+      await page.evaluate(async () => {
+        const { useGameStore } = await import('/src/game/store.ts');
+        const v = useGameStore.getState().view!;
+        const result = ["P2's Umbreon ex used Darkness Fang for 100 (+20 weakness).", "P1's Team Rocket's Mr. Mime was Knocked Out.", 'P2 scored 1 (2/3).', "P2's Umbreon ex took 10 from poison."];
+        const play = { ...v.actions[v.actions.length - 1], player: 1, kind: 'attack', card: v.players[1].active!.card, target: null, flips: [], result };
+        useGameStore.setState({ view: { ...v, turn: 10, active: 1, actions: [...v.actions, play] } as typeof v });
+      });
+      const line = page.getByTestId('bot-line');
+      await expect(line).toContainText('from poison', { timeout: 5000 });
+      await expect(page.getByTestId('hover-preview')).toBeVisible();
+      const [caption, preview] = await Promise.all([line.boundingBox(), page.getByTestId('hover-preview').boundingBox()]);
+      expect(overlaps(caption!, preview!), 'card info over the caption').toBe(false);
+      expect(inside(preview!, size)).toBe(true);
+      expect(inside(caption!, size), 'caption on screen').toBe(true);
+      if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/strip-${size.width}.png` });
+
+      const bar = page.getByTestId('turn-bar');
+      await expect(bar).toContainText('Turn 10');
+      const spill = await bar.evaluate((el) => el.lastElementChild!.getBoundingClientRect().right - el.getBoundingClientRect().right);
+      expect(spill, 'turn text past the end of its bar').toBeLessThanOrEqual(-4);
+    });
+  });
+}
+
 test.describe('phone positions are unchanged', () => {
   test('390x844: zones sit on the 390 grid', async ({ page, request }) => {
     await openCrowded(page, request);
