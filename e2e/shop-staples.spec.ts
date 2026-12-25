@@ -47,3 +47,23 @@ test('a drafted staple sells its second copy only, and a ticket cannot buy a thi
   await expect(shelfCell).toContainText('×1');
   await expect(page.getByText('Tickets: 3 / 4')).toBeVisible();
 });
+
+// A draft saved before the shelf changed can hold a card the shop no longer sells.
+test('a bought card that left the shop can be returned for its ticket, not bought again', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  const cards = JSON.parse(readFileSync('public/data/cards.json', 'utf8')) as { id: string; name: string }[];
+  const lillie = cards.find((c) => c.id === 'A3-155')!;
+  await page.addInitScript(([pick, bought]) => {
+    const state = { pickIds: Array<string>(20).fill(pick), offerIds: [], packOffers: [], shopPurchasedIds: [bought], shopFinalized: false, deck: {}, deckFinalized: false, history: [], run: null };
+    localStorage.setItem('pocket-draft-v0.4', JSON.stringify({ version: 3, state }));
+  }, [cards[0].id, lillie.id]);
+  await page.goto('/');
+
+  await expect(page.getByText('Tickets: 3 / 4')).toBeVisible();
+  await expect(page.getByRole('button', { name: `+ Add ${lillie.name}` })).toBeDisabled();
+  if (process.env.REFUND_SHOT) await page.screenshot({ path: process.env.REFUND_SHOT, fullPage: true });
+  await page.getByRole('button', { name: `− Remove ${lillie.name}` }).click();
+
+  await expect(page.getByText('Tickets: 4 / 4')).toBeVisible();
+  await expect(page.getByRole('button', { name: `+ Add ${lillie.name}` })).toHaveCount(0);
+});
