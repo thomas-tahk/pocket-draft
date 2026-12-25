@@ -1,10 +1,11 @@
 import { useState, type ReactNode } from 'react';
 import { onEscape, useDialog } from './useDialog';
 import type { CardPool } from '../data';
-import { RUN_LOSSES_TO_LOSE, RUN_WINS_TO_WIN, STATUS_LABEL, runLine, runScore, type Run } from '../stores/run';
+import { STATUS_LABEL, runLine, runScore, type Run } from '../stores/run';
 import { BattleList } from './BattleList';
 import { LeaveCountdown } from './LeaveCountdown';
 import { ReviewView } from './ReviewView';
+import { RunMarks } from './RunMarks';
 import { RunSummary } from './RunSummary';
 
 type Props = {
@@ -18,23 +19,6 @@ type Props = {
   onNewDraft: () => void;
   onHome: () => void;
 };
-
-// Round for a win, square for a loss; filled = earned. Shape and the word differ, never colour alone.
-function Marks({ kind, count, total }: { kind: 'win' | 'loss'; count: number; total: number }) {
-  const label = kind === 'win' ? 'Wins' : 'Losses';
-  return (
-    <div className="run-marks" data-testid={kind === 'win' ? 'run-wins' : 'run-losses'}>
-      <span className="run-marks-label">{label} {count} of {total}</span>
-      <span className="run-marks-row" aria-hidden="true">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={`run-mark run-mark-${kind}${i < count ? ' filled' : ''}`}>
-            {i < count ? (kind === 'win' ? 'W' : 'L') : ''}
-          </span>
-        ))}
-      </span>
-    </div>
-  );
-}
 
 // An on-screen confirm: focus goes to its safe button, Escape cancels, focus goes back to the opener.
 function Confirm({ label, testId, returnId, onCancel, children }: { label: string; testId?: string; returnId?: string; onCancel: () => void; children: ReactNode }) {
@@ -59,30 +43,33 @@ export function RunView({ pool, deck, run, onNextBattle, onReturn, onReplay, onQ
     <ReviewView pool={pool} deck={deck} run={null} energy={run.energy} onNewDraft={guard(onNewDraft)} onHome={onHome}>
       <section className="run-panel" aria-label="Run">
         <h2 className="sr-only">Your run</h2>
-        <p data-testid="run-record" className="run-record">{runLine(run)}</p>
-        <p data-testid="run-status" className="run-status">{STATUS_LABEL[run.status]}</p>
-        <div className="run-marks-wrap">
-          <Marks kind="win" count={wins} total={RUN_WINS_TO_WIN} />
-          <Marks kind="loss" count={losses} total={RUN_LOSSES_TO_LOSE} />
+        <div className="run-standing">
+          <p data-testid="run-record" className="run-record">{runLine(run)}</p>
+          <p data-testid="run-status" className="run-status">{STATUS_LABEL[run.status]}</p>
+          <RunMarks wins={wins} losses={losses} />
+          {ties > 0 && <p className="run-ties">{ties} {ties === 1 ? 'tie' : 'ties'} (count toward neither)</p>}
         </div>
-        {ties > 0 && <p className="run-ties">{ties} {ties === 1 ? 'tie' : 'ties'} (count toward neither)</p>}
 
-        {run.inProgress?.leftAt && <LeaveCountdown battle={run.inProgress} onReturn={onReturn} />}
+        <div className="run-next">
+          {run.inProgress?.leftAt && <LeaveCountdown battle={run.inProgress} onReturn={onReturn} />}
+          {!run.inProgress && (
+            <>
+              <button className="run-btn run-btn-primary" onClick={onNextBattle}>Next battle</button>
+              <p className="run-opponent">Opponent: practice bot</p>
+            </>
+          )}
+        </div>
 
-        {!run.inProgress && (
-          <div className="run-next">
-            <button className="run-btn run-btn-primary" onClick={onNextBattle}>Next battle</button>
-            <p className="run-opponent">Opponent: practice bot</p>
-          </div>
-        )}
+        <div className="run-history">
+          <h3 className="run-sub">Battles</h3>
+          {run.battles.length === 0 ? (
+            <p className="run-empty">No battles yet.</p>
+          ) : (
+            <BattleList run={run} onReplay={onReplay} />
+          )}
+        </div>
 
-        <h3 className="run-sub">Battles</h3>
-        {run.battles.length === 0 ? (
-          <p className="run-empty">No battles yet.</p>
-        ) : (
-          <BattleList run={run} onReplay={onReplay} />
-        )}
-
+        <div className="run-foot">
         {!confirmingQuit && (
           <button id="quit-run-open" className="run-btn run-btn-quit" onClick={() => setConfirmingQuit(true)}>Quit run</button>
         )}
@@ -100,6 +87,7 @@ export function RunView({ pool, deck, run, onNextBattle, onReturn, onReplay, onQ
             <button className="run-btn" data-testid="leave-cancel" data-autofocus onClick={() => setLeaving(null)}>Keep playing</button>
           </Confirm>
         )}
+        </div>
       </section>
     </ReviewView>
   );

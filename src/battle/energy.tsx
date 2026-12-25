@@ -20,7 +20,7 @@ export function EnergyIcon({ type, size = 14, spent = false, testId = 'energy-ic
   const style = { '--s': size, background: ENERGY_COLOR[type] ?? 'var(--type-spent)' } as CSSProperties;
   return (
     <span className="bt-energy" style={style} data-testid={testId} data-type={type} data-spent={spent} title={hint ?? (spent ? 'used' : type)} aria-label={spent ? 'energy used' : `${type} energy`}>
-      {!spent && <svg viewBox="0 0 24 24" aria-hidden="true" fill="#fff"><path d={ENERGY_PATH[type]} /></svg>}
+      {!spent && <svg viewBox="0 0 24 24" aria-hidden="true" fill="var(--white)"><path d={ENERGY_PATH[type]} /></svg>}
     </span>
   );
 }

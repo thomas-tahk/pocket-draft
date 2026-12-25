@@ -40,6 +40,7 @@ test('the Energy Zone picker reaches every battle: only Water or Fire show', asy
   // Fill the deck first so the default (from the deck's attack costs) is on show.
   const drafted = page.locator('section', { has: page.getByRole('heading', { name: /^Your draft/ }) });
   await fillFrom(drafted);
+  await fillFrom(page.locator('main')); // the free expansions, if 20 aren't in yet
   await expect(picker).toBeVisible();
   // Filled: just the label, its n/3 badge and the chips. The old explanatory lines are gone.
   await expect(picker.locator('p')).toHaveCount(0);

@@ -1,6 +1,7 @@
 import { test, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 import type { GameView, Move } from '../src/game/types';
+import { THEMES, useTheme } from './helpers/theme';
 
 // #150: the battle board, its end screen and the replay in the Playmat v2 look, light and dark, at 390x844 and 1280x800.
 // Screenshots go to test-results/board-shots/ and, with PD_SHOTS=1, to docs/chief/look/m5/built/<theme>/board-<name>-<phone|desktop>.png
@@ -61,9 +62,10 @@ const settle = async (page: Page) => {
 for (const vp of [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },
-]) for (const theme of ['light', 'dark'] as const) {
+]) for (const theme of THEMES) {
   test.describe(`board at ${vp.width}x${vp.height}, ${theme}`, () => {
-    test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1, colorScheme: theme });
+    test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1 });
+    test.beforeEach(({ page }) => useTheme(page, theme));
 
     const shot = async (page: Page, name: string) => {
       await settle(page);
@@ -74,7 +76,7 @@ for (const vp of [
     test('mid-battle, end of battle and replay', async ({ page, request }) => {
       test.setTimeout(180_000);
       await page.route(IMAGE_HOST, (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: PLACEHOLDER }));
-      await page.emulateMedia({ colorScheme: theme, reducedMotion: 'no-preference' });
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
 
       const mid = await play(request, (v) => !v.pending && v.turn >= 6 && v.players[0].bench.some(Boolean) && v.players[0].hand.length >= 3);
       await page.goto('/?battle');

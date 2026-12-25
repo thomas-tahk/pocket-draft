@@ -23,7 +23,9 @@ func countOffers(byTier map[tier][]draftCard, picks []draftCard, support map[str
 			}
 			lc.offers++
 			for _, c := range offer {
-				lc.slots++
+				if c.CardType != "Trainer" {
+					lc.slots++ // Pokémon slots: every pack also holds 2 Trainers
+				}
 				switch {
 				case support[c.ID]:
 					lc.support++
@@ -115,7 +117,7 @@ func TestThreeWaterPicksLeanPokemonAndSupport(t *testing.T) {
 	}
 	// Raised odds, never guarantees: other types stay in play.
 	if share := float64(lean.otherTyped) / float64(lean.slots); share < 0.15 {
-		t.Errorf("other-typed Pokémon are only %.1f%% of slots after the lean, want >= 15%%", 100*share)
+		t.Errorf("other-typed Pokémon are only %.1f%% of Pokémon slots after the lean, want >= 15%%", 100*share)
 	}
 	for _, typ := range []string{"Fire", "Grass", "Lightning", "Psychic", "Fighting", "Darkness", "Metal"} {
 		if lean.otherTypeBy[typ] == 0 {

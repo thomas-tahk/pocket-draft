@@ -1,6 +1,7 @@
 /* The battle board is drawn on a fixed 390 × 844 grid (a phone in portrait,
    spec L7) and scaled to fit any screen. --u is one grid unit; every position
-   and size below is a multiple of it, measured from the owner's screenshot. */
+   and size below is a multiple of it, measured from the owner's screenshot.
+   A wide window keeps the arrangement and spreads it out: wide.css. */
 
 .bt-root {
   width: 100vw;
@@ -8,7 +9,7 @@
   display: grid;
   place-items: center;
   overflow: hidden;
-  /* the table: parchment (light) or oxblood felt (dark), from the theme tokens */
+  /* the table: the theme's page gradient */
   background: var(--page-bg);
   background-color: var(--page-solid);
   color: var(--on-page);
@@ -27,18 +28,17 @@
   color: var(--on-page);
   font-family: var(--font-ui);
 }
-/* the table shows through; a gold rule through the middle (End Turn sits on it) and one above your hand.
+/* the table shows through; a rule through the middle (End Turn sits on it) and one above your hand.
    Drawn on a child so --u (container units) resolves against the board, not the page. */
 .bt-board::before {
   content: ''; position: absolute; inset: 0; pointer-events: none;
   background:
-    linear-gradient(var(--on-page-label), var(--on-page-label)) 0 calc(var(--u) * 417) / 100% calc(var(--u) * 3) no-repeat,
-    linear-gradient(var(--on-page-label), var(--on-page-label)) 0 calc(var(--u) * 716) / 100% calc(var(--u) * 2) no-repeat;
+    linear-gradient(var(--edge), var(--edge)) 0 calc(var(--u) * 417) / 100% calc(var(--u) * 3) no-repeat,
+    linear-gradient(var(--edge), var(--edge)) 0 calc(var(--u) * 716) / 100% calc(var(--u) * 2) no-repeat;
 }
 @media (min-width: 700px) {
-  .bt-board { box-shadow: 0 0 0 2px var(--on-page-label); }
+  .bt-board { box-shadow: 0 0 0 2px var(--edge); }
 }
-:root { --log-w: min(340px, 30vw); } /* the docked History column on a wide window */
 
 /* The zones sit in .bt-grid, which fills the board. Each zone is placed by its test id on the 390 × 844 grid. */
 .bt-grid { position: absolute; inset: 0; }
@@ -69,8 +69,8 @@
 .bt-turnbar b { font-weight: var(--fw-heavy); }
 .bt-turnbar span { font-weight: var(--fw-bold); }
 .bt-turnbar[data-side='none'] { display: none; }
-.bt-turnbar[data-side='you'] { background: var(--gold); color: var(--ink); border-bottom: calc(var(--u) * 2.5) solid var(--ink); }
-.bt-turnbar[data-side='opponent'] { background: var(--felt-3); color: var(--cream); border-bottom: calc(var(--u) * 2.5) solid var(--gold); }
+.bt-turnbar[data-side='you'] { background: var(--gold-fill); color: var(--on-gold); border-bottom: calc(var(--u) * 2.5) solid var(--gold-edge); }
+.bt-turnbar[data-side='opponent'] { background: var(--strip); color: var(--strip-ink); border-bottom: calc(var(--u) * 2.5) solid var(--strip-mark); }
 
 /* ---- cards ---- */
 .bt-card {
@@ -83,17 +83,17 @@
 .bt-card img { width: 100%; height: 100%; display: block; border-radius: inherit; object-fit: cover; }
 .bt-card-name {
   width: 100%; height: 100%; display: grid; place-items: center; text-align: center;
-  background: var(--felt-2); color: var(--cream); border-radius: inherit; font-size: max(11px, calc(var(--u) * 10)); padding: calc(var(--u) * 3); box-sizing: border-box;
+  background: var(--panel); color: var(--panel-ink); border-radius: inherit; font-size: max(11px, calc(var(--u) * 10)); padding: calc(var(--u) * 3); box-sizing: border-box;
 }
-.bt-slot-empty { border: calc(var(--u) * 2.5) dashed var(--on-page-label); background: transparent; }
+.bt-slot-empty { border: calc(var(--u) * 2.5) dashed var(--edge); background: transparent; }
 
 .bt-back {
   width: calc(var(--u) * var(--w));
   aspect-ratio: 5 / 7;
   border-radius: calc(var(--u) * 4);
   box-sizing: border-box;
-  border: calc(var(--u) * 2.5) solid var(--gold);
-  background: radial-gradient(circle, var(--gold) 0 20%, transparent 21%), var(--felt-3);
+  border: calc(var(--u) * 2.5) solid var(--white);
+  background: var(--card-back);
   box-shadow: var(--shadow-sm);
 }
 
@@ -104,9 +104,9 @@
   pointer-events: none;
 }
 .bt-hp-num {
-  font-weight: 900; font-size: calc(var(--u) * 17); line-height: 1; color: #fff8e8; background: #1b1410; border-radius: calc(var(--u) * 4); padding: calc(var(--u) * 1) calc(var(--u) * 4); /* solid dark pill: same in both themes */
+  font-weight: 900; font-size: calc(var(--u) * 17); line-height: 1; color: var(--hp-ink); background: var(--hp-pill); border-radius: calc(var(--u) * 4); padding: calc(var(--u) * 1) calc(var(--u) * 4); /* solid dark pill: same in both themes */
 }
-.bt-hp-bar { width: calc(var(--u) * 40); height: calc(var(--u) * 5); border-radius: 99px; background: var(--ink); box-shadow: 0 0 0 calc(var(--u) * 1) var(--cream); overflow: hidden; }
+.bt-hp-bar { width: calc(var(--u) * 40); height: calc(var(--u) * 5); border-radius: 99px; background: var(--hp-pill); box-shadow: 0 0 0 calc(var(--u) * 1) var(--hp-ink); overflow: hidden; }
 .bt-hp-bar > span { display: block; height: 100%; transition: width 250ms ease-out, background-color 250ms; }
 /* no drain while Skip is running the bot's turn, or with reduced motion */
 .bt-board[data-instant='true'] .bt-hp-bar > span { transition: none; }
@@ -114,7 +114,7 @@
 /* a number that rises where HP changed (motion: results.ts) */
 .bt-pop {
   display: grid; place-items: center; font-weight: 900; font-size: calc(var(--u) * 22); line-height: 1;
-  color: var(--red); text-shadow: 0 0 calc(var(--u) * 2) var(--white), 0 0 calc(var(--u) * 2) var(--white), 0 0 calc(var(--u) * 2) var(--white);
+  color: var(--status-burned); text-shadow: 0 0 calc(var(--u) * 2) var(--white), 0 0 calc(var(--u) * 2) var(--white), 0 0 calc(var(--u) * 2) var(--white);
 }
 .bt-pop[data-kind='heal'] { color: var(--win); }
 
@@ -124,11 +124,11 @@
 .bt-tool {
   position: absolute; left: 50%; bottom: calc(var(--u) * -8); transform: translateX(-50%); max-width: 100%;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: max(11px, calc(var(--u) * 9)); font-weight: var(--fw-heavy); color: var(--cream); background: var(--ink); border: calc(var(--u) * 1) solid var(--cream);
+  font-size: max(11px, calc(var(--u) * 9)); font-weight: var(--fw-heavy); color: var(--strip-ink); background: var(--strip); border: calc(var(--u) * 1) solid var(--strip-ink);
   padding: 0 calc(var(--u) * 4); border-radius: calc(var(--u) * 3); line-height: 1.5;
 }
 .bt-status span {
-  font-size: max(11px, calc(var(--u) * 9)); font-weight: 900; color: var(--white); padding: 0 calc(var(--u) * 3); border: calc(var(--u) * 1) solid var(--white);
+  font-size: max(11px, calc(var(--u) * 9)); font-weight: 900; color: var(--status-ink); padding: 0 calc(var(--u) * 3); border: calc(var(--u) * 1) solid var(--status-ink);
   border-radius: calc(var(--u) * 3); line-height: 1.5;
 }
 
@@ -136,26 +136,26 @@
 .bt-points {
   display: flex; align-items: center; gap: calc(var(--u) * 6);
   height: calc(var(--u) * 28); padding: 0 calc(var(--u) * 10); margin: 0 calc(var(--u) * 6);
-  box-sizing: border-box; border: calc(var(--u) * 2) solid var(--on-page-label); border-radius: 99px;
-  background: var(--felt-3); color: var(--cream); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 12);
+  box-sizing: border-box; border: calc(var(--u) * 2) solid var(--edge); border-radius: 99px;
+  background: var(--strip); color: var(--strip-ink); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 12);
   text-transform: uppercase; letter-spacing: 0.04em;
 }
 .bt-pips { display: flex; gap: calc(var(--u) * 4); }
 .bt-pip { width: calc(var(--u) * 18); height: calc(var(--u) * 18); border-radius: 50%; box-sizing: border-box; border: calc(var(--u) * 1.5) solid var(--gold); background: transparent; }
-.bt-pip[data-filled='true'] { background: var(--gold); border-color: var(--ink); box-shadow: 0 0 0 calc(var(--u) * 1) var(--gold); }
+.bt-pip[data-filled='true'] { background: var(--gold); border-color: var(--gold-edge); box-shadow: 0 0 0 calc(var(--u) * 1) var(--gold); }
 
 /* ---- piles (L4) ---- */
 .bt-pile { position: relative; }
 .bt-count {
   position: absolute; left: 50%; bottom: calc(var(--u) * -6); transform: translateX(-50%);
   min-width: calc(var(--u) * 20); padding: 0 calc(var(--u) * 4); box-sizing: border-box;
-  background: var(--gold); color: var(--ink); border: calc(var(--u) * 1.5) solid var(--ink); border-radius: 99px; text-align: center;
+  background: var(--gold-fill); color: var(--on-gold); border: calc(var(--u) * 1.5) solid var(--gold-edge); border-radius: 99px; text-align: center;
   font-size: max(11px, calc(var(--u) * 11)); font-weight: 900; line-height: 1.5;
 }
 .bt-discard {
   display: grid; place-items: center; color: var(--on-page-label); font-size: max(10.5px, calc(var(--u) * 9)); font-weight: var(--fw-heavy);
   text-transform: uppercase; letter-spacing: 0;
-  border: calc(var(--u) * 2.5) dashed var(--on-page-label); background: transparent;
+  border: calc(var(--u) * 2.5) dashed var(--edge); background: transparent;
   width: calc(var(--u) * 68); /* wide enough that the label keeps clear of the dashed outline */
   height: calc(var(--u) * 78.4); aspect-ratio: auto; /* the height of a 56u card, so widening never pushes it into the deck */
 }
@@ -164,7 +164,7 @@
 .bt-ez-ring {
   width: calc(var(--u) * var(--r)); height: calc(var(--u) * var(--r)); border-radius: 50%;
   display: grid; place-items: center;
-  background: var(--cream); border: calc(var(--u) * 2) solid var(--ink); box-sizing: border-box;
+  background: var(--panel); border: calc(var(--u) * 2) solid var(--edge); box-sizing: border-box;
   box-shadow: var(--shadow-sm);
 }
 
@@ -175,29 +175,43 @@
   width: calc(var(--u) * 112); height: calc(var(--u) * 36);
   border-radius: calc(var(--u) * 10);
   display: grid; place-items: center;
-  background: var(--gold); color: var(--ink); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 14);
+  background: var(--gold-fill); color: var(--on-gold); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 14);
   text-transform: uppercase; letter-spacing: var(--track-button);
-  border: calc(var(--u) * 3) solid var(--ink);
+  border: calc(var(--u) * 3) solid var(--gold-edge);
 }
-.bt-endturn:hover:not(:disabled) { background: var(--gold-hover); }
+.bt-endturn:hover:not(:disabled) { background: var(--gold-top); }
 .bt-endturn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.bt-endturn:disabled { cursor: default; background: var(--cream); border-color: var(--off-line); color: var(--off-ink); }
+.bt-endturn:disabled { cursor: default; background: var(--panel); border-color: var(--off-line); color: var(--off-ink); }
 
-.bt-hand-card { position: absolute; transform-origin: 50% 120%; }
+/* ---- hands: cards --card wide in a row --fan wide, overlapped only as far as they must be (--gaps is cards - 1) ---- */
+.bt-zone[data-testid='my-hand'] { --card: 80; --fan: calc(var(--u) * 274); }
+.bt-zone[data-testid='opp-hand'] { --card: 50; --fan: calc(var(--u) * 150); }
+.bt-hand-card, .bt-fan-count {
+  position: absolute;
+  --step: min(calc(var(--u) * (var(--card) + 4)), calc((var(--fan) - var(--u) * var(--card)) / max(1, var(--gaps))));
+  --start: calc((var(--fan) - var(--u) * var(--card) - var(--step) * var(--gaps)) / 2);
+}
+.bt-hand-card { top: 0; left: calc(var(--start) + var(--step) * var(--i)); transform: rotate(var(--tilt)); transform-origin: 50% 120%; }
+/* the opponent's count sits on the fan's last card */
+.bt-fan-count.bt-count { left: calc(var(--start) + var(--step) * var(--gaps) + var(--u) * (var(--card) - 12)); bottom: 0; transform: none; }
+.bt-bench { display: flex; gap: calc(var(--u) * 8); }
+/* one board unit as an element, for motion.ts; the card info slot exists only on a wide window (wide.css) */
+.bt-unit { position: absolute; width: calc(var(--u) * 100); height: 0; visibility: hidden; }
+.bt-info { display: none; }
 
 /* ---- menu, confirm and end screen (F12, F18, F19) ---- */
 .bt-menu { position: absolute; top: calc(var(--u) * 38); left: calc(var(--u) * 6); z-index: 35; display: flex; flex-direction: column; gap: calc(var(--u) * 4); align-items: flex-start; }
 .bt-menu-button {
   all: unset; cursor: pointer;
   width: calc(var(--u) * 44); height: calc(var(--u) * 44); border-radius: 50%;
-  display: grid; place-items: center; box-sizing: border-box; border: calc(var(--u) * 2) solid var(--ink); background: var(--panel); color: var(--ink); font-size: calc(var(--u) * 20);
+  display: grid; place-items: center; box-sizing: border-box; border: calc(var(--u) * 2) solid var(--edge); background: var(--panel); color: var(--panel-ink); font-size: calc(var(--u) * 20);
 }
 .bt-overlay { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--scrim); }
 /* 2.14: the menu and its confirm sit above a choice's dim, so Concede is always reachable */
 .bt-overlay-top { z-index: 45; }
 .bt-dialog {
   width: calc(var(--u) * 300); box-sizing: border-box; padding: calc(var(--u) * 18);
-  border-radius: calc(var(--u) * 14); background: var(--panel); color: var(--ink); text-align: center; font-size: calc(var(--u) * 15); font-weight: var(--fw-bold);
+  border-radius: calc(var(--u) * 14); background: var(--panel); color: var(--panel-ink); border: calc(var(--u) * 2) solid var(--panel-edge); text-align: center; font-size: calc(var(--u) * 15); font-weight: var(--fw-bold);
   box-shadow: var(--shadow-lg);
 }
 .bt-dialog p { margin: 0 0 calc(var(--u) * 14); }
@@ -207,13 +221,13 @@
   all: unset; cursor: pointer; box-sizing: border-box; position: relative; overflow: hidden;
   min-width: calc(var(--u) * 100); min-height: var(--tap-min); display: inline-grid; place-items: center;
   padding: 0 calc(var(--u) * 14); border-radius: calc(var(--u) * 10);
-  border: calc(var(--u) * 2) solid var(--ink); background: transparent; color: var(--ink); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 14); text-align: center;
+  border: calc(var(--u) * 2) solid var(--edge); background: transparent; color: var(--panel-ink); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 14); text-align: center;
   text-transform: uppercase; letter-spacing: var(--track-button);
 }
-.bt-btn:hover { background: var(--hover-panel); }
-.bt-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.bt-btn-main, .bt-btn-main:hover { background: var(--gold); }
-.bt-btn-main:hover { background: var(--gold-hover); }
+.bt-btn:hover { background: var(--panel-2); }
+.bt-btn:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.bt-btn-main, .bt-btn-main:hover { background: var(--gold-fill); border-color: var(--gold-edge); color: var(--on-gold); }
+.bt-btn-main:hover { background: var(--gold-top); }
 /* ---- L5: turn banner and usable-card pulse ---- */
 /* The banner flashes across the middle at each turn start: in and out in
    120 ms (F16), held about a second, then hidden. Colours are placeholders. */
@@ -225,8 +239,8 @@
   pointer-events: none; z-index: 10;
   animation: bt-flash 1.2s linear forwards;
 }
-.bt-turn-banner[data-side='you'] { background: var(--gold); color: var(--ink); border-block: calc(var(--u) * 3) solid var(--ink); }
-.bt-turn-banner[data-side='opponent'] { background: var(--felt-3); color: var(--cream); border-block: calc(var(--u) * 3) solid var(--gold); }
+.bt-turn-banner[data-side='you'] { background: var(--gold-fill); color: var(--on-gold); border-block: calc(var(--u) * 3) solid var(--gold-edge); }
+.bt-turn-banner[data-side='opponent'] { background: var(--strip); color: var(--strip-ink); border-block: calc(var(--u) * 3) solid var(--strip-mark); }
 @keyframes bt-flash {
   0% { opacity: 0; visibility: visible; }
   10% { opacity: 1; }
@@ -237,14 +251,14 @@
 /* A card you can use right now glows and pulses. */
 .bt-usable { border-radius: calc(var(--u) * 5); animation: bt-pulse 1s ease-in-out infinite alternate; }
 @keyframes bt-pulse {
-  from { box-shadow: 0 0 0 calc(var(--u) * 2) var(--gold), 0 0 0 calc(var(--u) * 3.5) var(--on-page-line); }
-  to { box-shadow: 0 0 0 calc(var(--u) * 3.5) var(--gold), 0 0 0 calc(var(--u) * 5.5) var(--on-page-line); }
+  from { box-shadow: 0 0 0 calc(var(--u) * 2) var(--gold), 0 0 0 calc(var(--u) * 3.5) var(--on-page); }
+  to { box-shadow: 0 0 0 calc(var(--u) * 3.5) var(--gold), 0 0 0 calc(var(--u) * 5.5) var(--on-page); }
 }
 
 /* End Turn keeps its shape when it glows; reduced motion gets a steady glow (End Turn only; the card pulse is unchanged). */
 .bt-endturn.bt-usable { border-radius: calc(var(--u) * 10); }
 @media (prefers-reduced-motion: reduce) {
-  .bt-endturn.bt-usable { animation: none; box-shadow: 0 0 0 calc(var(--u) * 3.5) var(--gold), 0 0 0 calc(var(--u) * 5.5) var(--on-page-line); }
+  .bt-endturn.bt-usable { animation: none; box-shadow: 0 0 0 calc(var(--u) * 3.5) var(--gold), 0 0 0 calc(var(--u) * 5.5) var(--on-page); }
 }
 
 /* ---- choice overlay (F8, F13) ---- */
@@ -254,8 +268,8 @@
 .bt-prompt {
   position: absolute; z-index: 30; left: 0; right: 0; top: calc(var(--u) * 392);
   display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 6);
-  color: var(--white); font-weight: 900; font-size: calc(var(--u) * 17); text-transform: uppercase; letter-spacing: var(--track-button);
-  text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) var(--ink);
+  color: var(--on-scrim); font-weight: 900; font-size: calc(var(--u) * 17); text-transform: uppercase; letter-spacing: var(--track-button);
+  text-shadow: 0 calc(var(--u) * 1) calc(var(--u) * 3) var(--scrim-solid);
   pointer-events: none;
 }
 /* The heading sits in the gap between the YOU pill and End Turn with its bottom on the centre line's side (415u), so a long
@@ -272,7 +286,7 @@
 .bt-prompt-button {
   all: unset; pointer-events: auto; cursor: pointer;
   display: flex; align-items: center; justify-content: center; gap: calc(var(--u) * 3); min-height: var(--tap-min); box-sizing: border-box; padding: 0 calc(var(--u) * 12);
-  border-radius: calc(var(--u) * 10); background: var(--gold); color: var(--ink); border: calc(var(--u) * 2.5) solid var(--ink); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 12);
+  border-radius: calc(var(--u) * 10); background: var(--gold-fill); color: var(--on-gold); border: calc(var(--u) * 2.5) solid var(--gold-edge); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 12);
   text-transform: uppercase; letter-spacing: 0.04em;
 }
 
@@ -293,7 +307,7 @@
 /* The opponent's play (Playback.tsx): the card it used, large; then a line by its hand saying what happened. */
 .bt-botcard {
   position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; pointer-events: none;
-  filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 16) rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 16) var(--drop));
 }
 .bt-botcard > div { pointer-events: auto; animation: bt-zoom-in 120ms ease-out; }
 .bt-botline {
@@ -301,7 +315,7 @@
   left: calc(var(--u) * 104); right: calc(var(--u) * 6); top: calc(var(--u) * 38); min-height: calc(var(--u) * 50);
   padding: calc(var(--u) * 7) calc(var(--u) * 11); border-radius: calc(var(--u) * 10);
   display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 3);
-  background: var(--felt-3); color: var(--cream); border: calc(var(--u) * 2.5) solid var(--gold);
+  background: var(--strip); color: var(--strip-ink); border: calc(var(--u) * 2.5) solid var(--strip-mark);
   font-weight: var(--fw-bold); font-size: calc(var(--u) * 14); line-height: 1.2;
 }
 .bt-botline-long { top: calc(var(--u) * 34); padding-block: calc(var(--u) * 3); gap: calc(var(--u) * 1); font-size: calc(var(--u) * 11); line-height: 1.12; }
@@ -310,9 +324,9 @@
   right: calc(var(--u) * 10); top: calc(var(--u) * 356);
   width: calc(var(--u) * 112); height: calc(var(--u) * 34); border-radius: calc(var(--u) * 17);
   display: grid; place-items: center;
-  background: var(--panel); color: var(--ink); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 14);
+  background: var(--panel); color: var(--panel-ink); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 14);
   text-transform: uppercase; letter-spacing: var(--track-button);
-  border: calc(var(--u) * 2.5) solid var(--ink);
+  border: calc(var(--u) * 2.5) solid var(--edge);
 }
 /* ---- press-and-drag play (F1, F3, F17) ---- */
 .bt-root { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
@@ -321,68 +335,68 @@
 .bt-play-dim { position: absolute; inset: 0; z-index: 20; background: var(--scrim); opacity: 0.4; pointer-events: none; animation: bt-fade 120ms ease-out; }
 .bt-spot[data-glow='true'] {
   position: relative; z-index: 21;
-  box-shadow: 0 0 0 calc(var(--u) * 3) var(--gold), 0 0 0 calc(var(--u) * 5) var(--on-page-line);
+  box-shadow: 0 0 0 calc(var(--u) * 3) var(--gold), 0 0 0 calc(var(--u) * 5) var(--on-page);
 }
 /* a Trainer with no target: the board between the hands glows (F7) */
 .bt-board-glow {
   position: absolute; left: 0; right: 0; top: calc(var(--u) * 116); height: calc(var(--u) * 600);
   z-index: 21; pointer-events: none; border-radius: calc(var(--u) * 8);
-  box-shadow: inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 5) var(--on-page-line);
+  box-shadow: inset 0 0 0 calc(var(--u) * 3) var(--gold), inset 0 0 0 calc(var(--u) * 5) var(--on-page);
 }
 .bt-stadium { width: 100%; height: 100%; }
 [data-lifted='true'] { position: relative; z-index: 21; opacity: 0.45; }
-.bt-ghost { position: absolute; z-index: 30; transform: translate(-50%, -50%) scale(1.05); pointer-events: none; filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 8) rgba(0, 0, 0, 0.45)); }
+.bt-ghost { position: absolute; z-index: 30; transform: translate(-50%, -50%) scale(1.05); pointer-events: none; filter: drop-shadow(0 calc(var(--u) * 6) calc(var(--u) * 8) var(--drop-soft)); }
 /* hold to zoom (F2): the card grows in from its normal size in 120 ms */
 .bt-zoom {
   position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; pointer-events: none;
-  filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 16) rgba(0, 0, 0, 0.55));
+  filter: drop-shadow(0 calc(var(--u) * 10) calc(var(--u) * 16) var(--drop));
 }
 .bt-zoom > .bt-card { animation: bt-zoom-in 120ms ease-out; }
 @keyframes bt-zoom-in { from { transform: scale(0.3); } }
 .bt-hint {
   position: absolute; left: 0; right: 0; bottom: 0; z-index: 31; pointer-events: none;
   padding: calc(var(--u) * 8) calc(var(--u) * 12); text-align: center;
-  background: var(--felt-3); color: var(--cream); border-top: calc(var(--u) * 2) solid var(--gold); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 14);
+  background: var(--strip); color: var(--strip-ink); border-top: calc(var(--u) * 2) solid var(--strip-mark); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 14);
   animation: bt-fade 120ms ease-out;
 }
 .bt-reason {
   position: absolute; left: 50%; top: calc(var(--u) * 380); z-index: 31; transform: translateX(-50%);
   max-width: calc(var(--u) * 340); padding: calc(var(--u) * 8) calc(var(--u) * 14); box-sizing: border-box;
-  border-radius: calc(var(--u) * 10); background: var(--felt-3); color: var(--cream); border: calc(var(--u) * 2) solid var(--gold); text-align: center;
+  border-radius: calc(var(--u) * 10); background: var(--strip); color: var(--strip-ink); border: calc(var(--u) * 2) solid var(--strip-mark); text-align: center;
   font-weight: var(--fw-heavy); font-size: calc(var(--u) * 14); pointer-events: none;
   animation: bt-fade 120ms ease-out;
 }
 @keyframes bt-fade { from { opacity: 0; } to { opacity: 1; } }
 
 /* ---- setup opening: coin and first/second (S4, F11); look is a placeholder ---- */
-.bt-setup-intro { flex-direction: column; display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 14); color: var(--white); font-weight: 900; font-size: calc(var(--u) * 20); text-transform: uppercase; letter-spacing: var(--track-heading); }
+.bt-setup-intro { flex-direction: column; display: flex; justify-content: center; align-items: center; gap: calc(var(--u) * 14); color: var(--on-scrim); font-weight: 900; font-size: calc(var(--u) * 20); text-transform: uppercase; letter-spacing: var(--track-heading); }
 .bt-setup-intro p { margin: 0; }
 .bt-coin {
   all: unset; box-sizing: border-box; cursor: pointer;
   width: calc(var(--u) * 110); height: calc(var(--u) * 110); border-radius: 50%;
-  display: grid; place-items: center; font-size: calc(var(--u) * 18); font-weight: 900; color: var(--ink); text-shadow: none;
-  background: var(--gold);
-  border: calc(var(--u) * 4) solid var(--ink);
+  display: grid; place-items: center; font-size: calc(var(--u) * 18); font-weight: 900; color: var(--on-gold); text-shadow: none;
+  background: var(--gold-fill);
+  border: calc(var(--u) * 4) solid var(--gold-edge);
 }
 .bt-coin:disabled { cursor: default; }
 .bt-coin[data-face='heads'], .bt-coin[data-face='tails'] { animation: bt-coin-land 140ms ease-out; }
-.bt-coin[data-face='tails'] { background: var(--cream); }
+.bt-coin[data-face='tails'] { background: var(--panel); color: var(--panel-ink); }
 @keyframes bt-coin-land { from { transform: rotateY(90deg); } to { transform: rotateY(0deg); } }
 /* ---- your Active's card (F9); look is a placeholder ---- */
 .bt-sheet-backdrop { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; background: var(--scrim); }
 .bt-sheet {
   width: calc(var(--u) * 300); box-sizing: border-box; padding: calc(var(--u) * 14);
   display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * 8);
-  border-radius: calc(var(--u) * 14); background: var(--panel); color: var(--ink); font-weight: var(--fw-bold);
+  border-radius: calc(var(--u) * 14); background: var(--panel); color: var(--panel-ink); font-weight: var(--fw-bold);
   box-shadow: var(--shadow-lg);
 }
 .bt-sheet-row {
   all: unset; cursor: pointer; box-sizing: border-box; width: 100%;
   display: flex; align-items: center; gap: calc(var(--u) * 8);
   padding: calc(var(--u) * 8) calc(var(--u) * 10); border-radius: calc(var(--u) * 10);
-  border: calc(var(--u) * 2.5) solid var(--ink); background: var(--gold); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 15);
+  border: calc(var(--u) * 2.5) solid var(--gold-edge); background: var(--gold-fill); color: var(--on-gold); font-weight: var(--fw-heavy); font-size: calc(var(--u) * 15);
 }
-.bt-sheet-row:disabled { cursor: default; border-color: var(--disabled-line); color: var(--disabled-ink); background: var(--panel-2); }
+.bt-sheet-row:disabled { cursor: default; border-color: var(--off-line); color: var(--off-ink); background: var(--panel-2); }
 .bt-sheet-row:disabled .bt-energy { filter: grayscale(1); opacity: 0.6; }
 .bt-sheet-cost { display: flex; gap: calc(var(--u) * 2); min-width: calc(var(--u) * 40); }
 .bt-sheet-name { flex: 1; }
@@ -393,9 +407,8 @@
 .bt-sheet-attack-head { display: flex; align-items: center; gap: calc(var(--u) * 8); }
 .bt-sheet-attack .bt-sheet-effect { text-align: left; }
 
-/* ---- focus: one ring, ink where the button sits on card stock ---- */
+/* ---- focus: one ring everywhere ---- */
 .bt-root :is(button, [tabindex]):focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
-.bt-root :is(.bt-dialog, .bt-sheet) button:focus-visible { outline-color: var(--ink); }
 .bt-menu .bt-btn { background: var(--panel); }
 .bt-menu .bt-btn:hover { background: var(--panel-2); }
 
@@ -408,30 +421,22 @@
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: linear-gradient(115deg, transparent 38%, rgba(255, 255, 255, 0.55) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
+  background: linear-gradient(115deg, transparent 38%, var(--sheen-soft) 50%, transparent 62%) 0 0 / 300% 100% no-repeat;
   opacity: 0;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .bt-card[data-ex]:hover::after { opacity: 0.45; animation: card-sheen 1.2s ease-out 1; }
 }
 
-/* ================= wide windows =================
-   The board is the same portrait board at every size, scaled to the window height and centred. On a wide window
-   the docked History column (history.css) and the replay panel (replay.css) take the right-hand strip, so the board
-   centres in what is left. */
-@media (min-width: 900px) and (min-aspect-ratio: 4 / 3) {
-  .bt-root:has(.bt-board[data-log='open']), .rp-root { box-sizing: border-box; padding-right: var(--log-w); }
-}
-
 /* ---- hover preview (mouse): the card large beside the hovered one; it never takes the pointer ---- */
 .bt-hover-preview {
   position: fixed; z-index: 60; pointer-events: none; aspect-ratio: 5 / 7; border-radius: 14px; overflow: hidden;
-  background: var(--felt-2); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 3px var(--gold);
+  background: var(--panel); box-shadow: 0 10px 30px var(--drop), 0 0 0 3px var(--gold);
 }
 .bt-hover-preview img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .bt-hover-preview img { position: absolute; inset: 0; }
 .bt-hover-preview img[data-loaded='false'] { opacity: 0; }
-.bt-hover-text { height: 100%; box-sizing: border-box; padding: 12px; overflow: hidden; color: var(--cream); font-size: 13px; line-height: 1.3; }
+.bt-hover-text { height: 100%; box-sizing: border-box; padding: 12px; overflow: hidden; color: var(--panel-ink); font-size: 13px; line-height: 1.3; }
 .bt-hover-text p { margin: 6px 0 0; }
 .bt-hover-name { font-size: 20px; font-weight: 700; text-align: center; }
 .bt-hover-facts { text-align: center; opacity: 0.9; }

@@ -84,6 +84,8 @@ type draftPoolFileJSON struct {
 	IDs             []string            `json:"ids"`
 	Working         []string            `json:"working"`
 	SupportTypes    map[string][]string `json:"supportTypes"`
+	TrainerNeeds    map[string][]string `json:"trainerNeeds"` // Trainer name -> pool Pokémon that unlock it
+	FossilLines     []string            `json:"fossilLines"`  // pool Pokémon that field no Basic
 }
 
 // workingIDs lists, sorted, every loaded card whose text the engine plays.
@@ -104,5 +106,5 @@ func draftPoolFileContents() draftPoolFileJSON {
 	for i, c := range pool {
 		ids[i] = c.ID
 	}
-	return draftPoolFileJSON{OnlyWorkingText: onlyWorkingTextInDraft, IDs: ids, Working: workingIDs(), SupportTypes: supportTypesByName(pool)}
+	return draftPoolFileJSON{OnlyWorkingText: onlyWorkingTextInDraft, IDs: ids, Working: workingIDs(), SupportTypes: supportTypesByName(pool), TrainerNeeds: trainerNeedsByName(pool), FossilLines: fossilLineIDs(pool)}
 }

@@ -51,8 +51,8 @@ func TestDraftPoolOffersOnlyCardsWhoseTextWorks(t *testing.T) {
 	}
 }
 
-// draftIDs plays a 20-pack draft, choosing from each offer with choose, and
-// tops the picks up to 20 ids exactly as the bot's draft does.
+// draftIDs plays a 20-pack draft, choosing from each offer with choose. The 20
+// picks, one copy each, are the deck.
 func draftIDs(t *testing.T, seed uint64, choose func([]draftCard) draftCard) []string {
 	t.Helper()
 	byTier := indexByTier(toDraftablePool())
@@ -65,7 +65,11 @@ func draftIDs(t *testing.T, seed uint64, choose func([]draftCard) draftCard) []s
 		}
 		picks = append(picks, choose(offer))
 	}
-	return topUpToDeckSize(picks)
+	ids := make([]string, len(picks))
+	for i, c := range picks {
+		ids[i] = c.ID
+	}
+	return ids
 }
 
 func cardIDs(deck []engine.Card) []string {

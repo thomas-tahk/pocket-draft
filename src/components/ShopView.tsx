@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
 import { AbandonDraft } from './AbandonDraft';
+import { CardListPanel, CardListToggle, useCardList, useEscapeCloses } from './CardList';
 import type { Card } from '../types/card';
 import { SHOP_TICKETS } from '../stores/draftStore';
-import { COPY_CAP_BY_NAME } from '../draft/expansions';
-import { buildShopInventory } from '../shop/inventory';
+import { COPY_CAP_BY_NAME, copiesOwned } from '../draft/expansions';
+import { buildShopInventory, withBought } from '../shop/inventory';
 import { useStickyHeaderPadding } from './useStickyHeaderPadding';
 import { CardTile, FocusPreview, type HoverPayload } from './CardTile';
 import { CardPreview, type HoverState } from './CardPreview';
 
 type Props = {
   picks: Card[];
+  doubled: Card[]; // second copies from a draft saved before 2026-12-24
   fullPool: Card[];
   purchasedIds: string[];
   onPurchase: (cardId: string) => void;
@@ -20,6 +22,7 @@ type Props = {
 
 export function ShopView({
   picks,
+  doubled,
   fullPool,
   purchasedIds,
   onPurchase,
@@ -29,9 +32,11 @@ export function ShopView({
 }: Props) {
   const [hover, setHover] = useState<HoverState>(null);
   useStickyHeaderPadding();
+  const list = useCardList();
+  useEscapeCloses(list, 'card-list');
   const handleHover = (p: HoverPayload | null) => setHover(p);
 
-  const inventory = useMemo(() => buildShopInventory(picks, fullPool), [picks, fullPool]);
+  const inventory = useMemo(() => buildShopInventory(fullPool), [fullPool]);
   const byId = useMemo(() => new Map(fullPool.map((c) => [c.id, c])), [fullPool]);
   const purchased = purchasedIds.map((id) => byId.get(id)).filter((c): c is Card => Boolean(c));
   const ticketsLeft = SHOP_TICKETS - purchasedIds.length;
@@ -42,6 +47,8 @@ export function ShopView({
     return m;
   }, [purchasedIds]);
 
+  const owned = copiesOwned([...picks, ...doubled, ...purchased], fullPool);
+
   const renderShelf = (cards: Card[]) => {
     if (cards.length === 0) {
       return <p className="muted-sm">No candidates.</p>;
@@ -50,9 +57,12 @@ export function ShopView({
       <div className="shelf-grid">
         {cards.map((c) => {
           const count = countById.get(c.id) ?? 0;
-          const atPerCardCap = count >= COPY_CAP_BY_NAME;
+          const held = owned.get(c.name) ?? 0;
+          const atPerCardCap = held >= COPY_CAP_BY_NAME;
+          const heldLabel = atPerCardCap ? 'Owned 2/2' : held > 0 ? 'Have 1' : '1 ticket';
           const noTickets = ticketsLeft === 0;
-          const addDisabled = atPerCardCap || noTickets;
+          const retired = !inventory.staples.includes(c); // refund only
+          const addDisabled = atPerCardCap || noTickets || retired;
           return (
             <FocusPreview
               key={c.id}
@@ -71,7 +81,7 @@ export function ShopView({
                   −
                 </button>
                 <span className="muted-xs" style={{ minWidth: 36, textAlign: 'center' }}>
-                  {count > 0 ? `×${count}` : '1 ticket'}
+                  {count > 0 ? `×${count}` : heldLabel}
                 </span>
                 <button
                   onClick={() => onPurchase(c.id)}
@@ -105,6 +115,9 @@ export function ShopView({
             <div className="muted">
               <span role="status">Tickets: {ticketsLeft} / {SHOP_TICKETS}</span>
             </div>
+            <CardListToggle list={list} panelId="card-list">
+              Drafted ({picks.length}){purchased.length > 0 && ` + ${purchased.length} bought`}
+            </CardListToggle>
             <button className="btn-primary" onClick={onFinalize}>
               {purchasedIds.length === 0 ? 'Skip shop' : 'Continue to deckbuild'}
             </button>
@@ -114,20 +127,19 @@ export function ShopView({
           <AbandonDraft loses="all picks and purchases" onAbandon={onCancel} />
         </div>
         <p className="muted-sm" style={{ marginTop: 0 }}>
-          Each ticket buys one deck copy of a card. Spend up to {COPY_CAP_BY_NAME} tickets on the
-          same card. Tickets don't carry over. Drafted-by-name cards aren't shown — you already
-          have access to them.
+          Each ticket buys one copy of a card. You can hold up to {COPY_CAP_BY_NAME} of a card,
+          drafted copies included. Tickets don't carry over.
         </p>
 
         <section style={{ marginTop: 16 }}>
           <h2 className="section-title">
             Generic staple Trainers ({inventory.staples.length})
           </h2>
-          {renderShelf(inventory.staples)}
+          {renderShelf(withBought(inventory.staples, purchased))}
         </section>
       </main>
 
-      <aside className="screen-aside" aria-label="Your cards">
+      <CardListPanel list={list} id="card-list" className="screen-aside" role="complementary" aria-label="Your cards">
         <h2 id="shop-drafted" className="aside-title">
           Drafted ({picks.length})
         </h2>
@@ -149,7 +161,7 @@ export function ShopView({
             </div>
           </>
         )}
-      </aside>
+      </CardListPanel>
 
       <CardPreview hover={hover} />
     </div>

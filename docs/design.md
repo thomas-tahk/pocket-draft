@@ -7,7 +7,7 @@ An online tool for conducting/simulating a drafting format for Pokemon TCG Pocke
 ## Core Features
 
 ### Phase 1 — Draft Tool
-- **Arena-style format:** players draft a single deck by repeatedly picking 1 card from a set of offered options
+- **Arena-style format:** players draft a single deck by repeatedly picking 1 card from a set of offered options; each pick is 1 copy, max 2 by name, 2 of every 5 offered cards are Trainers
 - No pre-existing collection required — any card in the game is draftable; there are no free universal Trainers
 - Solitary, asynchronous draft — each player picks at their own pace, no timer, no inter-player dependency
 - Matchmaking happens post-draft (after both players complete their picks)
@@ -24,6 +24,10 @@ An online tool for conducting/simulating a drafting format for Pokemon TCG Pocke
 - Export/import game logs
 - Step through turns and game states in the app
 - Share replays via URL or file
+
+## Themes
+
+Two named themes (owner, 2026-12-20; mockups in `docs/chief/look/m6/palettes/`): **Midnight Arena** (dark) is the default for everyone, whatever the system setting; **Daylight Sky** is the option on Home. The choice is kept in `localStorage`; an old saved "light" opens in Daylight Sky. Every colour is a token in `src/tokens.css`; `src/tokens.spec.ts` checks contrast and that no colour is written elsewhere. Energy, type and card art colours follow Pocket.
 
 ## Tech Stack
 

@@ -12,26 +12,29 @@ export const idOf = (title: string) => title.split(' · ').pop() ?? '';
 
 export async function draftTwenty(page: Page): Promise<Set<string>> {
   const picked = new Set<string>();
-  const names = new Set<string>();
+  const held = new Map<string, number>();
   for (let pack = 1; pack <= 20; pack++) {
     await expect(page.getByText(`Pack ${pack} / 20`)).toBeVisible();
     const offer = page.locator('main button[title]');
     await expect(offer).toHaveCount(5);
     const ids = (await offer.evaluateAll((els) => els.map((e) => e.getAttribute('title') ?? ''))).map(idOf);
-    // A picked name never comes back (#124), so every offer is fresh.
-    for (const id of ids) expect(names.has(stageById.get(id)!.name), `pack ${pack} re-offered ${id}`).toBe(false);
+    // A name picked twice never comes back.
+    for (const id of ids) expect(held.get(stageById.get(id)!.name) ?? 0, `pack ${pack} re-offered ${id}`).toBeLessThan(2);
     const id = ids.find((i) => stageById.get(i)!.stage === 'Basic') ?? ids[0];
+    const name = stageById.get(id)!.name;
     picked.add(id);
-    names.add(stageById.get(id)!.name);
+    held.set(name, (held.get(name) ?? 0) + 1);
     await offer.nth(ids.indexOf(id)).click();
   }
   return picked;
 }
 
+// The draft gives 20 copies; a card that had to be backed out leaves room for free expansions.
 export async function buildFromDraft(page: Page) {
   await expect(page.getByRole('heading', { name: 'Deckbuilding' })).toBeVisible();
   const drafted = page.locator('section', { has: page.getByRole('heading', { name: /^Your draft/ }) });
   await fillFrom(drafted);
+  await fillFrom(page.locator('main'));
   await expect(page.getByText('Deck: 20 / 20')).toBeVisible();
   await page.getByRole('button', { name: 'Finalize deck' }).click();
 }

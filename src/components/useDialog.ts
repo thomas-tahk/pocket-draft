@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 
 // Focus handling for the on-screen confirms (alertdialog): focus goes to the safe button
 // ([data-autofocus]) when the dialog opens, and back to where it came from when it closes.
@@ -37,4 +37,16 @@ export function useEscapeAnywhere(cancel: () => void) {
     document.addEventListener('keydown', close);
     return () => document.removeEventListener('keydown', close);
   }, [cancel]);
+}
+
+// A native modal dialog: focus stays inside, Escape cancels, focus goes back on close.
+export function useModal() {
+  const ref = useRef<HTMLDialogElement>(null);
+  // Layout effect: close() only hands focus back while the dialog is still on the page.
+  useLayoutEffect(() => {
+    const dialog = ref.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
+  return ref;
 }

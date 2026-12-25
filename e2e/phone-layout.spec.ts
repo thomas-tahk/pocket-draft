@@ -112,8 +112,8 @@ async function draftScreenChecks(page: Page) {
 
 async function draftedListReachable(page: Page) {
   const vw = page.viewportSize()!.width;
-  // The draft's is a toggle button; the shop's is a panel heading.
-  const heading = page.getByText(/^Drafted \(\d+\)$/).or(page.getByRole('button', { name: /^Drafted \(\d+\)/ }));
+  // Draft and shop both open the list from a button that carries the count.
+  const heading = page.getByRole('button', { name: /^Drafted \(\d+\)/ });
   await heading.scrollIntoViewIfNeeded();
   const box = await rectOf(heading);
   expect(box.x).toBeGreaterThanOrEqual(0);
@@ -140,7 +140,7 @@ async function deckbuildChecks(page: Page) {
   await expect(tiles.first()).toBeVisible();
   if (vp.width < 700) measured.deckbuild = await expectCentredColumn(page, tiles);
   await shot(page, `deckbuild-${vp.width}`);
-  const heading = page.getByText(/^Deck \(\d+ \/ 20\)$/);
+  const heading = page.getByRole('button', { name: /^Deck \(\d+\/20\)/ });
   await heading.scrollIntoViewIfNeeded();
   const box = await rectOf(heading);
   expect(box.x + box.width).toBeLessThanOrEqual(vp.width);
@@ -256,8 +256,8 @@ test.describe('desktop 1440x900', () => {
   test('draft, shop and deckbuild stay usable', async ({ page }) => {
     measured = {};
     await draftAll(page);
-    // Side panel stays beside the offers, on screen.
-    await expect(page.getByText(/^Drafted \(\d+\)$/)).toBeVisible();
+    // The list's button stays on screen; the list itself starts closed.
+    await expect(page.getByRole('button', { name: /^Drafted \(\d+\)/ })).toBeVisible();
     await shopChecks(page);
     await page.getByRole('button', { name: /Skip shop|Continue to deckbuild/ }).click();
     await deckbuildChecks(page);

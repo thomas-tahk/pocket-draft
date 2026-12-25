@@ -37,6 +37,7 @@ test('the chosen types reach the rematch and the replay rebuild; 3 chosen disabl
   await page.getByRole('button', { name: 'Skip shop' }).click();
   const drafted = page.locator('section', { has: page.getByRole('heading', { name: /^Your draft/ }) });
   await fillFrom(drafted);
+  await fillFrom(page.locator('main')); // the free expansions, if 20 aren't in yet
 
   const want = ['Fire', 'Lightning', 'Metal'];
   await choose(page, want);

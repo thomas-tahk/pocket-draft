@@ -16,10 +16,13 @@ function showDeadList() {
 }
 
 // Under the deck count: how many cards are stuck. Leads to the list of them.
-export function DeadCount({ dead }: { dead: DeadCard[] }) {
+export function DeadCount({ dead, onShow }: { dead: DeadCard[]; onShow: () => void }) {
   if (dead.length === 0) return null;
   return (
-    <button type="button" className="btn-quiet dead-count" onClick={showDeadList}>
+    <button type="button" className="btn-quiet dead-count" onClick={() => {
+      onShow();
+      requestAnimationFrame(showDeadList); // the list has to be open to scroll to
+    }}>
       {cardsCantBePlayed(deadCount(dead))}
     </button>
   );

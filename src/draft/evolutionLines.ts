@@ -1,7 +1,10 @@
 import type { Card } from '../types/card';
+import { COPY_CAP_BY_NAME } from './expansions';
+
+export type CanAdd = (card: Card, deck: Deck) => boolean; // is there room and a copy for one more?
 
 // Which deck cards can never be played, and what would fix them. Presence only:
-// one of each needed card makes a line playable. Rules as the engine has them:
+// one of each needed card makes a line playable ("+" brings more: lineAdds). Rules as the engine has them:
 //   - a Stage 1 needs the card it evolves from (engine checkEvolve), or a card
 //     whose Ability takes its evolutions (Eevee ex);
 //   - a Stage 2 needs the Basic of its line, and its Stage 1 or Rare Candy
@@ -16,6 +19,7 @@ export type LineContext = {
   cardsById: ReadonlyMap<string, Card>;
   owned: readonly Card[]; // cards that may be added, preferred printing first
   stage1From: ReadonlyMap<string, string>; // Stage 1 name -> what it evolves from
+  canAdd: CanAdd;
 };
 
 export type DeadCard = {
@@ -25,12 +29,17 @@ export type DeadCard = {
   fix: Card[] | null; // cards that would make it playable; null if one isn't owned
 };
 
-export function lineContext(cardsById: ReadonlyMap<string, Card>, owned: readonly Card[]): LineContext {
+export function lineContext(
+  cardsById: ReadonlyMap<string, Card>,
+  owned: readonly Card[],
+  canAdd?: CanAdd,
+): LineContext {
   const stage1From = new Map<string, string>();
   for (const c of cardsById.values()) {
     if (c.stage === 'Stage 1' && c.evolvesFrom) stage1From.set(c.name, c.evolvesFrom);
   }
-  return { cardsById, owned, stage1From };
+  const ctx: LineContext = { cardsById, owned, stage1From, canAdd: canAdd ?? ((card, deck) => namedCount(card.name, deck, ctx) < COPY_CAP_BY_NAME) };
+  return ctx;
 }
 
 // Each slot is a list of names, any one of which fills it, preferred first.
@@ -74,6 +83,75 @@ export function lowerStages(card: Card, deck: Deck, ctx: LineContext): Card[] {
   return missingSlots(card, deck, ctx)
     .map((slot) => ownedFor(slot, ctx))
     .filter((c): c is Card => Boolean(c));
+}
+
+const filled = (slot: string[], card: Card, deck: Deck, ctx: LineContext) =>
+  deckCards(deck, ctx).reduce((n, held) => n + (fills(held, card, slot) ? deck[held.id] : 0), 0);
+
+const namedCount = (name: string, deck: Deck, ctx: LineContext) =>
+  deckCards(deck, ctx).reduce((n, held) => n + (held.name === name ? deck[held.id] : 0), 0);
+
+// Stage 2 copies in the deck that evolve from this Stage 1.
+const stage2Count = (middle: string, deck: Deck, ctx: LineContext) =>
+  deckCards(deck, ctx).reduce((n, c) => n + (c.stage === 'Stage 2' && c.evolvesFrom === middle ? deck[c.id] : 0), 0);
+
+// How many of a Basic the whole deck asks for: each branch above it needs its own, and a
+// Stage 1 shares one with the Stage 2 it becomes.
+function basicDemand(basic: string, deck: Deck, ctx: LineContext): number {
+  const middles = new Set<string>();
+  for (const c of deckCards(deck, ctx)) {
+    if (c.stage === 'Stage 1' && c.evolvesFrom === basic) middles.add(c.name);
+    if (c.stage === 'Stage 2' && ctx.stage1From.get(c.evolvesFrom ?? '') === basic) middles.add(c.evolvesFrom!);
+  }
+  return [...middles].reduce((n, m) => n + Math.max(namedCount(m, deck, ctx), stage2Count(m, deck, ctx)), 0);
+}
+
+// Rare Candy that the other Stage 2 lines of this deck are already counting on.
+function candyElsewhere(middle: string, deck: Deck, ctx: LineContext): number {
+  const others = new Set(deckCards(deck, ctx).filter((c) => c.stage === 'Stage 2').map((c) => c.evolvesFrom!));
+  others.delete(middle);
+  return [...others].reduce((n, m) => n + Math.max(0, stage2Count(m, deck, ctx) - namedCount(m, deck, ctx)), 0);
+}
+
+// What the deck asks of a slot, and what it has for it.
+function slotBalance(card: Card, slot: string[], deck: Deck, ctx: LineContext) {
+  if (!slot.includes(RARE_CANDY)) return { need: basicDemand(slot[0], deck, ctx), have: filled(slot, card, deck, ctx) };
+  const spare = Math.max(0, namedCount(RARE_CANDY, deck, ctx) - candyElsewhere(slot[0], deck, ctx));
+  return { need: stage2Count(slot[0], deck, ctx), have: namedCount(slot[0], deck, ctx) + spare };
+}
+
+// Another copy for a slot: more of what the deck already runs there, else the preferred owned card.
+function nextFill(slot: string[], deck: Deck, ctx: LineContext): Card | undefined {
+  const inDeck = deckCards(deck, ctx).filter((c) => slot.includes(c.name));
+  const owned = slot.flatMap((name) => ctx.owned.filter((c) => c.name === name));
+  const candyTaken = slot.includes(RARE_CANDY) && candyElsewhere(slot[0], deck, ctx) > namedCount(RARE_CANDY, deck, ctx);
+  return [...inDeck, ...owned].find((c) => !(candyTaken && c.name === RARE_CANDY) && ctx.canAdd(c, deck));
+}
+
+// What "+" brings along: lower stages until the whole deck's lines have the copies they ask for.
+export function lineAdds(card: Card, deck: Deck, ctx: LineContext): Card[] {
+  const adds: Card[] = [];
+  let next = applyChange(deck, [card], []);
+  for (const slot of lineSlots(card, ctx)) {
+    let balance = slotBalance(card, slot, next, ctx);
+    while (balance.have < balance.need) {
+      const pick = nextFill(slot, next, ctx);
+      if (!pick) break;
+      adds.push(pick);
+      next = applyChange(next, [pick], []);
+      balance = slotBalance(card, slot, next, ctx);
+    }
+  }
+  return adds;
+}
+
+// What the deck runs of each lower stage: ["2 Squirtle", "1 Rare Candy"].
+export function lineStatus(card: Card, deck: Deck, ctx: LineContext): string[] {
+  return lineSlots(card, ctx).flatMap((slot) => {
+    const names = new Set(deckCards(deck, ctx).filter((held) => fills(held, card, slot)).map((held) => held.name));
+    const order = [...names].sort((a, b) => slot.indexOf(a) - slot.indexOf(b));
+    return order.map((name) => `${namedCount(name, deck, ctx)} ${name}`);
+  });
 }
 
 // "No Squirtle, and no Wartortle or Rare Candy"

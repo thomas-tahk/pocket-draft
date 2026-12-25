@@ -66,7 +66,7 @@ function ScreenRoot({ name, children }: { name: string; children: ReactNode }) {
   const look = name !== 'battle' && name !== 'replay';
   return <div ref={ref} className={look ? 'screen-fade look' : 'screen-fade'} data-screen={name}>{children}</div>;
 }
-// Loading and error screens: a cream panel with a heading, so a failure never reads as an empty page.
+// Loading and error screens: a panel with a heading, so a failure never reads as an empty page.
 function StatePanel({ role, title, icon, children }: { role: 'alert' | 'status'; title: string; icon?: ReactNode; children: ReactNode }) {
   return (
     <main className="state-screen">
@@ -128,6 +128,7 @@ export function App() {
     pickIds,
     offerIds,
     shopPurchasedIds,
+    doubledPicks,
     shopFinalized,
     deck,
     deckFinalized,
@@ -206,6 +207,10 @@ export function App() {
     () => shopPurchasedIds.map((id) => fullById.get(id)).filter((c): c is Card => Boolean(c)),
     [shopPurchasedIds, fullById],
   );
+
+  // Second copies kept by a draft saved when a pick was 2 copies.
+  const doubled = useMemo(() => picks.slice(0, doubledPicks), [picks, doubledPicks]);
+  const deckbuildCopies = useMemo(() => [...purchases, ...doubled], [purchases, doubled]);
 
   // The shop offers only cards the engine can play (owner 2026-10-19 (1)).
   const shopPool = useMemo(
@@ -324,9 +329,10 @@ export function App() {
     return screen('shop', (
       <ShopView
         picks={picks}
+        doubled={doubled}
         fullPool={shopPool}
         purchasedIds={shopPurchasedIds}
-        onPurchase={purchase}
+        onPurchase={(id) => purchase(id, shopPool)}
         onUnpurchase={unpurchase}
         onFinalize={finalizeShop}
         onCancel={reset}
@@ -338,7 +344,7 @@ export function App() {
     return screen('deckbuild', (
       <DeckbuildView
         picks={picks}
-        purchases={purchases}
+        purchases={deckbuildCopies}
         fullPool={pool.fullCards}
         working={pool.working}
         deck={deck}

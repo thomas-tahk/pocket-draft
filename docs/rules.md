@@ -45,8 +45,17 @@ Inspired by the **SWUCUBE** cube draft format (see `swucube-rules.md`) — origi
 - Eevee ex is draftable. Eevee ex and the Eeveelutions raise each other's odds, both directions (owner, 2026-10-28): picking any Eeveelution raises Eevee ex, picking Eevee ex raises every Eeveelution. Never stacked with another fit.
   - In battle, by the card text, Alolan Muk's Power of Alchemy ("Basic Pokémon in play have no Abilities") switches off Eevee ex's Veevee ’volve while Muk is in play, on either side (owner, 2026-10-28).
 
-### A pick is secured
-- Once a card is picked, it never appears in a later offer (matched by name). One pick already allows up to 2 copies at deckbuild.
+### Copies (owner, 2026-12-24)
+- One pick gives **1 copy**, at most 2 of a card by name.
+- A card held once can be offered again, at raised odds (x3); picking it gives the 2nd copy. A card held twice is never offered.
+- A pack never shows the same name twice.
+- A drafted evolution brings its lower stages free, as many copies as you own of it, so it counts them as held.
+
+### Trainers in every pack (owner, 2026-12-24: more Items and Supporters)
+- Each pack has **2 Trainer slots** (Item / Supporter / Tool) and 3 Pokémon slots, from pack 1 to pack 20. In pack 1 the guaranteed EX takes a Pokémon slot.
+- A Trainer slot draws from every Trainer in the pool, whatever its rarity; the type lean and fit odds still apply.
+- No dead Trainers: a Trainer that only works with certain Pokémon (named, a kind such as Stage 2 or Ultra Beast, or a type) is offered only once a pick's evolution line has one, counting the earlier stages that come free. Quick-Grow Extract needs a Grass Pokémon that evolves from a Grass Pokémon on that line. Before that, only generic Trainers. The shop is not gated. Names are exact (Snorlax is not Snorlax ex).
+- A last pack with no Basic Pokémon held (nor one that comes free) offers only Pokémon that give one, so the deck can always be built.
 
 ### Card pool
 - All functionally distinct cards in Pokemon TCG Pocket are eligible.
@@ -70,9 +79,9 @@ After the draft, players spend a flat allotment of **4 tickets** (starting value
 Each ticket buys **one deck copy** of a chosen card. Spend two tickets on the same card to lock in 2 deck slots, or spread them across up to 4 different cards. Per-card cap is the global 2-copy-by-name limit (max 2 tickets on any one card). Tickets can't be saved or carried over.
 
 ### Staple shelf
-- A fixed list of 13 essential Trainer cards (`src/shop/staples.ts`: Cyrus, Sabrina, Repel, Copycat, Giovanni, Pokémon Communication, Erika, Mars, Iono, Cynthia, Pokémon Center Lady, Lillie, Rare Candy).
+- A fixed list of 16 Trainer cards any deck wants (`src/shop/staples.ts`: Poké Ball, Professor's Research, Pokémon Communication, Rare Candy, X Speed, Sabrina, Cyrus, Copycat, Iono, Mars, Giovanni, Red, Giant Cape, Rocky Helmet, Pokémon Center Lady, Field Blower).
 - Ensures no player is bricked without key Supporters due to bad draft luck.
-- Same contents for every player every session, minus any you already drafted.
+- Same contents for every player every session. A card you hold once is still for sale (the 2nd copy); held twice, it shows as owned and cannot be bought.
 
 ### Trainers only
 - The shop sells Trainers only. No Pokémon of any kind is on offer (owner decision, #138).
@@ -88,8 +97,9 @@ The shop is for **patching holes and minor upgrades only** — not redesigning t
 ## 3. Deckbuilding
 
 After the shop, players build their final **20-card deck** from:
-- Their 20 drafted cards
+- Their 20 drafted cards (1 copy each pick)
 - Any cards acquired from the shop
+- Free lower stages of drafted evolutions, as many copies as of the evolution
 
 ### Copy limits
 Pokemon TCG Pocket's standard deck-construction rule applies: **maximum 2 copies of any card**, matched by card name. There is no separate restriction on EX or Mega-EX cards — they follow the same 2-copy cap as everything else. Cosmetic art variants of the same card do not stack beyond 2 (they're filtered out of the draft pool anyway).

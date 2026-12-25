@@ -4,7 +4,7 @@ import type { CardView, GameView } from '../game/types';
 import { zoomTargetAt } from './useZoom';
 
 // Mouse only: resting the pointer on any card you can see (yours, either side's board, the Stadium, a Tool)
-// shows it large beside the card. The preview ignores the pointer, so it never takes a click, a drag or a lit choice's tap.
+// shows it large: in the side slot on a wide window, else beside the card. The preview ignores the pointer, so it never takes a click, a drag or a lit choice's tap.
 // Touch keeps press-and-hold (useZoom).
 
 type Hover = { card: CardView; rect: DOMRect; anchor: Element };
@@ -106,7 +106,15 @@ function mustStayVisible(): Rect[] {
   return [...found].map((el) => el.getBoundingClientRect());
 }
 
-// Where the preview goes, best first: fully outside the board (beside it, clear of a docked log); beside the hovered
+// A wide window keeps one slot in the side space for it (wide.css), so it never covers the field or jumps around.
+function infoSlot(): Box | null {
+  const slot = document.querySelector('.bt-info')?.getBoundingClientRect();
+  if (!slot?.width) return null;
+  const width = Math.min(slot.width, (slot.height * 5) / 7, MAX_W);
+  return { left: slot.left + (slot.width - width) / 2, top: slot.top, width };
+}
+
+// Elsewhere, where the preview goes, best first: fully outside the board (beside it, clear of a docked log); beside the hovered
 // card; above or below it; then the window's corners and edges. Spots that hide a must-stay-visible thing are out; of
 // the rest the first that also leaves the hovered card showing wins, else the one that hides least of it. No spot, no preview.
 function place(hover: Hover): Box | null {
@@ -179,7 +187,7 @@ function PreviewFace({ card }: { card: CardView }) {
 export function HoverPreview({ hover }: { hover: Hover | null }) {
   if (!hover) return null;
   const { card } = hover;
-  const box = place(hover);
+  const box = infoSlot() ?? place(hover);
   if (!box) return null;
   return createPortal(
     <div key={card.id} className="bt-hover-preview" data-testid="hover-preview" style={box}>

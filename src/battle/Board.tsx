@@ -15,10 +15,10 @@ import { stadiumKey, viewKeys, type SideKeys } from './motion';
 import { useBoardMotion } from './useBoardMotion';
 
 // The battle board, laid out from the owner's Pocket screenshot (spec L1–L4).
-// Positions are in 390 × 844 grid units (see battle.css). Opponent on top,
-// mirrored; you at the bottom.
+// Positions are in 390 × 844 grid units (see battle.css); wide.css spreads the
+// same arrangement over a wide window. Opponent on top, mirrored; you at the bottom.
 
-// Where a zone sits is battle.css's job (the 390 × 844 grid), keyed by its test id.
+// Where a zone sits is the job of battle.css and wide.css, keyed by its test id.
 function Zone({ id, children, extra }: { id: string; children: ReactNode; extra?: Record<string, string | number> }) {
   return <div className="bt-zone" data-testid={id} {...extra}>{children}</div>;
 }
@@ -71,7 +71,7 @@ function HandSpot({ children }: { children: ReactNode }) {
 function Bench({ bench, keys, mirrored, usable, choice, onTap }: { bench: PlayerView['bench']; keys: SideKeys; mirrored: boolean; usable?: Set<number>; choice?: Choice | null; onTap?: (slot: number) => void }) {
   const order = mirrored ? [2, 1, 0] : [0, 1, 2];
   return (
-    <div style={{ display: 'flex', gap: 'calc(var(--u) * 8)' }}>
+    <div className="bt-bench">
       {order.map((i) => <SpotSlot key={i} i={i} mon={bench[i]} fx={keys.bench[i]} toolFx={keys.benchTool[i]} mirrored={mirrored} usable={!!usable?.has(i)} choice={choice} onTap={onTap} />)}
     </div>
   );
@@ -157,26 +157,19 @@ function Points({ name, points }: { name: string; points: number }) {
   return <div className="bt-points" title={`${name}: ${points} of 3 points. The first to 3 points wins.`}>{name} <PointPips points={points} /></div>;
 }
 
-// Where the right edge of a fan's last card sits, so a count can stay on the cards it counts.
-function fanEnd(count: number, width: number, cardW: number): number {
-  const step = count > 1 ? Math.min(cardW + 4, (width - cardW) / (count - 1)) : 0;
-  return (width - (cardW + step * (count - 1))) / 2 + step * (count - 1) + cardW;
+// A row of cards, fanned slightly. battle.css spaces them from the card and fan widths of the hand's zone.
+function fanVars(count: number) {
+  return { '--gaps': Math.max(0, count - 1) } as CSSProperties;
 }
 
-// A row of overlapping cards inside a fixed width, fanned slightly.
-function Fan({ count, width, cardW, render }: { count: number; width: number; cardW: number; render: (i: number) => ReactNode }) {
-  const step = count > 1 ? Math.min(cardW + 4, (width - cardW) / (count - 1)) : 0;
-  const start = (width - (cardW + step * (count - 1))) / 2;
+function Fan({ count, render }: { count: number; render: (i: number) => ReactNode }) {
   return (
     <>
-      {Array.from({ length: count }, (_, i) => {
-        const tilt = (i - (count - 1) / 2) * 3;
-        return (
-          <div key={i} className="bt-hand-card" style={{ left: `calc(var(--u) * ${start + step * i})`, top: 0, transform: `rotate(${tilt}deg)` }}>
-            {render(i)}
-          </div>
-        );
-      })}
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="bt-hand-card" style={{ ...fanVars(count), '--i': i, '--tilt': `${(i - (count - 1) / 2) * 3}deg` } as CSSProperties}>
+          {render(i)}
+        </div>
+      ))}
     </>
   );
 }
@@ -186,8 +179,8 @@ function OpponentSide({ p, keys, choice, ownTurn, firstInSetup }: { p: PlayerVie
     <>
       <Zone id="opp-points"><Points name="Opponent" points={p.points} /></Zone>
       <Zone id="opp-hand" extra={{ 'data-count': p.handCount }}>
-        <Fan count={p.handCount} width={150} cardW={50} render={(i) => <div data-fx={keys.hand[i]} style={{ position: 'relative' }}><CardBack width={50} /></div>} />
-        <span className="bt-count" style={{ left: `calc(var(--u) * ${fanEnd(p.handCount, 150, 50) - 12})`, right: 'auto', bottom: 0, transform: 'none' }}>{p.handCount}</span>
+        <Fan count={p.handCount} render={(i) => <div data-fx={keys.hand[i]} style={{ position: 'relative' }}><CardBack width={50} /></div>} />
+        <span className="bt-count bt-fan-count" style={fanVars(p.handCount)}>{p.handCount}</span>
       </Zone>
       <Zone id="opp-energy"><EnergyZone player={p} scale={0.8} who={{ mine: false, ownTurn, firstInSetup }} /></Zone>
       <Zone id="opp-bench"><Bench bench={p.bench} keys={keys} mirrored choice={choice} /></Zone>
@@ -210,7 +203,7 @@ function YourSide({ p, keys, choice, ownTurn, firstInSetup, onTapActive, onTapBe
       <Zone id="my-bench"><Bench bench={p.bench} keys={keys} mirrored={false} usable={usable.bench} choice={choice} onTap={onTapBench} /></Zone>
       <Zone id="my-hand">
         <HandSpot>
-          <Fan count={p.hand.length} width={274} cardW={80} render={(i) => (
+          <Fan count={p.hand.length} render={(i) => (
             <div data-testid="hand-card" {...pulse(usable.hand.has(p.hand[i].id))}><HandCard card={p.hand[i] as CardView} index={i} fx={keys.hand[i]} /></div>
           )} />
         </HandSpot>
@@ -258,6 +251,8 @@ export function Board({ view, instant = false, bannerWaits = false, cardOnShow, 
       onPointerDownCapture={() => { heldAtPress.current = !!holding; }} onPointerDown={onPointerDown}>
       <PlayContext.Provider value={holding}>
       <div className="bt-grid">
+      <div className="bt-unit" />
+      <div className="bt-info" />
       <TurnBar view={view} />
       <OpponentSide p={opp} keys={keys[1]} choice={shownChoice} ownTurn={view.phase === 'main' && view.active === 1} firstInSetup={view.phase === 'setup' && view.firstPlayer === 1} />
       <Zone id="stadium"><StadiumSpot card={view.stadium ?? null} fx={stadiumKey(view)} /></Zone>

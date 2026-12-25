@@ -57,6 +57,9 @@ const zoneOf = (el: Element): Snap['zone'] => {
   return el.closest('[data-testid$="-active"], [data-testid$="-bench"]') && !el.classList.contains('bt-tool') ? 'mon' : 'other';
 };
 
+// The size of one board unit in pixels (the board's --u), whatever the layout.
+export const unitOf = (root: HTMLElement) => root.querySelector('.bt-unit')!.getBoundingClientRect().width / 100;
+
 export function boxOf(el: HTMLElement): Box {
   const r = el.getBoundingClientRect();
   return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: el.offsetWidth, h: el.offsetHeight };
@@ -191,7 +194,7 @@ function stayUnder(root: HTMLElement, snap: Snap) {
 function cardGhost(root: HTMLElement, action: ActionView): Ghost | null {
   if (!action.card) return null;
   const r = root.getBoundingClientRect();
-  const w = (r.width / 390) * 96;
+  const w = unitOf(root) * 96;
   const node = document.createElement('div');
   node.className = 'bt-card';
   node.style.setProperty('--w', '96');

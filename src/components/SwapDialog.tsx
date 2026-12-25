@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import type { SwapMark } from '../draft/evolutionLines';
 import type { Card } from '../types/card';
 import { CardPreview, type HoverState } from './CardPreview';
 import { CardTile } from './CardTile';
 import { nameList } from './useDeckChanges';
+import { useModal } from './useDialog';
 
 type Props = {
   copies: Card[]; // the deck, one entry per copy
@@ -13,18 +14,6 @@ type Props = {
   onConfirm: (removedIds: string[]) => void;
   onCancel: () => void;
 };
-
-// A native modal dialog: focus stays inside, Escape cancels, focus goes back on close.
-function useModal() {
-  const ref = useRef<HTMLDialogElement>(null);
-  // Layout effect: close() only hands focus back while the dialog is still on the page.
-  useLayoutEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
-  }, []);
-  return ref;
-}
 
 // The last `limit` taps stay chosen, so changing your mind is one tap.
 function useChosen(limit: number) {

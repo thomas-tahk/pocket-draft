@@ -1,12 +1,12 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { Card } from '../types/card';
-import { generateOffer } from '../draft/offer';
+import { generateOffer, TOTAL_PACKS } from '../draft/offer';
 import { indexByTier } from '../draft/tiers';
-import { COPY_CAP_BY_NAME } from '../draft/expansions';
+import { COPY_CAP_BY_NAME, copiesOwned } from '../draft/expansions';
 import { newRun, quit, withBattle, type InProgressBattle, type Run, type RunBattle } from './run';
 
-export const TOTAL_PACKS = 20;
+export { TOTAL_PACKS };
 export const DECK_SIZE = 20;
 export const SHOP_TICKETS = 4;
 export const HISTORY_CAP = 7;
@@ -29,6 +29,8 @@ type State = {
   pickIds: string[];
   offerIds: string[];
   packOffers: string[][]; // history of full 5-card offers per completed pack
+  // The first n picks count as 2 copies: they were made when a pick was 2 copies.
+  doubledPicks: number;
   shopPurchasedIds: string[];
   shopFinalized: boolean;
   deck: Record<string, number>; // cardId → count (1 or 2)
@@ -42,7 +44,7 @@ type Actions = {
   start: (pool: Card[]) => void;
   // `atPick` is the pack number the click was made on: a click from an earlier pack is ignored.
   pick: (cardId: string, pool: Card[], atPick?: number) => void;
-  purchase: (cardId: string) => void;
+  purchase: (cardId: string, pool: Card[]) => void; // pool: every card held or for sale
   unpurchase: (cardId: string) => void;
   finalizeShop: () => void;
   setDeck: (deck: Record<string, number>) => void; // one change of several cards, and its undo
@@ -64,6 +66,7 @@ const activeStateInitial: Omit<State, 'history'> = {
   pickIds: [],
   offerIds: [],
   packOffers: [],
+  doubledPicks: 0,
   shopPurchasedIds: [],
   shopFinalized: false,
   deck: {},
@@ -136,7 +139,8 @@ export const useDraftStore = create<State & Actions>()(
           .map((id) => byId.get(id))
           .filter((c): c is Card => Boolean(c));
         const byTier = indexByTier(pool);
-        const nextOffer = generateOffer(byTier, { isPack1: false, picks: picksSoFar });
+        const alsoHeld = picksSoFar.slice(0, get().doubledPicks);
+        const nextOffer = generateOffer(byTier, { isPack1: false, picks: picksSoFar, alsoHeld });
         set({
           pickIds: newPickIds,
           offerIds: nextOffer.map((c) => c.id),
@@ -144,11 +148,15 @@ export const useDraftStore = create<State & Actions>()(
         });
       },
 
-      purchase: (cardId) => {
-        const { shopPurchasedIds } = get();
+      purchase: (cardId, pool) => {
+        const { pickIds, shopPurchasedIds, doubledPicks } = get();
         if (shopPurchasedIds.length >= SHOP_TICKETS) return;
-        const sameCount = shopPurchasedIds.filter((id) => id === cardId).length;
-        if (sameCount >= COPY_CAP_BY_NAME) return;
+        const byId = new Map(pool.map((c) => [c.id, c]));
+        const name = byId.get(cardId)?.name;
+        const held = [...pickIds, ...pickIds.slice(0, doubledPicks), ...shopPurchasedIds]
+          .map((id) => byId.get(id))
+          .filter((c): c is Card => Boolean(c));
+        if (!name || (copiesOwned(held, pool).get(name) ?? 0) >= COPY_CAP_BY_NAME) return;
         set({ shopPurchasedIds: [...shopPurchasedIds, cardId] });
       },
 
@@ -245,19 +253,27 @@ export const useDraftStore = create<State & Actions>()(
     }),
     {
       name: 'pocket-draft-v0.4',
+      // v3: a pick became 1 copy; an unfinished v2 draft keeps 2 per pick made.
       // v2: added the run record; a v1 deck already finalized starts an empty run.
       // v1: the draft grew from 16 to 20 picks and lost the free universals, so a
       // saved v0 draft cannot resume. Keep finished history, drop the active draft.
-      version: 2,
+      version: 3,
       migrate: (persisted, version) => {
-        if (version >= 2) return persisted as State & Actions;
-        if (version >= 1) return withRun(persisted as State & Actions);
+        if (version >= 3) return persisted as State & Actions;
+        if (version >= 2) return withDoubledPicks(persisted as State & Actions);
+        if (version >= 1) return withDoubledPicks(withRun(persisted as State & Actions));
         const { history = [] } = persisted as Partial<State>;
         return { ...initialState, history } as State & Actions;
       },
     },
   ),
 );
+
+// Picks already made keep their 2 copies, so a saved deck stays legal. A
+// finished deck is stored as it is and needs nothing.
+function withDoubledPicks(s: State & Actions): State & Actions {
+  return { ...s, doubledPicks: s.deckFinalized ? 0 : (s.pickIds?.length ?? 0) };
+}
 
 // A v1 save has no run; a finalized deck gets an empty one.
 function withRun(s: State & Actions): State & Actions {

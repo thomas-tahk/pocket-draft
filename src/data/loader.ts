@@ -99,6 +99,8 @@ export type DraftPoolFilter = {
   ids: string[];
   working: string[];
   supportTypes?: Record<string, EnergyType[]>;
+  trainerNeeds?: Record<string, string[]>;
+  fossilLines?: string[];
 };
 
 export async function loadDraftPoolFilter(): Promise<DraftPoolFilter> {

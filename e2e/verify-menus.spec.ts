@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { buildFromDraft, draftTwenty } from './helpers/draft';
 import { encodeDeck } from '../src/share/deckCode';
+import { THEMES, useTheme } from './helpers/theme';
 
 // #149: every menu screen in the Playmat v2 look, at 390x844 and 1280x800.
 // Saves docs/chief/look/m5/built/<screen>-<phone|desktop>.png and checks the audit fixes
@@ -29,13 +30,13 @@ const stubImages = (page: Page) =>
 const noHorizontalScroll = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 
-const THEMES = ['light', 'dark'] as const;
 for (const vp of [
   { name: 'phone', width: 390, height: 844 },
   { name: 'desktop', width: 1280, height: 800 },
 ]) for (const theme of THEMES) {
   test.describe(`menu screens at ${vp.width}x${vp.height}, ${theme}`, () => {
-    test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1, colorScheme: theme });
+    test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.width < 700, hasTouch: vp.width < 700, deviceScaleFactor: 1 });
+    test.beforeEach(({ page }) => useTheme(page, theme));
 
     async function shot(page: Page, name: string, fullPage = false) {
       await page.waitForFunction(() =>

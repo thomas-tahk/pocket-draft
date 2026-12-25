@@ -1,5 +1,5 @@
 /* Gauntlet screens (starter pick, route): Playmat v2, docs/chief/look/m5/playmat-v2/starter.html and
-   route.html. Role tokens only, so the same rules serve the light and the dark table. Loaded after look.css. */
+   route.html. Role tokens only, so the same rules serve both themes. Loaded after look.css. */
 
 .look .g-screen {
   --bleed: var(--gutter);
@@ -12,8 +12,8 @@
 
 /* ---------- lives ---------- */
 .look .g-lives { display: flex; gap: 2px; }
-.look .g-lives svg { width: 30px; height: 30px; fill: var(--gold); stroke: var(--ink); stroke-width: 1.5; }
-.look .g-lives svg.lost { fill: none; stroke: var(--t-line); stroke-width: 2.2; }
+.look .g-lives svg { width: 30px; height: 30px; fill: var(--gold); stroke: var(--ball-ink); stroke-width: 1.5; }
+.look .g-lives svg.lost { fill: none; stroke: var(--t-fg); stroke-width: 2.2; }
 
 /* ---------- heading ---------- */
 .look .g-head { padding: var(--space-2) 0 var(--space-3); }
@@ -27,13 +27,11 @@
 /* ---------- starter pick ---------- */
 .look .g-opts { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .look .g-opt, .look .g-opp {
-  --t-fg: var(--ink);
-  --t-label: var(--red);
-  --t-line: var(--ink);
-  --t-hover: var(--hover-panel);
+  --t-fg: var(--panel-ink);
+  --t-label: var(--panel-mute);
   background: var(--panel);
-  color: var(--ink);
-  border: 3px solid var(--ink);
+  color: var(--panel-ink);
+  border: 3px solid var(--panel-edge);
   border-radius: 14px;
   text-transform: none;
   letter-spacing: 0;
@@ -42,7 +40,7 @@
   box-sizing: border-box;
 }
 .look .g-opt:hover:not(:disabled), .look .g-opp:hover:not(:disabled) { background: var(--panel-2); }
-.look .g-opt.is-picked, .look .g-opp.is-picked, .look .g-opt.is-picked:hover:not(:disabled), .look .g-opp.is-picked:hover:not(:disabled) { background: var(--gold); border-color: var(--ink); }
+.look .g-opt.is-picked, .look .g-opp.is-picked, .look .g-opt.is-picked:hover:not(:disabled), .look .g-opp.is-picked:hover:not(:disabled) { background: var(--gold-fill); border-color: var(--gold-edge); color: var(--on-gold); }
 .look .g-opt {
   display: grid;
   grid-template-columns: 96px 1fr;
@@ -60,13 +58,13 @@
 .look .g-opt-name { grid-area: name; font-size: 20px; font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-heading); line-height: 1.1; }
 .look .g-opt-sub { grid-area: sub; font-size: var(--fs-md); font-weight: var(--fw-bold); text-transform: none; letter-spacing: 0; }
 .look .g-opt .g-tick { grid-area: tick; }
-.look .g-tick { font-size: 11px; font-weight: var(--fw-heavy); letter-spacing: 0.1em; text-transform: uppercase; color: var(--red); }
-.look .g-opt.is-picked .g-tick, .look .g-opp.is-picked .g-tick { color: var(--gold); background: var(--ink); padding: 3px 8px; border-radius: 999px; justify-self: start; }
+.look .g-tick { font-size: 11px; font-weight: var(--fw-heavy); letter-spacing: 0.1em; text-transform: uppercase; color: var(--panel-mute); }
+.look .g-opt.is-picked .g-tick, .look .g-opp.is-picked .g-tick { color: var(--strip-mark); background: var(--strip); padding: 3px 8px; border-radius: 999px; justify-self: start; }
 .look .g-opp.is-picked .g-tick { justify-self: center; }
 @media (max-width: 399px) { .look .g-stop { font-size: 10px; letter-spacing: -0.02em; } }
 
 /* ---------- list of cards ---------- */
-.look .g-list { margin-top: var(--space-4); border: 3px solid var(--ink); }
+.look .g-list { margin-top: var(--space-4); border: 3px solid var(--panel-edge); }
 .look .g-list header { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); margin-bottom: var(--space-2); }
 .look .g-list h2 { margin: 0; font-size: 19px; }
 .look .g-meta { font-size: var(--fs-sm); font-weight: var(--fw-heavy); white-space: nowrap; }
@@ -74,12 +72,12 @@
 .look .g-rows li { display: grid; grid-template-columns: 34px 1fr auto; gap: var(--space-3); align-items: center; min-height: 48px; border-top: 2px solid var(--rule); padding: 4px 0; font-size: 16px; font-weight: var(--fw-heavy); }
 .look .g-rows li:first-child { border-top: 0; }
 .look .g-rows .g-face { width: 34px; }
-.look .g-rows small { display: block; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--ink-muted); }
+.look .g-rows small { display: block; font-size: var(--fs-sm); font-weight: var(--fw-bold); color: var(--panel-mute); }
 .look .g-n { font-size: 17px; font-weight: var(--fw-heavy); min-width: 32px; text-align: right; }
 
 /* ---------- route ---------- */
 .look .g-line { --n: 40px; position: relative; display: grid; grid-template-columns: repeat(6, 1fr); list-style: none; margin: var(--space-2) 0 0; padding: 0; text-align: center; }
-.look .g-line::before { content: ''; position: absolute; left: 8.3%; right: 8.3%; top: calc(var(--n) / 2 - 2px); height: 4px; background: var(--gold); }
+.look .g-line::before { content: ''; position: absolute; left: 8.3%; right: 8.3%; top: calc(var(--n) / 2 - 2px); height: 4px; background: var(--edge); }
 .look .g-stop { position: relative; display: grid; justify-items: center; align-content: start; gap: 6px; font-size: var(--fs-xs); font-weight: var(--fw-heavy); }
 .look .g-node {
   position: relative;
@@ -89,7 +87,7 @@
   display: grid;
   place-items: center;
   border-radius: 50%;
-  border: 3px solid var(--on-page-line);
+  border: 3px solid var(--edge);
   background: var(--page-solid);
   color: var(--on-page);
   font-size: 18px;
@@ -97,8 +95,8 @@
   line-height: 1;
 }
 .look .g-node.big { border-radius: 12px; }
-.look .g-stop.beaten .g-node { background: var(--panel); border-color: var(--gold); color: var(--ink); }
-.look .g-stop.here .g-node { background: var(--gold); border-color: var(--ink); color: var(--ink); transform: scale(1.15); }
+.look .g-stop.beaten .g-node { background: var(--panel); border-color: var(--gold); color: var(--panel-ink); }
+.look .g-stop.here .g-node { background: var(--gold-fill); border-color: var(--gold-edge); color: var(--on-gold); transform: scale(1.15); }
 .look .g-stop.here { margin-bottom: var(--space-1); }
 
 .look .g-opps { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-top: var(--space-4); align-items: stretch; }
@@ -116,7 +114,8 @@
 .look .g-opp .g-face { width: 96px; }
 .look .g-opp-name { margin-top: var(--space-1); font-size: 15px; font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-heading); line-height: 1.1; }
 .look .g-opp-sub { font-size: var(--fs-xs); font-weight: var(--fw-heavy); }
-.look .g-opp-title { font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--ink-muted); }
+.look .g-opp-title { font-size: var(--fs-xs); font-weight: var(--fw-bold); color: var(--panel-mute); }
+.look .g-opp.is-picked .g-opp-title { color: var(--on-gold); }
 
 /* ---------- the bottom bar: Home on the left, the main button beside it ---------- */
 .look .g-cta {
@@ -129,8 +128,9 @@
   padding: var(--space-3) var(--bleed);
   min-height: 76px;
   box-sizing: border-box;
-  background: var(--bar-bg);
-  border-top: var(--bar-edge);
+  background: var(--panel);
+  color: var(--panel-ink);
+  border-top: 3px solid var(--panel-edge);
 }
 .look .g-cta .btn-primary { flex: 1; min-height: 56px; font-size: var(--fs-lg); }
 
@@ -154,21 +154,22 @@
   .look .g-cta .btn-primary { flex: 0 0 auto; padding: 0 44px; }
 }
 
-/* ---------- Home: the Gauntlet is the cream front panel, Draft the small outlined one under it ---------- */
-.look .home-gauntlet { display: block; background: var(--panel); color: var(--ink); border: 3px solid var(--ink); padding: var(--space-4); }
-.look .home-gauntlet h2 { color: var(--ink); font-size: 40px; }
+/* ---------- Home: the Gauntlet is the blue hero panel, Draft the smaller tile under it ---------- */
+.look .home-gauntlet { --t-fg: var(--hero-ink); --t-label: var(--hero-ink); --t-focus: var(--focus-hero); --t-hover: var(--chip-hover); display: block; background: linear-gradient(180deg, var(--hero-a), var(--hero-b)); color: var(--hero-ink); border: 3px solid var(--hero-ring); padding: var(--space-4); box-shadow: 0 6px 0 var(--hero-edge); }
+.look .home-gauntlet h2 { font-size: 40px; }
+.look .home-draft { background: var(--panel); color: var(--panel-ink); --t-fg: var(--panel-ink); --t-label: var(--panel-mute); box-shadow: 0 5px 0 var(--panel-edge); }
 .look .home-gauntlet p { font-size: var(--fs-md); font-weight: var(--fw-bold); line-height: 1.4; }
 .look .home-facts { list-style: none; margin: var(--space-3) 0; padding: 0; display: grid; gap: 10px; }
-.look .home-facts li { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; border-top: 2px solid var(--ink); padding-top: 10px; font-size: 14px; font-weight: var(--fw-bold); line-height: 1.3; }
+.look .home-facts li { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; border-top: 2px solid var(--hero-ring); padding-top: 10px; font-size: 14px; font-weight: var(--fw-bold); line-height: 1.3; }
 .look .home-gauntlet .g-lives svg { width: 26px; height: 26px; }
-.look .home-gauntlet .g-lives svg.lost { stroke: var(--ink); }
+.look .home-gauntlet .g-lives svg.lost { stroke: var(--hero-ink); }
 .look .home-pips { position: relative; display: flex; align-items: center; justify-content: space-between; }
-.look .home-pips::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; margin-top: -1.5px; background: var(--ink); }
-.look .home-pips i { position: relative; width: 12px; height: 12px; border-radius: 50%; background: var(--ink); }
+.look .home-pips::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; height: 3px; margin-top: -1.5px; background: var(--hero-ink); }
+.look .home-pips i { position: relative; width: 12px; height: 12px; border-radius: 50%; background: var(--hero-ink); }
 .look .home-pips i.big { border-radius: 3px; width: 14px; height: 14px; }
 .look .home-gauntlet .home-actions { margin-top: var(--space-3); }
 .look .home-gauntlet .home-primary { min-height: 56px; }
-.look .home-gauntlet .home-link { color: var(--ink); }
+.look .home-gauntlet .home-link { background: transparent; color: var(--hero-ink); }
 .look .home-draft { border-width: 2px; padding: var(--space-3); }
 .look .home-draft h2 { font-size: 22px; }
 .look .home-draft .home-actions button { min-height: var(--tap-min); font-size: var(--fs-sm); }
@@ -181,13 +182,11 @@
 .look .g-flow > .g-cta { margin-top: auto; }
 .look .g-offers, .look .g-types, .look .g-deck { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-3); }
 .look .g-offer, .look .g-type {
-  --t-fg: var(--ink);
-  --t-label: var(--red);
-  --t-line: var(--ink);
-  --t-hover: var(--hover-panel);
+  --t-fg: var(--panel-ink);
+  --t-label: var(--panel-mute);
   background: var(--panel);
-  color: var(--ink);
-  border: 3px solid var(--ink);
+  color: var(--panel-ink);
+  border: 3px solid var(--panel-edge);
   border-radius: 14px;
   text-transform: none;
   letter-spacing: 0;
@@ -210,7 +209,7 @@
 .look .g-offer .btn-primary { margin-top: 2px; }
 .look .g-reward .g-offers { gap: var(--space-2); margin-bottom: var(--space-3); }
 .look .g-offer .btn-primary { width: 100%; min-height: var(--tap-min); margin-top: var(--space-2); }
-.look .g-offer-tag { font-size: var(--fs-sm); font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: 0.08em; background: var(--ink); color: var(--gold); padding: 3px 10px; border-radius: 999px; }
+.look .g-offer-tag { font-size: var(--fs-sm); font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: 0.08em; background: var(--strip); color: var(--strip-mark); padding: 3px 10px; border-radius: 999px; }
 .look .g-offer-name { font-size: 20px; font-weight: var(--fw-heavy); text-align: center; text-transform: uppercase; letter-spacing: var(--track-heading); }
 .look .g-offer-sub { font-size: var(--fs-md); font-weight: var(--fw-bold); text-align: center; }
 .look .g-pair { display: flex; justify-content: center; gap: var(--space-3); }
@@ -225,14 +224,14 @@
 .look .g-coming .g-n { font-size: var(--fs-sm); }
 .look .g-coming h1 { font-size: 22px; }
 .look .g-coming p { margin: var(--space-1) 0 0; font-size: var(--fs-md); }
-.look .g-band { display: flex; justify-content: space-between; align-items: baseline; margin: 0 calc(-1 * var(--bleed)) var(--space-3); padding: 10px var(--bleed); background: var(--ink); color: var(--panel); font-size: var(--fs-lg); font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-heading); border-bottom: 3px solid var(--gold); }
-.look .g-band b { color: var(--gold); font-size: 22px; }
+.look .g-band { display: flex; justify-content: space-between; align-items: baseline; margin: 0 calc(-1 * var(--bleed)) var(--space-3); padding: 10px var(--bleed); background: var(--strip); color: var(--strip-ink); font-size: var(--fs-lg); font-weight: var(--fw-heavy); text-transform: uppercase; letter-spacing: var(--track-heading); border-bottom: 3px solid var(--strip-mark); }
+.look .g-band b { color: var(--strip-mark); font-size: 22px; }
 .look .g-deck { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); }
-.look .g-slot { position: relative; display: block; width: 100%; min-height: var(--tap-min); padding: 3px; border: 3px solid var(--ink); border-radius: 10px; background: var(--panel); box-sizing: border-box; }
+.look .g-slot { position: relative; display: block; width: 100%; min-height: var(--tap-min); padding: 3px; border: 3px solid var(--edge); border-radius: 10px; background: var(--panel); box-sizing: border-box; }
 .look .g-slot .g-face { width: 100%; }
-.look .g-slot.is-out { background: var(--ink); border-color: var(--gold); }
+.look .g-slot.is-out { background: var(--strip); border-color: var(--gold); }
 .look .g-slot.is-out .g-face { opacity: 0.4; }
-.look .g-out { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 3px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--gold); color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-heavy); text-transform: uppercase; pointer-events: none; }
+.look .g-out { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 3px 12px; border: 2px solid var(--gold-edge); border-radius: 999px; background: var(--gold-fill); color: var(--on-gold); font-size: var(--fs-md); font-weight: var(--fw-heavy); text-transform: uppercase; pointer-events: none; }
 .look .g-problem { margin: 0 0 var(--space-3); font-weight: var(--fw-heavy); color: var(--on-page); }
 .look .g-cta-stack { flex-direction: column; gap: var(--space-2); }
 .look .g-cta-stack .btn-primary { flex: none; }
@@ -267,30 +266,30 @@
 /* ---------- run over (#155): playmat-v2 lost.html / won.html ---------- */
 .look .g-over { min-height: 100dvh; box-sizing: border-box; padding-top: var(--space-3); display: flex; flex-direction: column; gap: var(--space-3); }
 .look .g-over .g-line { width: 100%; }
-.look .g-stop.lost .g-node { background: var(--red); border-color: var(--ink); color: #fff; }
-.look .g-over-panel { --t-fg: var(--ink); --t-line: var(--ink); --t-hover: var(--hover-panel); border: 3px solid var(--ink); margin-top: auto; margin-bottom: auto; }
+.look .g-stop.lost .g-node { background: var(--danger); border-color: var(--danger-ink); color: var(--danger-on); }
+.look .g-over-panel { border: 3px solid var(--panel-edge); margin-top: auto; margin-bottom: auto; }
 .look .g-over-panel h1 { margin: 0 0 var(--space-2); font-size: 30px; line-height: 1.05; }
 .look .g-over-panel .g-lives { gap: 6px; }
 .look .g-over-panel .g-lives svg { width: 44px; height: 44px; }
 .look .g-over-cause { margin: var(--space-2) 0 0; font-size: var(--fs-md); font-weight: var(--fw-bold); }
 .look .g-over-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-2); margin: var(--space-3) 0; }
-.look .g-over-stats div { border-top: 3px solid var(--ink); padding-top: var(--space-2); text-align: center; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.look .g-over-stats div { border-top: 3px solid var(--panel-edge); padding-top: var(--space-2); text-align: center; display: flex; flex-direction: column-reverse; justify-content: flex-end; }
 .look .g-over-stats dd { margin: 0; font-size: 30px; font-weight: var(--fw-heavy); line-height: 1.1; }
 .look .g-over-stats dt { font-size: var(--fs-sm); font-weight: var(--fw-heavy); }
-.look .g-over-lbl { margin: var(--space-3) 0 var(--space-2); font-size: var(--fs-sm); letter-spacing: 0.12em; text-transform: uppercase; color: var(--red); }
+.look .g-over-lbl { margin: var(--space-3) 0 var(--space-2); font-size: var(--fs-sm); letter-spacing: 0.12em; text-transform: uppercase; color: var(--panel-mute); }
 .look .g-over-chips, .look .g-over-deck { list-style: none; margin: 0; padding: 0; }
 .look .g-over-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.look .g-chip { min-height: var(--tap-min); padding: 0 10px; font-size: 12px; color: var(--ink); border-color: var(--ink); }
-.look .g-chip.win { background: var(--gold); }
+.look .g-chip { min-height: var(--tap-min); padding: 0 10px; font-size: 12px; }
+.look .g-chip.win { background: var(--gold-fill); color: var(--on-gold); border-color: var(--gold-edge); }
 .look .g-chip.loss { background: var(--panel-2); }
 .look .g-over-deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 8px; }
 .look .g-over-deck li { position: relative; }
 .look .g-over-deck .g-face { width: 100%; }
-.look .g-over-deck b { position: absolute; right: -2px; bottom: -4px; background: var(--ink); color: #fff; font-size: 12px; font-weight: var(--fw-heavy); padding: 1px 6px; border-radius: 999px; }
+.look .g-over-deck b { position: absolute; right: -2px; bottom: -4px; background: var(--strip); color: var(--strip-ink); font-size: 12px; font-weight: var(--fw-heavy); padding: 1px 6px; border-radius: 999px; }
 .look .g-over-share { display: flex; flex-wrap: wrap; gap: var(--space-4); margin-top: var(--space-2); }
 .look .g-over-share .btn-quiet { padding-inline: 0; }
 .look .g-over-go { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
-.look .g-over-go button { min-height: 52px; width: 100%; color: var(--ink); border-color: var(--ink); }
+.look .g-over-go button { min-height: 52px; width: 100%; }
 .look .g-over-go .btn-primary { min-height: 56px; font-size: var(--fs-lg); }
 @media (min-width: 900px) {
   .look .g-over .g-line { max-width: 640px; align-self: center; --n: 44px; }

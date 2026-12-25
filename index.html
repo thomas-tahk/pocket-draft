@@ -4,12 +4,21 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pocket Draft</title>
+    <meta name="theme-color" content="#080c2e" />
+    <style>
+      /* The page colour before the stylesheet arrives, so the wrong theme never flashes (tokens.css --page-a). */
+      html { background: #080c2e; }
+      html[data-theme='daylight'] { background: #8fd0ff; }
+    </style>
     <script>
-      // A saved Light / Dark choice, set before the CSS paints (src/theme.ts does the same).
+      // The theme and the browser chrome colour, set before anything paints (src/theme.ts does the same).
+      var theme = 'midnight';
       try {
         var t = localStorage.getItem('pocket-draft-theme');
-        if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t);
+        if (t === 'daylight' || t === 'light') theme = 'daylight';
       } catch (e) {}
+      document.documentElement.setAttribute('data-theme', theme);
+      if (theme === 'daylight') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#8fd0ff');
     </script>
   </head>
   <body>
